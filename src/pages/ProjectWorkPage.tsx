@@ -1,0 +1,1107 @@
+import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
+import NavigationHeader from '../components/layout/NavigationHeader'
+import uploadIcon from '../assets/icons/project-work/upload.svg'
+import { commonStyles } from '../components/common/styles'
+import { SceneRow, ThumbnailDropzone, VersionRow } from '../components/project-work'
+import { getCachedUser, logout } from '../services/auth'
+
+type LocalVideo = { name: string; url: string }
+type ReviewComment = { id: number; author: string; ownerId: string; text: string }
+type ReviewIssue = {
+  id: number
+  time: number
+  title: string
+  author: string
+  ownerId: string
+  comments: ReviewComment[]
+}
+
+const formatTime = (seconds: number) => {
+  if (!Number.isFinite(seconds)) return '00:00'
+  const minutes = Math.floor(seconds / 60)
+  return `${String(minutes).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
+}
+
+export default function ProjectWorkPage() {
+  const navigate = useNavigate()
+  const user = getCachedUser()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const revisionInputRef = useRef<HTMLInputElement>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const playerRef = useRef<HTMLElement>(null)
+  const nextId = useRef(0)
+  const tabId = useId()
+  const [video, setVideo] = useState<LocalVideo | null>(null)
+  const [error, setError] = useState('')
+  const [dragging, setDragging] = useState(false)
+  const [playing, setPlaying] = useState(false)
+  const [duration, setDuration] = useState(0)
+  const [currentTime, setCurrentTime] = useState(0)
+  const [activeTab, setActiveTab] = useState<'issues' | 'versions'>('issues')
+  const [checks, setChecks] = useState([false, false, false])
+  const [revisionFile, setRevisionFile] = useState<File | null>(null)
+  const [revisionError, setRevisionError] = useState('')
+  const [revisionDragging, setRevisionDragging] = useState(false)
+  const [reviewReady, setReviewReady] = useState(false)
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null)
+  const [issues, setIssues] = useState<ReviewIssue[]>([])
+  const [selectedIssueId, setSelectedIssueId] = useState<number | null>(null)
+  const [issueFormOpen, setIssueFormOpen] = useState(false)
+  const [issueDraftTime, setIssueDraftTime] = useState<number | null>(null)
+  const [issueTitle, setIssueTitle] = useState('')
+  const [commentDraft, setCommentDraft] = useState('')
+  const [issueError, setIssueError] = useState('')
+  const [editingIssueId, setEditingIssueId] = useState<number | null>(null)
+  const [issueEditTitle, setIssueEditTitle] = useState('')
+  const [issueEditTime, setIssueEditTime] = useState(0)
+  const [issueEditError, setIssueEditError] = useState('')
+  const [editingCommentId, setEditingCommentId] = useState<number | null>(null)
+  const [commentEditDraft, setCommentEditDraft] = useState('')
+  const selectedIssue = issues.find((issue) => issue.id === selectedIssueId)
+  const markerGroups = new Map<number, ReviewIssue[]>()
+  for (const issue of issues) {
+    const second = Math.floor(issue.time)
+    markerGroups.set(second, [...(markerGroups.get(second) ?? []), issue])
+  }
+  const author = user?.nickname?.trim() || '나'
+  const ownerId = user?.id || 'local'
+
+  useEffect(
+    () => () => {
+      if (video) URL.revokeObjectURL(video.url)
+    },
+    [video],
+  )
+
+  useEffect(
+    () => () => {
+      if (thumbnailUrl) URL.revokeObjectURL(thumbnailUrl)
+    },
+    [thumbnailUrl],
+  )
+
+  const selectFile = (file?: File) => {
+    if (!file) return
+    if (!file.type.startsWith('video/')) {
+      setError('영상 파일을 선택해 주세요.')
+      return
+    }
+    if (
+      video &&
+      (issues.length > 0 ||
+        revisionFile ||
+        checks.some(Boolean) ||
+        issueTitle.trim() ||
+        commentDraft.trim()) &&
+      !window.confirm(
+        '영상을 변경하면 이슈, 코멘트, 수정본과 체크리스트가 초기화됩니다. 계속할까요?',
+      )
+    ) {
+      return
+    }
+    setError('')
+    setPlaying(false)
+    setCurrentTime(0)
+    setDuration(0)
+    setRevisionFile(null)
+    setReviewReady(false)
+    setRevisionError('')
+    setIssues([])
+    setSelectedIssueId(null)
+    setIssueFormOpen(false)
+    setIssueDraftTime(null)
+    setIssueTitle('')
+    setCommentDraft('')
+    setIssueError('')
+    setEditingIssueId(null)
+    setEditingCommentId(null)
+    setIssueEditError('')
+    setChecks([false, false, false])
+    setVideo({ name: file.name, url: URL.createObjectURL(file) })
+  }
+
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    selectFile(event.target.files?.[0])
+    event.target.value = ''
+  }
+
+  const handleDrop = (event: DragEvent<HTMLElement>) => {
+    event.preventDefault()
+    setDragging(false)
+    selectFile(event.dataTransfer.files[0])
+  }
+
+  const selectRevision = (file?: File) => {
+    if (!file) return
+    if (!video) {
+      setRevisionError('기존 영상을 먼저 선택해 주세요.')
+      return
+    }
+    if (!file.type.startsWith('video/')) {
+      setRevisionError('영상 파일을 선택해 주세요.')
+      return
+    }
+    setRevisionFile(file)
+    setRevisionError('')
+    setReviewReady(false)
+  }
+
+  const togglePlayback = async () => {
+    const player = videoRef.current
+    if (!player) return
+    if (player.paused) {
+      try {
+        await player.play()
+      } catch {
+        setError('영상을 재생할 수 없습니다. 다른 영상 파일을 선택해 주세요.')
+      }
+    } else {
+      player.pause()
+    }
+  }
+
+  const handleLogout = async () => {
+    try {
+      await logout()
+    } catch {
+      // 로그아웃 요청에 실패해도 저장된 로그인 정보는 제거됩니다.
+    }
+    navigate('/login', { replace: true })
+  }
+
+  const seekTo = (time: number) => {
+    if (!videoRef.current) return
+    videoRef.current.currentTime = time
+    setCurrentTime(time)
+  }
+
+  const selectIssue = (issue: ReviewIssue) => {
+    setSelectedIssueId(issue.id)
+    setCommentDraft('')
+    setEditingIssueId(null)
+    setEditingCommentId(null)
+    seekTo(issue.time)
+  }
+
+  const addIssue = () => {
+    const title = issueTitle.trim()
+    if (!title) {
+      setIssueError('이슈 제목을 입력해 주세요.')
+      return
+    }
+    if (!video || issueDraftTime === null || !Number.isFinite(duration) || duration <= 0) return
+    const id = ++nextId.current
+    const issue: ReviewIssue = {
+      id,
+      time: Math.min(issueDraftTime, duration),
+      title,
+      author,
+      ownerId,
+      comments: [],
+    }
+    setIssues((previous) => [...previous, issue].sort((a, b) => a.time - b.time))
+    setSelectedIssueId(id)
+    setIssueTitle('')
+    setIssueError('')
+    setIssueFormOpen(false)
+    setIssueDraftTime(null)
+    setCommentDraft('')
+  }
+
+  const addComment = () => {
+    const text = commentDraft.trim()
+    if (!selectedIssue || !text) return
+    const comment: ReviewComment = { id: ++nextId.current, author, ownerId, text }
+    setIssues((previous) =>
+      previous.map((issue) =>
+        issue.id === selectedIssue.id
+          ? { ...issue, comments: [...issue.comments, comment] }
+          : issue,
+      ),
+    )
+    setCommentDraft('')
+  }
+
+  const beginIssueEdit = () => {
+    if (!selectedIssue || selectedIssue.ownerId !== ownerId) return
+    setIssueEditTitle(selectedIssue.title)
+    setIssueEditTime(selectedIssue.time)
+    setIssueEditError('')
+    setEditingIssueId(selectedIssue.id)
+  }
+
+  const saveIssueEdit = () => {
+    if (!selectedIssue || selectedIssue.ownerId !== ownerId) return
+    const title = issueEditTitle.trim()
+    if (!title) {
+      setIssueEditError('이슈 제목을 입력해 주세요.')
+      return
+    }
+    const time = Math.min(Math.max(issueEditTime, 0), duration)
+    setIssues((previous) =>
+      previous
+        .map((issue) => (issue.id === selectedIssue.id ? { ...issue, title, time } : issue))
+        .sort((a, b) => a.time - b.time),
+    )
+    setEditingIssueId(null)
+    setIssueEditError('')
+  }
+
+  const deleteIssue = () => {
+    if (!selectedIssue || selectedIssue.ownerId !== ownerId) return
+    if (!window.confirm('이슈와 여기에 달린 코멘트를 삭제할까요?')) return
+    setIssues((previous) => previous.filter((issue) => issue.id !== selectedIssue.id))
+    setSelectedIssueId(null)
+    setCommentDraft('')
+    setEditingIssueId(null)
+    setEditingCommentId(null)
+  }
+
+  const beginCommentEdit = (comment: ReviewComment) => {
+    if (comment.ownerId !== ownerId) return
+    setEditingCommentId(comment.id)
+    setCommentEditDraft(comment.text)
+  }
+
+  const saveCommentEdit = () => {
+    if (!selectedIssue || editingCommentId === null) return
+    const text = commentEditDraft.trim()
+    if (!text) return
+    setIssues((previous) =>
+      previous.map((issue) =>
+        issue.id === selectedIssue.id
+          ? {
+              ...issue,
+              comments: issue.comments.map((comment) =>
+                comment.id === editingCommentId && comment.ownerId === ownerId
+                  ? { ...comment, text }
+                  : comment,
+              ),
+            }
+          : issue,
+      ),
+    )
+    setEditingCommentId(null)
+    setCommentEditDraft('')
+  }
+
+  const deleteComment = (commentId: number) => {
+    if (!selectedIssue) return
+    setIssues((previous) =>
+      previous.map((issue) =>
+        issue.id === selectedIssue.id
+          ? {
+              ...issue,
+              comments: issue.comments.filter(
+                (comment) => comment.id !== commentId || comment.ownerId !== ownerId,
+              ),
+            }
+          : issue,
+      ),
+    )
+    if (editingCommentId === commentId) setEditingCommentId(null)
+  }
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await playerRef.current?.requestFullscreen()
+    } catch {
+      setError('전체 화면을 열 수 없습니다. 브라우저 설정을 확인해 주세요.')
+    }
+  }
+
+  return (
+    <div className="min-h-svh bg-white text-[#16181d]">
+      {user ? (
+        <NavigationHeader
+          auth="signedIn"
+          userName={user.nickname}
+          email={user.email}
+          profileHref="#profile"
+          settingsHref="#settings"
+          onLogout={handleLogout}
+          homeHref="/teams"
+          links={[{ label: '내 팀', href: '/teams' }]}
+        />
+      ) : (
+        <NavigationHeader
+          auth="guest"
+          loginHref="/login"
+          homeHref="/teams"
+          links={[{ label: '내 팀', href: '/teams' }]}
+        />
+      )}
+
+      <main className="mx-auto max-w-[1512px] px-5 py-[28px] lg:px-[60px]">
+        <nav aria-label="현재 위치" className="mb-[12px] text-[12px] text-[#6b7280]">
+          <Link to="/teams" className="hover:underline">
+            팀 목록
+          </Link>{' '}
+          / 프로젝트 작업
+        </nav>
+        <div className="mb-[26px] flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-[28px] font-semibold lg:text-[32px]">
+                {video?.name.replace(/\.[^.]+$/, '') || '프로젝트 작업'}
+              </h1>
+              {video && (
+                <span className="rounded-[6px] bg-[#eff5ff] px-3 py-1 text-[12px] font-medium text-[#2563eb]">
+                  로컬 작업
+                </span>
+              )}
+            </div>
+            <p className="mt-1 text-[13px] text-[#6b7280]">영상 검토 작업</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled
+              title="프로젝트 정보가 연결되면 사용할 수 있습니다."
+              className="rounded-[8px] border border-[#e3e6eb] px-5 py-2.5 text-[14px] font-semibold text-[#6b7280] disabled:cursor-not-allowed"
+            >
+              프로젝트 설정
+            </button>
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              className={`rounded-[7px] border border-[#e3e6eb] px-5 py-2.5 text-[14px] font-semibold hover:bg-[#f8fafc] ${commonStyles.focus}`}
+            >
+              {video ? '영상 변경' : '영상 선택'}
+            </button>
+            <button
+              type="button"
+              disabled={!video}
+              onClick={() => {
+                setActiveTab('versions')
+                revisionInputRef.current?.click()
+              }}
+              className={`rounded-[7px] bg-[#2563eb] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
+            >
+              수정본 선택
+            </button>
+          </div>
+        </div>
+
+        <input
+          ref={inputRef}
+          type="file"
+          accept="video/*"
+          className="sr-only"
+          aria-label="영상 파일 선택"
+          onChange={handleFileChange}
+        />
+        <input
+          ref={revisionInputRef}
+          type="file"
+          accept="video/*"
+          disabled={!video}
+          className="sr-only"
+          aria-label="수정 영상 파일 선택"
+          onChange={(event) => {
+            selectRevision(event.target.files?.[0])
+            event.target.value = ''
+          }}
+        />
+        <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(300px,414px)]">
+          <div className="min-w-0">
+            <section
+              ref={playerRef}
+              aria-label="영상 플레이어"
+              onDragOver={(event) => {
+                event.preventDefault()
+                setDragging(true)
+              }}
+              onDragLeave={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node)) setDragging(false)
+              }}
+              onDrop={handleDrop}
+              className={`overflow-hidden rounded-[10px] bg-[#131923] text-white ${dragging ? 'ring-4 ring-[#2563eb]' : ''}`}
+            >
+              <div
+                className={`relative flex w-full items-center justify-center ${video ? 'aspect-[949/473]' : 'aspect-[949/555]'}`}
+              >
+                {video ? (
+                  <video
+                    key={video.url}
+                    ref={videoRef}
+                    src={video.url}
+                    playsInline
+                    preload="metadata"
+                    className="absolute inset-0 h-full w-full object-contain"
+                    onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
+                    onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
+                    onPlay={() => setPlaying(true)}
+                    onPause={() => setPlaying(false)}
+                    onEnded={() => setPlaying(false)}
+                    onError={() =>
+                      setError(
+                        '이 영상은 브라우저에서 재생할 수 없습니다. 다른 파일을 선택해 주세요.',
+                      )
+                    }
+                  >
+                    브라우저에서 영상을 재생할 수 없습니다.
+                  </video>
+                ) : (
+                  <div className="flex flex-col items-center gap-3 px-6 text-center">
+                    <img
+                      src={uploadIcon}
+                      alt=""
+                      width="23"
+                      height="23"
+                      className="brightness-0 invert"
+                    />
+                    <p className="text-[18px] font-semibold">작업할 영상을 선택해 주세요</p>
+                    <p className="text-[13px] text-[#aab3c1]">
+                      영상 파일을 끌어오거나 파일 선택 버튼을 누르세요.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => inputRef.current?.click()}
+                      className={`mt-2 rounded-[7px] bg-[#2563eb] px-5 py-2.5 text-[14px] font-semibold hover:bg-[#1d4ed8] ${commonStyles.focus}`}
+                    >
+                      영상 파일 선택
+                    </button>
+                  </div>
+                )}
+              </div>
+              {video && (
+                <div className="flex h-[82px] flex-col justify-center gap-[12px] px-5">
+                  <div className="relative flex h-[18px] items-center">
+                    <input
+                      type="range"
+                      min={0}
+                      max={duration || 1}
+                      step="any"
+                      value={currentTime}
+                      disabled={!video || !duration}
+                      onChange={(event) => seekTo(Number(event.target.value))}
+                      aria-label="영상 재생 위치"
+                      className={`h-[9px] w-full cursor-pointer accent-[#2563eb] disabled:cursor-not-allowed ${commonStyles.focus}`}
+                    />
+                    {Array.from(markerGroups.values()).map((group) => {
+                      const selectedIndex = group.findIndex((issue) => issue.id === selectedIssueId)
+                      const nextIssue = group[(selectedIndex + 1) % group.length]
+                      const timecode = formatTime(group[0].time)
+                      return (
+                        <button
+                          key={Math.floor(group[0].time)}
+                          type="button"
+                          onClick={() => selectIssue(nextIssue)}
+                          aria-label={
+                            group.length === 1
+                              ? `${timecode} ${group[0].title} 이슈로 이동`
+                              : `${timecode} 이슈 ${group.length}개, 누를 때마다 다음 이슈로 이동`
+                          }
+                          title={group.map((issue) => issue.title).join(', ')}
+                          style={{ left: `${(group[0].time / duration) * 100}%` }}
+                          className={`absolute top-1/2 z-10 flex h-[16px] min-w-[16px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[3px] border border-[#131923] px-0.5 text-[10px] font-semibold ${selectedIndex >= 0 ? 'bg-[#2563eb] text-white' : 'bg-[#eeb265] text-[#131923]'} ${commonStyles.focus}`}
+                        >
+                          {group.length > 1 ? group.length : null}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <div className="flex items-center justify-between text-[14px]">
+                    <div className="flex items-center gap-4">
+                      <button
+                        type="button"
+                        disabled={!video}
+                        onClick={() => {
+                          void togglePlayback()
+                        }}
+                        aria-label={playing ? '영상 일시정지' : '영상 재생'}
+                        className={`text-[17px] disabled:opacity-40 ${commonStyles.focus}`}
+                      >
+                        {playing ? 'Ⅱ' : '▶'}
+                      </button>
+                      <span>
+                        {formatTime(currentTime)} / {formatTime(duration)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!video}
+                      onClick={() => {
+                        void toggleFullscreen()
+                      }}
+                      className={`text-[20px] disabled:opacity-40 ${commonStyles.focus}`}
+                      aria-label="영상 전체 화면"
+                    >
+                      ⛶
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+            {error && (
+              <p role="alert" className="mt-3 text-[13px] text-[#e64c50]">
+                {error}
+              </p>
+            )}
+            <div className="mt-3 text-[12px] text-[#6b7280]">
+              <span className="min-w-0 truncate" title={video?.name}>
+                {video?.name ?? '선택한 영상 없음'}
+              </span>
+            </div>
+
+            {activeTab === 'issues' ? (
+              <section className="mt-7">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e3e6eb] pb-4">
+                  <div className="flex items-center gap-3">
+                    <h2 className="text-[20px] font-semibold">선택한 장면</h2>
+                    {selectedIssue && (
+                      <span className="rounded-[6px] bg-[#eff5ff] px-3 py-1 text-[12px] font-medium text-[#2563eb]">
+                        {formatTime(selectedIssue.time)}
+                      </span>
+                    )}
+                  </div>
+                  {selectedIssue && (
+                    <span className="text-[12px] text-[#6b7280]">
+                      {issues.findIndex((issue) => issue.id === selectedIssue.id) + 1} /{' '}
+                      {issues.length}
+                    </span>
+                  )}
+                </div>
+                {selectedIssue ? (
+                  <div className="space-y-5 py-5">
+                    {editingIssueId === selectedIssue.id ? (
+                      <form
+                        className="space-y-3 rounded-[8px] border border-[#e3e6eb] p-4"
+                        onSubmit={(event) => {
+                          event.preventDefault()
+                          saveIssueEdit()
+                        }}
+                      >
+                        <label
+                          htmlFor={`${tabId}-issue-edit`}
+                          className="block text-[13px] font-semibold"
+                        >
+                          이슈 제목
+                        </label>
+                        <input
+                          id={`${tabId}-issue-edit`}
+                          value={issueEditTitle}
+                          maxLength={100}
+                          onChange={(event) => {
+                            setIssueEditTitle(event.target.value)
+                            setIssueEditError('')
+                          }}
+                          aria-invalid={Boolean(issueEditError)}
+                          className={`w-full rounded-[8px] border border-[#cad5e4] bg-white px-3 py-2.5 text-[14px] ${commonStyles.focus}`}
+                        />
+                        <div className="flex flex-wrap items-center gap-3 text-[13px]">
+                          <span>표시 시점 {formatTime(issueEditTime)}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              videoRef.current?.pause()
+                              setIssueEditTime(videoRef.current?.currentTime ?? currentTime)
+                            }}
+                            className={`text-[#2563eb] hover:underline ${commonStyles.focus}`}
+                          >
+                            현재 재생 위치로 변경
+                          </button>
+                        </div>
+                        {issueEditError && (
+                          <p role="alert" className="text-[12px] text-[#e64c50]">
+                            {issueEditError}
+                          </p>
+                        )}
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setEditingIssueId(null)}
+                            className={`rounded-[8px] border border-[#e3e6eb] px-4 py-2 text-[13px] ${commonStyles.focus}`}
+                          >
+                            취소
+                          </button>
+                          <button
+                            type="submit"
+                            className={`rounded-[8px] bg-[#2563eb] px-4 py-2 text-[13px] font-semibold text-white ${commonStyles.focus}`}
+                          >
+                            저장
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <h3 className="text-[21px] font-semibold">{selectedIssue.title}</h3>
+                          <p className="mt-2 text-[14px] text-[#6b7280]">
+                            {selectedIssue.author}님이 {formatTime(selectedIssue.time)}에 남긴 검토
+                            항목입니다.
+                          </p>
+                        </div>
+                        {selectedIssue.ownerId === ownerId && (
+                          <div className="flex shrink-0 gap-3 text-[12px]">
+                            <button
+                              type="button"
+                              onClick={beginIssueEdit}
+                              aria-label="선택한 이슈 수정"
+                              className={`text-[#2563eb] hover:underline ${commonStyles.focus}`}
+                            >
+                              수정
+                            </button>
+                            <button
+                              type="button"
+                              onClick={deleteIssue}
+                              aria-label="선택한 이슈 삭제"
+                              className={`text-[#6b7280] hover:text-[#e64c50] ${commonStyles.focus}`}
+                            >
+                              삭제
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    <div className="rounded-[8px] bg-[#f8fafc] p-4">
+                      <h4 className="text-[14px] font-semibold">팀 피드백</h4>
+                      {selectedIssue.comments.length ? (
+                        <ul className="mt-3 space-y-3">
+                          {selectedIssue.comments.map((comment) => (
+                            <li
+                              key={comment.id}
+                              className="flex items-start justify-between gap-4 border-t border-[#e3e6eb] pt-3 text-[13px]"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className="font-semibold text-[#2563eb]">{comment.author}</p>
+                                {editingCommentId === comment.id ? (
+                                  <div className="mt-2 space-y-2">
+                                    <label
+                                      htmlFor={`${tabId}-comment-edit-${comment.id}`}
+                                      className="sr-only"
+                                    >
+                                      코멘트 수정
+                                    </label>
+                                    <textarea
+                                      id={`${tabId}-comment-edit-${comment.id}`}
+                                      value={commentEditDraft}
+                                      onChange={(event) => setCommentEditDraft(event.target.value)}
+                                      rows={2}
+                                      className={`w-full resize-y rounded-[8px] border border-[#cad5e4] bg-white p-2 text-[13px] ${commonStyles.focus}`}
+                                    />
+                                    <div className="flex justify-end gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditingCommentId(null)}
+                                        className={`rounded-[8px] border border-[#e3e6eb] px-3 py-1.5 ${commonStyles.focus}`}
+                                      >
+                                        취소
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={!commentEditDraft.trim()}
+                                        onClick={saveCommentEdit}
+                                        className={`rounded-[8px] bg-[#2563eb] px-3 py-1.5 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
+                                      >
+                                        저장
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <p className="mt-1 break-words whitespace-pre-wrap text-[#16181d]">
+                                    {comment.text}
+                                  </p>
+                                )}
+                              </div>
+                              {comment.ownerId === ownerId && editingCommentId !== comment.id && (
+                                <div className="flex shrink-0 gap-2 text-[12px]">
+                                  <button
+                                    type="button"
+                                    onClick={() => beginCommentEdit(comment)}
+                                    aria-label={`${comment.author}의 코멘트 수정`}
+                                    className={`text-[#2563eb] hover:underline ${commonStyles.focus}`}
+                                  >
+                                    수정
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => deleteComment(comment.id)}
+                                    aria-label={`${comment.author}의 코멘트 삭제`}
+                                    className={`text-[#6b7280] hover:text-[#e64c50] ${commonStyles.focus}`}
+                                  >
+                                    삭제
+                                  </button>
+                                </div>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-2 text-[13px] text-[#6b7280]">아직 코멘트가 없습니다.</p>
+                      )}
+                      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                        <label htmlFor={`${tabId}-comment`} className="sr-only">
+                          팀 코멘트
+                        </label>
+                        <textarea
+                          id={`${tabId}-comment`}
+                          value={commentDraft}
+                          onChange={(event) => setCommentDraft(event.target.value)}
+                          placeholder="이 구간에 대한 의견을 남겨 주세요."
+                          rows={2}
+                          className={`min-w-0 flex-1 resize-y rounded-[8px] border border-[#cad5e4] bg-white p-3 text-[13px] ${commonStyles.focus}`}
+                        />
+                        <button
+                          type="button"
+                          disabled={!commentDraft.trim()}
+                          onClick={addComment}
+                          className={`self-end rounded-[8px] bg-[#2563eb] px-4 py-2.5 text-[13px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
+                        >
+                          코멘트 등록
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex min-h-[190px] items-center justify-center text-center text-[14px] text-[#6b7280]">
+                    {issues.length
+                      ? '오른쪽 이슈나 타임라인 표시를 선택하면 자세한 내용이 표시됩니다.'
+                      : '현재 영상 시점에 이슈를 추가하면 팀 피드백을 남길 수 있습니다.'}
+                  </div>
+                )}
+                <p className="text-[12px] text-[#6b7280]">
+                  이슈와 코멘트는 이 화면을 벗어나거나 새로고침하면 사라지며 팀원에게 공유되지
+                  않습니다.
+                </p>
+              </section>
+            ) : (
+              <section className="mt-7 space-y-5">
+                <div className="flex items-center justify-between border-b border-[#e3e6eb] pb-4">
+                  <h2 className="text-[20px] font-semibold">현재 영상</h2>
+                  {video && (
+                    <span className="rounded-[6px] bg-[#eff5ff] px-3 py-1 text-[12px] text-[#2563eb]">
+                      Version 01
+                    </span>
+                  )}
+                </div>
+                {video ? (
+                  <div className="grid grid-cols-2 gap-5 text-[13px] sm:grid-cols-4">
+                    <div>
+                      <p className="text-[#6b7280]">업로드 버전</p>
+                      <p className="mt-2 font-medium">v1</p>
+                    </div>
+                    <div>
+                      <p className="text-[#6b7280]">영상 길이</p>
+                      <p className="mt-2 font-medium">{formatTime(duration)}</p>
+                    </div>
+                    <div>
+                      <p className="text-[#6b7280]">검토 상태</p>
+                      <p className="mt-2 font-medium">로컬 작업</p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-[14px] text-[#6b7280]">
+                    영상을 선택하면 버전 정보가 표시됩니다.
+                  </p>
+                )}
+                <div className="rounded-[8px] bg-[#f8fafc] p-[18px] text-[13px]">
+                  <p className="font-semibold">버전 반영 과정</p>
+                  <p className="mt-3 text-[#6b7280]">수정본 선택 → 검토 요청 → 승인 후 버전 기록</p>
+                  <p className="mt-2 text-[12px] text-[#6b7280]">
+                    현재는 파일을 브라우저에서만 선택할 수 있습니다.
+                  </p>
+                </div>
+              </section>
+            )}
+          </div>
+
+          <aside className="min-w-0">
+            <div
+              role="tablist"
+              aria-label="작업 정보"
+              className="grid grid-cols-2 rounded-[8px] border border-[#e3e6eb]"
+              onKeyDown={(event) => {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+                event.preventDefault()
+                const next =
+                  event.key === 'Home'
+                    ? 'issues'
+                    : event.key === 'End'
+                      ? 'versions'
+                      : activeTab === 'issues'
+                        ? 'versions'
+                        : 'issues'
+                setActiveTab(next)
+                document.getElementById(`${tabId}-${next}`)?.focus()
+              }}
+            >
+              <button
+                id={`${tabId}-issues`}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'issues'}
+                aria-controls={`${tabId}-panel`}
+                tabIndex={activeTab === 'issues' ? 0 : -1}
+                onClick={() => setActiveTab('issues')}
+                className={`h-[52px] border-b-2 text-[15px] font-semibold ${activeTab === 'issues' ? 'border-[#2563eb] text-[#2563eb]' : 'border-transparent text-[#6b7280]'} ${commonStyles.focus}`}
+              >
+                이슈
+              </button>
+              <button
+                id={`${tabId}-versions`}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'versions'}
+                aria-controls={`${tabId}-panel`}
+                tabIndex={activeTab === 'versions' ? 0 : -1}
+                onClick={() => setActiveTab('versions')}
+                className={`h-[52px] border-b-2 text-[15px] font-semibold ${activeTab === 'versions' ? 'border-[#2563eb] text-[#2563eb]' : 'border-transparent text-[#6b7280]'} ${commonStyles.focus}`}
+              >
+                버전
+              </button>
+            </div>
+            <div
+              id={`${tabId}-panel`}
+              role="tabpanel"
+              aria-labelledby={`${tabId}-${activeTab}`}
+              className="pt-5"
+            >
+              {activeTab === 'issues' ? (
+                <>
+                  <h2 className="text-[20px] font-semibold">검토할 구간</h2>
+                  <p className="mt-1 text-[13px] text-[#6b7280]">
+                    AI 제안과 팀 이슈를 함께 확인하세요.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={!video || !duration}
+                    onClick={() => {
+                      videoRef.current?.pause()
+                      setIssueDraftTime(videoRef.current?.currentTime ?? currentTime)
+                      setIssueFormOpen(true)
+                      setIssueError('')
+                    }}
+                    className={`mt-5 w-full rounded-[8px] border border-[#e3e6eb] px-4 py-3 text-[13px] font-semibold text-[#2563eb] hover:border-[#2563eb] disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
+                  >
+                    현재 시점에 이슈 추가
+                  </button>
+                  {issueFormOpen && (
+                    <form
+                      className="mt-3 space-y-3 rounded-[9px] border border-[#e3e6eb] p-4"
+                      onSubmit={(event) => {
+                        event.preventDefault()
+                        addIssue()
+                      }}
+                    >
+                      <label
+                        htmlFor={`${tabId}-issue-title`}
+                        className="block text-[13px] font-semibold"
+                      >
+                        {formatTime(issueDraftTime ?? currentTime)} 이슈 제목
+                      </label>
+                      <input
+                        id={`${tabId}-issue-title`}
+                        value={issueTitle}
+                        onChange={(event) => {
+                          setIssueTitle(event.target.value)
+                          setIssueError('')
+                        }}
+                        maxLength={100}
+                        placeholder="예: 자막 확인"
+                        aria-invalid={Boolean(issueError)}
+                        className={`w-full rounded-[8px] border border-[#cad5e4] px-3 py-2.5 text-[13px] ${commonStyles.focus}`}
+                      />
+                      {issueError && (
+                        <p role="alert" className="text-[12px] text-[#e64c50]">
+                          {issueError}
+                        </p>
+                      )}
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIssueFormOpen(false)
+                            setIssueDraftTime(null)
+                            setIssueTitle('')
+                            setIssueError('')
+                          }}
+                          className={`rounded-[8px] border border-[#e3e6eb] px-3 py-2 text-[13px] ${commonStyles.focus}`}
+                        >
+                          취소
+                        </button>
+                        <button
+                          type="submit"
+                          className={`rounded-[8px] bg-[#2563eb] px-3 py-2 text-[13px] font-semibold text-white ${commonStyles.focus}`}
+                        >
+                          추가
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                  {issues.length ? (
+                    <div className="mt-4 space-y-2">
+                      {issues.map((issue) => (
+                        <SceneRow
+                          key={issue.id}
+                          timecode={formatTime(issue.time)}
+                          duration="시점"
+                          title={`${issue.author} · ${issue.title}`}
+                          description={
+                            issue.comments.length
+                              ? `코멘트 ${issue.comments.length}개`
+                              : '코멘트를 남겨 주세요.'
+                          }
+                          onSelect={() => selectIssue(issue)}
+                          className={`w-full ${selectedIssueId === issue.id ? 'border-[#2563eb] bg-[#eff5ff]' : ''}`}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-4 rounded-[9px] border border-[#e3e6eb] px-4 py-8 text-center text-[13px] text-[#6b7280]">
+                      아직 등록된 이슈가 없습니다.
+                    </p>
+                  )}
+                </>
+              ) : (
+                <div className="space-y-5">
+                  <div>
+                    <h2 className="text-[18px] font-semibold">영상 버전</h2>
+                    <p className="mt-1 text-[12px] text-[#6b7280]">
+                      기존 영상은 수정본 검토가 끝날 때까지 유지됩니다.
+                    </p>
+                  </div>
+                  {reviewReady && revisionFile && (
+                    <div className="rounded-[10px] border border-[#eadcc2] bg-[#fffcf7] p-4 text-[13px]">
+                      <p className="font-semibold">변경 제안 준비됨</p>
+                      <p className="mt-2 break-all text-[#6b7280]">{revisionFile.name}</p>
+                      <p className="mt-2 text-[#986920]">
+                        현재 브라우저에만 보관됩니다. 서버 검토 요청은 아직 연결되지 않았습니다.
+                      </p>
+                    </div>
+                  )}
+                  {video ? (
+                    <VersionRow
+                      title="Version 01"
+                      detail={video.name}
+                      isCurrent
+                      onSelect={() =>
+                        videoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                      }
+                      className="w-full"
+                    />
+                  ) : (
+                    <p className="rounded-[9px] border border-[#e3e6eb] px-4 py-8 text-center text-[13px] text-[#6b7280]">
+                      기존 영상을 먼저 선택해 주세요.
+                    </p>
+                  )}
+                  <section className="space-y-2 border-t border-[#e3e6eb] pt-5">
+                    <h3 className="text-[18px] font-semibold">수정 영상 파일</h3>
+                    <p className="text-[12px] text-[#6b7280]">
+                      검토받을 새 영상 파일을 등록하세요.
+                    </p>
+                    <div
+                      onDragOver={(event) => {
+                        event.preventDefault()
+                        if (video) setRevisionDragging(true)
+                      }}
+                      onDragLeave={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget as Node))
+                          setRevisionDragging(false)
+                      }}
+                      onDrop={(event) => {
+                        event.preventDefault()
+                        setRevisionDragging(false)
+                        selectRevision(event.dataTransfer.files[0])
+                      }}
+                      className={`rounded-[10px] border border-[#e3e6eb] bg-white p-4 ${revisionDragging ? 'ring-2 ring-[#2563eb]' : ''}`}
+                    >
+                      <button
+                        type="button"
+                        disabled={!video}
+                        onClick={() => revisionInputRef.current?.click()}
+                        className={`flex h-[140px] w-full flex-col items-center justify-center gap-2 rounded-[8px] border border-[#cad5e4] bg-[#f8fafc] px-3 text-center hover:border-[#2563eb] disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
+                      >
+                        <img src={uploadIcon} alt="" width="23" height="23" />
+                        <span className="text-[14px] font-medium">
+                          {revisionFile?.name ?? '수정된 영상 업로드'}
+                        </span>
+                        <span className="text-[12px] text-[#6b7280]">
+                          영상 파일을 끌어놓거나 선택하세요.
+                        </span>
+                      </button>
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[12px] text-[#6b7280]">
+                          지원 파일 형식·크기는 추후 확정
+                        </span>
+                        <button
+                          type="button"
+                          disabled={!video}
+                          onClick={() => revisionInputRef.current?.click()}
+                          className={`rounded-[8px] bg-[#2563eb] px-4 py-2.5 text-[14px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
+                        >
+                          파일 선택
+                        </button>
+                      </div>
+                    </div>
+                    {revisionError && (
+                      <p role="alert" className="text-[12px] text-[#e64c50]">
+                        {revisionError}
+                      </p>
+                    )}
+                    {revisionFile && (
+                      <button
+                        type="button"
+                        disabled={!video || reviewReady}
+                        onClick={() => setReviewReady(true)}
+                        className={`w-full rounded-[8px] border border-[#2563eb] px-4 py-3 text-[14px] font-semibold text-[#2563eb] disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
+                      >
+                        {reviewReady ? '검토 요청 준비됨' : '수정본 검토 요청 준비'}
+                      </button>
+                    )}
+                  </section>
+                  <section className="space-y-2 border-t border-[#e3e6eb] pt-5">
+                    <h3 className="text-[18px] font-semibold">썸네일</h3>
+                    <p className="text-[12px] text-[#6b7280]">
+                      프로젝트에 표시할 썸네일 이미지를 등록합니다.
+                    </p>
+                    <ThumbnailDropzone
+                      onFileSelect={(file) => setThumbnailUrl(URL.createObjectURL(file))}
+                      imageUrl={thumbnailUrl ?? undefined}
+                      className="w-full"
+                    />
+                  </section>
+                </div>
+              )}
+            </div>
+            {activeTab === 'issues' && (
+              <section className="mt-8 border-t border-[#e3e6eb] pt-5">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-[17px] font-semibold">수정 체크리스트</h2>
+                  <span className="text-[12px] text-[#6b7280]">
+                    {checks.filter(Boolean).length} / {checks.length}
+                  </span>
+                </div>
+                <div className="mt-4 space-y-4">
+                  {['문제 구간 다시 확인', '수정할 표현 검토', '최종 영상 확인'].map(
+                    (label, index) => (
+                      <label
+                        key={label}
+                        className="flex cursor-pointer items-center gap-3 text-[13px]"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checks[index]}
+                          onChange={() =>
+                            setChecks((previous) =>
+                              previous.map((checked, i) => (i === index ? !checked : checked)),
+                            )
+                          }
+                          className="size-4 accent-[#2563eb]"
+                        />
+                        {label}
+                      </label>
+                    ),
+                  )}
+                </div>
+              </section>
+            )}
+          </aside>
+        </div>
+      </main>
+    </div>
+  )
+}
