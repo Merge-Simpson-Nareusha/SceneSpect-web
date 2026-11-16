@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import uploadIcon from '../assets/icons/project-work/upload.svg'
 import { commonStyles } from '../components/common/styles'
-import { SceneRow, ThumbnailDropzone, VersionRow } from '../components/project-work'
+import { AIReviewCard, SceneRow, ThumbnailDropzone, VersionRow } from '../components/project-work'
 import { getCachedUser, logout } from '../services/auth'
 
 type LocalVideo = { name: string; url: string }
@@ -358,14 +358,6 @@ export default function ProjectWorkPage() {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              disabled
-              title="프로젝트 정보가 연결되면 사용할 수 있습니다."
-              className="rounded-[8px] border border-[#e3e6eb] px-5 py-2.5 text-[14px] font-semibold text-[#6b7280] disabled:cursor-not-allowed"
-            >
-              프로젝트 설정
-            </button>
-            <button
-              type="button"
               onClick={() => inputRef.current?.click()}
               className={`rounded-[7px] border border-[#e3e6eb] px-5 py-2.5 text-[14px] font-semibold hover:bg-[#f8fafc] ${commonStyles.focus}`}
             >
@@ -546,6 +538,22 @@ export default function ProjectWorkPage() {
                 {video?.name ?? '선택한 영상 없음'}
               </span>
             </div>
+
+            {video && activeTab === 'issues' && (
+              <section
+                className="mt-7 space-y-4 border-b border-[#e3e6eb] pb-6"
+                aria-label="AI 검토"
+              >
+                <h2 className="text-[20px] font-semibold">AI 검토 의견</h2>
+                <p className="text-[13px] text-[#6b7280]">
+                  이 영상에 연결된 AI 검토 결과가 없습니다.
+                </p>
+                <div className="rounded-[8px] bg-[#f8fafc] px-4 py-3 text-[13px]">
+                  <span className="font-semibold text-[#2563eb]">수정 제안</span>
+                  <span className="ml-2 text-[#6b7280]">검토 결과가 연결되면 표시됩니다.</span>
+                </div>
+              </section>
+            )}
 
             {activeTab === 'issues' ? (
               <section className="mt-7">
@@ -864,8 +872,9 @@ export default function ProjectWorkPage() {
                 <>
                   <h2 className="text-[20px] font-semibold">검토할 구간</h2>
                   <p className="mt-1 text-[13px] text-[#6b7280]">
-                    AI 제안과 팀 이슈를 함께 확인하세요.
+                    팀 이슈를 확인하고 현재 시점에 의견을 남겨 보세요.
                   </p>
+                  {video && <AIReviewCard status="unavailable" className="mt-5 w-full" />}
                   <button
                     type="button"
                     disabled={!video || !duration}
