@@ -66,6 +66,10 @@ export default function ProjectWorkPage() {
   }
   const author = user?.nickname?.trim() || '나'
   const ownerId = user?.id || 'local'
+  const playedPercent =
+    duration > 0 && Number.isFinite(duration)
+      ? Math.min(100, Math.max(0, (currentTime / duration) * 100))
+      : 0
 
   useEffect(
     () => () => {
@@ -470,7 +474,10 @@ export default function ProjectWorkPage() {
                       disabled={!video || !duration}
                       onChange={(event) => seekTo(Number(event.target.value))}
                       aria-label="영상 재생 위치"
-                      className={`h-[9px] w-full cursor-pointer accent-[#2563eb] disabled:cursor-not-allowed ${commonStyles.focus}`}
+                      style={{
+                        background: `linear-gradient(to right, #2563eb ${playedPercent}%, #566070 ${playedPercent}%)`,
+                      }}
+                      className={`h-[9px] w-full cursor-pointer appearance-none rounded-[2px] disabled:cursor-not-allowed [&::-moz-range-thumb]:size-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-[#2563eb] [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#2563eb] ${commonStyles.focus}`}
                     />
                     {Array.from(markerGroups.values()).map((group) => {
                       const selectedIndex = group.findIndex((issue) => issue.id === selectedIssueId)
@@ -538,22 +545,6 @@ export default function ProjectWorkPage() {
               </span>
             </div>
 
-            {video && activeTab === 'issues' && (
-              <section
-                className="mt-7 space-y-4 border-b border-[#e3e6eb] pb-6"
-                aria-label="AI 검토"
-              >
-                <h2 className="text-[20px] font-semibold">AI 검토 의견</h2>
-                <p className="text-[13px] text-[#6b7280]">
-                  이 영상에 연결된 AI 검토 결과가 없습니다.
-                </p>
-                <div className="rounded-[8px] bg-[#f8fafc] px-4 py-3 text-[13px]">
-                  <span className="font-semibold text-[#2563eb]">수정 제안</span>
-                  <span className="ml-2 text-[#6b7280]">검토 결과가 연결되면 표시됩니다.</span>
-                </div>
-              </section>
-            )}
-
             {activeTab === 'issues' ? (
               <section className="mt-7">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e3e6eb] pb-4">
@@ -572,6 +563,21 @@ export default function ProjectWorkPage() {
                     </span>
                   )}
                 </div>
+                {video && (
+                  <div className="space-y-4 border-b border-[#e3e6eb] py-5">
+                    <h3 className="text-[21px] font-semibold">AI 검토 의견</h3>
+                    <p className="text-[14px] text-[#6b7280]">
+                      이 영상의 AI 검토 결과는 아직 연결되지 않았습니다.
+                    </p>
+                    <div className="flex flex-wrap gap-2 rounded-[8px] bg-[#f8fafc] px-4 py-3 text-[13px]">
+                      <span className="font-semibold text-[#2563eb]">수정 제안</span>
+                      <span className="text-[#6b7280]">검토 결과가 연결되면 표시됩니다.</span>
+                    </div>
+                    <p className="text-[12px] text-[#6b7280]">
+                      AI 결과는 영상 심사 결과를 보장하지 않는 검토용 조언입니다.
+                    </p>
+                  </div>
+                )}
                 {selectedIssue ? (
                   <div className="space-y-5 py-5">
                     {editingIssueId === selectedIssue.id ? (
@@ -763,12 +769,24 @@ export default function ProjectWorkPage() {
                       </div>
                     </div>
                   </div>
-                ) : (
-                  <div className="flex min-h-[190px] items-center justify-center text-center text-[14px] text-[#6b7280]">
-                    {issues.length
-                      ? '오른쪽 이슈나 타임라인 표시를 선택하면 자세한 내용이 표시됩니다.'
-                      : '현재 영상 시점에 이슈를 추가하면 코멘트를 남길 수 있습니다.'}
+                ) : video ? (
+                  <div className="mt-5 flex min-h-[82px] items-center gap-4 rounded-[8px] bg-[#f8fafc] px-[18px] py-4 text-[13px]">
+                    <span className="flex size-[33px] shrink-0 items-center justify-center rounded-full bg-[#2563eb] font-semibold text-white">
+                      {author.slice(0, 1)}
+                    </span>
+                    <div>
+                      <p className="font-semibold">팀 피드백</p>
+                      <p className="mt-1 text-[#6b7280]">
+                        {issues.length
+                          ? '오른쪽 이슈나 타임라인 표시를 선택하면 코멘트를 확인할 수 있습니다.'
+                          : '현재 영상 시점에 이슈를 추가하면 코멘트를 남길 수 있습니다.'}
+                      </p>
+                    </div>
                   </div>
+                ) : (
+                  <p className="py-10 text-center text-[14px] text-[#6b7280]">
+                    영상을 선택하면 해당 장면의 검토 내용을 확인할 수 있습니다.
+                  </p>
                 )}
                 <p className="text-[12px] text-[#6b7280]">
                   이슈와 코멘트는 이 화면을 벗어나거나 새로고침하면 사라지며 팀원에게 공유되지
