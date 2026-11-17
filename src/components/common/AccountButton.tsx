@@ -14,8 +14,8 @@ type AccountStateProps =
 export type AccountButtonProps = AccountStateProps & {
   userName: string
   email: string
-  profileHref: string
-  settingsHref: string
+  profileHref?: string
+  settingsHref?: string
   onLogout: () => void
   size?: 'default' | 'design'
   align?: 'start' | 'end'
@@ -126,15 +126,19 @@ export default function AccountButton({
           </div>
         </div>
         <img src={divider} alt="" className="h-px w-full" />
-        <a href={profileHref} onClick={() => setOpen(false)} className={rowClasses}>
-          <img src={profileIcon} alt="" className="h-[17.5px] w-[14.5px] shrink-0" />
-          마이페이지
-        </a>
-        <a href={settingsHref} onClick={() => setOpen(false)} className={rowClasses}>
-          <img src={settingsIcon} alt="" className="h-[17.5px] w-[15.8px] shrink-0" />
-          설정
-        </a>
-        <img src={divider} alt="" className="h-px w-full" />
+        {profileHref && (
+          <a href={profileHref} onClick={() => setOpen(false)} className={rowClasses}>
+            <img src={profileIcon} alt="" className="h-[17.5px] w-[14.5px] shrink-0" />
+            마이페이지
+          </a>
+        )}
+        {settingsHref && (
+          <a href={settingsHref} onClick={() => setOpen(false)} className={rowClasses}>
+            <img src={settingsIcon} alt="" className="h-[17.5px] w-[15.8px] shrink-0" />
+            설정
+          </a>
+        )}
+        {(profileHref || settingsHref) && <img src={divider} alt="" className="h-px w-full" />}
         <button
           type="button"
           className={`${rowClasses} cursor-pointer text-[#ef4444]`}

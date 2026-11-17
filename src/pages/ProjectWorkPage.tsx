@@ -92,6 +92,7 @@ export default function ProjectWorkPage() {
       (issues.length > 0 ||
         revisionFile ||
         checks.some(Boolean) ||
+        issueFormOpen ||
         issueTitle.trim() ||
         commentDraft.trim()) &&
       !window.confirm(
@@ -319,8 +320,6 @@ export default function ProjectWorkPage() {
           auth="signedIn"
           userName={user.nickname}
           email={user.email}
-          profileHref="#profile"
-          settingsHref="#settings"
           onLogout={handleLogout}
           homeHref="/teams"
           links={[{ label: '내 팀', href: '/teams' }]}
@@ -666,7 +665,7 @@ export default function ProjectWorkPage() {
                       </div>
                     )}
                     <div className="rounded-[8px] bg-[#f8fafc] p-4">
-                      <h4 className="text-[14px] font-semibold">팀 피드백</h4>
+                      <h4 className="text-[14px] font-semibold">코멘트</h4>
                       {selectedIssue.comments.length ? (
                         <ul className="mt-3 space-y-3">
                           {selectedIssue.comments.map((comment) => (
@@ -743,7 +742,7 @@ export default function ProjectWorkPage() {
                       )}
                       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                         <label htmlFor={`${tabId}-comment`} className="sr-only">
-                          팀 코멘트
+                          코멘트
                         </label>
                         <textarea
                           id={`${tabId}-comment`}
@@ -768,7 +767,7 @@ export default function ProjectWorkPage() {
                   <div className="flex min-h-[190px] items-center justify-center text-center text-[14px] text-[#6b7280]">
                     {issues.length
                       ? '오른쪽 이슈나 타임라인 표시를 선택하면 자세한 내용이 표시됩니다.'
-                      : '현재 영상 시점에 이슈를 추가하면 팀 피드백을 남길 수 있습니다.'}
+                      : '현재 영상 시점에 이슈를 추가하면 코멘트를 남길 수 있습니다.'}
                   </div>
                 )}
                 <p className="text-[12px] text-[#6b7280]">
@@ -872,7 +871,7 @@ export default function ProjectWorkPage() {
                 <>
                   <h2 className="text-[20px] font-semibold">검토할 구간</h2>
                   <p className="mt-1 text-[13px] text-[#6b7280]">
-                    팀 이슈를 확인하고 현재 시점에 의견을 남겨 보세요.
+                    이슈를 확인하고 현재 시점에 의견을 남겨 보세요.
                   </p>
                   {video && <AIReviewCard status="unavailable" className="mt-5 w-full" />}
                   <button
