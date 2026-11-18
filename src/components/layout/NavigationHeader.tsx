@@ -9,7 +9,7 @@ type HeaderAccountState =
   | { accountOpen?: undefined; onAccountOpenChange?: never }
 
 type HeaderAuthProps =
-  | { auth: 'guest'; loginHref: string }
+  | { auth: 'guest'; loginHref: string; signupHref?: string }
   | ({ auth: 'signedIn' } & Pick<
       AccountButtonProps,
       'userName' | 'email' | 'profileHref' | 'settingsHref' | 'onLogout'
@@ -21,11 +21,13 @@ export type NavigationHeaderProps = HeaderAuthProps & {
   links: { label: string; href: string }[]
   activeHref?: string
   sticky?: boolean
+  analysisTheme?: boolean
+  className?: string
 }
 
 /** 데스크톱 공통 헤더. API 대신 props로 사용자 정보와 동작을 전달합니다. */
 export default function NavigationHeader(props: NavigationHeaderProps) {
-  const { homeHref, links, activeHref, sticky = false } = props
+  const { homeHref, links, activeHref, sticky = false, className = '' } = props
   const focusClasses = commonStyles.focus
   const accountState =
     props.auth === 'signedIn' && props.accountOpen !== undefined
@@ -33,7 +35,7 @@ export default function NavigationHeader(props: NavigationHeaderProps) {
       : {}
   return (
     <header
-      className={`${sticky ? 'sticky top-0 z-50' : 'relative z-10'} w-full bg-white/80 text-[#16181d] backdrop-blur-[20px]`}
+      className={`${sticky ? 'sticky top-0 z-50' : 'relative z-10'} w-full bg-white/80 text-[#16181d] backdrop-blur-[20px] ${className}`}
     >
       <div className="mx-auto grid h-[80px] max-w-[1512px] grid-cols-[minmax(0,1fr)_minmax(0,160px)] items-center gap-x-[16px] px-5 py-[12px] lg:grid-cols-[minmax(164px,1fr)_auto_minmax(164px,1fr)] lg:gap-x-[24px] lg:px-[clamp(24px,3.97vw,60px)]">
         <a
@@ -60,7 +62,20 @@ export default function NavigationHeader(props: NavigationHeaderProps) {
         </nav>
         <div className="flex min-w-0 justify-end">
           {props.auth === 'guest' ? (
-            <CommonButtonLink href={props.loginHref}>로그인</CommonButtonLink>
+            <div className="flex items-center gap-2">
+              <CommonButtonLink className={props.analysisTheme ? 'intro-nav__action' : ''} href={props.loginHref}>
+                로그인
+              </CommonButtonLink>
+              {props.signupHref && (
+                <CommonButtonLink
+                  className={props.analysisTheme ? 'intro-nav__action' : ''}
+                  variant="compactDark"
+                  href={props.signupHref}
+                >
+                  회원가입
+                </CommonButtonLink>
+              )}
+            </div>
           ) : (
             <AccountButton
               align="end"

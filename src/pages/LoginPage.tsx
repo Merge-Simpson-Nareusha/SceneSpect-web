@@ -138,7 +138,7 @@ function LoginPage() {
               </div>
             </div>
 
-            <AuthActionText message="아직 계정이 없으신가요?" linkText="회원가입" href="/" />
+            <AuthActionText message="아직 계정이 없으신가요?" linkText="회원가입" href="/signup" />
           </div>
         </section>
       </div>

@@ -1,0 +1,42 @@
+.three-logo-model {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.three-logo-model__canvas {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: block;
+  width: max(100%, min(90vw, 960px));
+  height: 100%;
+  translate: -50% 0;
+}
+
+.three-logo-model__fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 1;
+  transition: opacity 300ms ease;
+}
+
+.three-logo-model__fallback img {
+  display: block;
+  width: 78%;
+  height: auto;
+  filter: drop-shadow(0 16px 18px rgb(37 99 235 / 14%));
+}
+
+.three-logo-model__fallback.is-hidden {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .three-logo-model__fallback {
+    transition: none;
+  }
+}
