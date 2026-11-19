@@ -8,9 +8,18 @@ import chevron from '../../assets/icons/team/sort-chevron.svg'
 export type TeamSortButtonProps = {
   value: TeamSort
   onChange: (value: TeamSort) => void
+  label?: string
+  showSelectedLabel?: boolean
+  showModified?: boolean
 }
 
-export default function TeamSortButton({ value, onChange }: TeamSortButtonProps) {
+export default function TeamSortButton({
+  value,
+  onChange,
+  label = '팀',
+  showSelectedLabel = false,
+  showModified = false,
+}: TeamSortButtonProps) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -49,7 +58,7 @@ export default function TeamSortButton({ value, onChange }: TeamSortButtonProps)
       <button
         ref={triggerRef}
         type="button"
-        aria-label={`팀 정렬, 현재 ${selectedLabel}`}
+        aria-label={`${label} 정렬, 현재 ${selectedLabel}`}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -62,7 +71,7 @@ export default function TeamSortButton({ value, onChange }: TeamSortButtonProps)
         }}
         className={`flex h-[44px] min-w-[88px] cursor-pointer items-center justify-center gap-[6px] rounded-[8px] border border-[#e3e6eb] bg-white px-[16px] text-[16px] leading-[normal] font-medium tracking-[-0.04em] text-[#16181d] hover:border-[#d5d9e0] hover:bg-[#f6f7f9] ${commonStyles.focus}`}
       >
-        정렬
+        {showSelectedLabel ? selectedLabel : '정렬'}
         <span
           className={`relative h-[14px] w-[16px] shrink-0 ${open ? '-scale-y-100' : ''}`}
           aria-hidden="true"
@@ -75,6 +84,8 @@ export default function TeamSortButton({ value, onChange }: TeamSortButtonProps)
           ref={menuRef}
           id={menuId}
           value={value}
+          label={label}
+          showModified={showModified}
           className="absolute top-[calc(100%+8px)] left-1/2 z-30 -translate-x-1/2 max-md:left-0 max-md:translate-x-0"
           onChange={(next) => {
             onChange(next)

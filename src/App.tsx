@@ -5,6 +5,7 @@ import PasswordChangePage from './pages/PasswordChangePage'
 import SignupPage from './pages/SignupPage'
 import TeamListPage from './pages/TeamListPage'
 import ProjectWorkPage from './pages/ProjectWorkPage'
+import ProjectListPage from './pages/ProjectListPage'
 
 function App() {
   return (
@@ -17,6 +18,7 @@ function App() {
           <Route path="/password/forgot" element={<PasswordResetPage />} />
           <Route path="/password/reset" element={<PasswordChangePage />} />
           <Route path="/teams" element={<TeamListPage />} />
+          <Route path="/teams/:teamId/projects" element={<ProjectListPage />} />
           <Route path="/projects/work" element={<ProjectWorkPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
