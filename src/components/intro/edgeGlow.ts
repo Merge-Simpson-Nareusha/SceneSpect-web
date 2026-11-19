@@ -1,17 +1,19 @@
-const PALETTE = [
-  [232, 102, 255],
-  [255, 85, 39],
-  [96, 247, 255],
-  [255, 239, 61],
-]
+const SPECTRUM = [
+  [97, 250, 183], // Mint
+  [83, 241, 255], // Cyan
+  [124, 145, 255], // Periwinkle
+  [230, 61, 255], // Violet
+  [255, 40, 142], // Magenta
+  [255, 62, 39], // Coral
+  [255, 165, 47], // Amber
+  [246, 246, 64], // Yellow
+  [165, 255, 110], // Lime
+] as const
 
 const TAU = Math.PI * 2
-const PERIMETER_SAMPLES = 256
+const FLOW_PERIOD = 2.4
+const SPECTRUM_STEPS = 64
 const GLOW_REACH = 3.1
-const MAX_WAVE_SCALE = 4.6
-const FIRST_SWELL_DELAY = 6.5
-const SWELL_INTERVAL = 13.5
-const SWELL_DURATION = 1.7
 const CORNER_GLOW_CYCLE = 3.2
 export const EDGE_CORNERS = [[0, 0], [1, 0], [1, 1], [0, 1]] as const
 
@@ -20,28 +22,12 @@ export type EdgeLighting = {
   corners: { color: [number, number, number]; highlight: number }[]
 }
 
-const PROFILE_STEPS = 512
-const glowProfile = Uint8ClampedArray.from({ length: PROFILE_STEPS + 1 }, (_, index) => {
-  const depth = index / PROFILE_STEPS * GLOW_REACH
-  const core = Math.max(0, 1 - depth / 0.46) ** 3
-  const bloom = Math.max(0, 1 - depth / 1.6) ** 2
-  const spill = Math.max(0, 1 - depth / GLOW_REACH) ** 4
-  return 255 * Math.min(1, 0.55 * core + 0.41 * bloom + 0.17 * spill)
-})
-
-function measureMask(context: CanvasRenderingContext2D, width: number, height: number, edgeWidth: number) {
+function paintRimMask(context: CanvasRenderingContext2D, width: number, height: number, edgeWidth: number) {
   const image = context.createImageData(width, height)
-  const offsets = new Uint32Array(width * height)
-  const depths = new Float32Array(width * height)
-  const sectors = new Uint8Array(width * height)
-  const sectorWeights = new Float32Array(width * height)
-  const bendWeights = new Float32Array(width * height)
-  const edgeFalloff = new Float32Array(width * height)
   const maxInset = Math.min(width, height) * 0.27
   const cornerRadius = edgeWidth * 1.5
   const innerHalfWidth = width / 2 - edgeWidth - cornerRadius
   const innerHalfHeight = height / 2 - edgeWidth - cornerRadius
-  let count = 0
 
   for (let y = 0; y < height; y++) {
     const py = y + 0.5 - height / 2
@@ -55,97 +41,75 @@ function measureMask(context: CanvasRenderingContext2D, width: number, height: n
         Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) +
         Math.min(Math.max(dx, dy), 0) -
         cornerRadius
-      const depth = Math.max(0, 1 - distance / edgeWidth)
-      if (depth >= GLOW_REACH * MAX_WAVE_SCALE) continue
+      const depth = Math.max(0, 1 - distance / edgeWidth) / 1.14
+      if (depth >= GLOW_REACH) continue
 
-      // Normalizing both axes keeps the wave continuous around each corner.
-      const angle = Math.atan2(py / height, px / width)
-      const sectorPosition = (angle + Math.PI) / TAU * PERIMETER_SAMPLES
-      const sector = Math.floor(sectorPosition)
-      sectors[count] = sector % PERIMETER_SAMPLES
-      sectorWeights[count] = sectorPosition - sector
-      offsets[count] = (y * width + x) * 4 + 3
-      depths[count] = depth
-      // Anchor the bright rim and bend the softer light just inside it.
-      bendWeights[count] = Math.max(0, Math.min(1, depth * 2.5, 1.9 - depth * 0.65))
+      const core = Math.max(0, 1 - depth / 0.46) ** 3
+      const bloom = Math.max(0, 1 - depth / 1.9) ** 2.4
+      const spill = (1 - depth / GLOW_REACH) ** 3
+      const alpha = Math.min(1, 0.49 * core + 0.39 * bloom + 0.18 * spill)
       const fade = Math.min(1, (maxInset - edgeDistance) / (maxInset * 0.57))
-      edgeFalloff[count] = fade * fade * (3 - 2 * fade)
-      count++
+      image.data[(y * width + x) * 4 + 3] = 255 * alpha * fade * fade * (3 - 2 * fade)
     }
   }
-  return { image, offsets, depths, sectors, sectorWeights, bendWeights, edgeFalloff, count }
+  context.putImageData(image, 0, 0)
 }
 
-function makeColorField() {
-  const field = document.createElement('canvas')
-  field.width = field.height = 48
-  const context = field.getContext('2d')
-  if (!context) return field
-
-  const pixels = context.createImageData(field.width, field.height)
-  for (let y = 0; y < field.height; y++) {
-    const v = colorWeight(y / (field.height - 1))
-    for (let x = 0; x < field.width; x++) {
-      const u = colorWeight(x / (field.width - 1))
-      const offset = (y * field.width + x) * 4
-      for (let channel = 0; channel < 3; channel++) {
-        pixels.data[offset + channel] = 255 * fieldChannel(u, v, channel)
-      }
-      pixels.data[offset + 3] = 255
-    }
+function writeSpectrumColor(colors: Float32Array, offset: number, position: number) {
+  const colorPosition = (position - Math.floor(position)) * SPECTRUM.length
+  const index = Math.floor(colorPosition)
+  const start = SPECTRUM[index % SPECTRUM.length]
+  const end = SPECTRUM[(index + 1) % SPECTRUM.length]
+  const fraction = colorPosition - index
+  const weight = fraction * fraction * (3 - 2 * fraction)
+  for (let channel = 0; channel < 3; channel++) {
+    colors[offset + channel] = start[channel] + (end[channel] - start[channel]) * weight
   }
-  context.putImageData(pixels, 0, 0)
-  return field
 }
 
-function colorWeight(value: number) {
-  const t = Math.max(0, Math.min(1, (value - 0.12) / 0.76))
-  return t * t * (3 - 2 * t)
+function drawSpectrum(context: CanvasRenderingContext2D, width: number, height: number, colors: Float32Array, elapsed: number) {
+  const phase = (elapsed / FLOW_PERIOD % 1) * TAU
+  context.save()
+  context.scale(width, height)
+  const gradient = context.createConicGradient(-Math.PI, 0.5, 0.5)
+
+  for (let step = 0; step <= SPECTRUM_STEPS; step++) {
+    const position = step / SPECTRUM_STEPS
+    const angle = position * TAU
+    const flowAngle = angle + phase
+    // Vary the spacing between hues while the rim's opacity stays fixed.
+    const hue = flowAngle / TAU + 0.025 * Math.sin(2 * flowAngle) + 0.009 * Math.sin(3 * angle - phase)
+    const offset = step * 3
+    writeSpectrumColor(colors, offset, hue)
+    gradient.addColorStop(position, `rgb(${colors[offset]} ${colors[offset + 1]} ${colors[offset + 2]})`)
+  }
+
+  context.fillStyle = gradient
+  context.fillRect(0, 0, 1, 1)
+  context.restore()
 }
 
-function fieldChannel(u: number, v: number, channel: number) {
-  const top = PALETTE[0][channel] * (1 - u) + PALETTE[1][channel] * u
-  const bottom = PALETTE[2][channel] * (1 - u) + PALETTE[3][channel] * u
-  return Math.min(1, 1.18 * ((top * (1 - v) + bottom * v) / 255) ** 1.8)
-}
-
-function sampleCornerLights(
-  lighting: EdgeLighting,
-  width: number,
-  height: number,
-  diameter: number,
-  angle: number,
-  skewX: number,
-  skewY: number,
-  elapsed: number,
-) {
-  const phase = (elapsed / CORNER_GLOW_CYCLE % 1) * EDGE_CORNERS.length
-  const cos = Math.cos(angle)
-  const sin = Math.sin(angle)
-  const scale = 1 / (diameter * (1 - skewX * skewY))
-
-  for (const [index, [cornerX, cornerY]] of EDGE_CORNERS.entries()) {
-    const lamp = lighting.corners[index]
-    const distance = Math.abs(phase - index)
+function sampleCornerLights(lighting: EdgeLighting, colors: Float32Array, elapsed: number) {
+  const highlightPhase = (elapsed / CORNER_GLOW_CYCLE % 1) * EDGE_CORNERS.length
+  const cornerInterval = SPECTRUM_STEPS / EDGE_CORNERS.length
+  for (const [index, lamp] of lighting.corners.entries()) {
+    const distance = Math.abs(highlightPhase - index)
     const wrappedDistance = Math.min(distance, EDGE_CORNERS.length - distance)
     lamp.highlight = wrappedDistance < 1 ? Math.cos(wrappedDistance * Math.PI / 2) ** 1.8 : 0
-
-    // Invert the same rotation and shear used to paint the border palette.
-    const x = (cornerX - 0.5) * width
-    const y = (cornerY - 0.5) * height
-    const rotatedX = cos * x + sin * y
-    const rotatedY = cos * y - sin * x
-    const u = colorWeight(0.5 + (rotatedX - skewX * rotatedY) * scale)
-    const v = colorWeight(0.5 + (rotatedY - skewY * rotatedX) * scale)
+    const colorOffset = (index + 0.5) * cornerInterval * 3
     for (let channel = 0; channel < 3; channel++) {
-      lamp.color[channel] = fieldChannel(u, v, channel)
+      lamp.color[channel] = colors[colorOffset + channel] / 255
     }
   }
 }
 
-function drawCornerLights(context: CanvasRenderingContext2D, width: number, height: number, lighting: EdgeLighting) {
+function drawCornerHighlights(
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  lighting: EdgeLighting,
+) {
   const radius = Math.min(width, height) * 0.145
-
   for (const [index, [cornerX, cornerY]] of EDGE_CORNERS.entries()) {
     const intensity = lighting.corners[index].highlight
     if (intensity === 0) continue
@@ -153,13 +117,41 @@ function drawCornerLights(context: CanvasRenderingContext2D, width: number, heig
     const x = cornerX * width
     const y = cornerY * height
     const glow = context.createRadialGradient(x, y, 0, x, y, radius)
-    glow.addColorStop(0, `rgba(255, 255, 255, ${0.98 * intensity})`)
-    glow.addColorStop(0.24, `rgba(255, 255, 255, ${0.84 * intensity})`)
-    glow.addColorStop(0.56, `rgba(255, 255, 255, ${0.3 * intensity})`)
+    glow.addColorStop(0, `rgb(255 255 255 / ${intensity})`)
+    glow.addColorStop(0.24, `rgb(255 255 255 / ${0.9 * intensity})`)
+    glow.addColorStop(0.56, `rgb(255 255 255 / ${0.32 * intensity})`)
     glow.addColorStop(1, 'transparent')
     context.fillStyle = glow
     context.fillRect(x - radius, y - radius, radius * 2, radius * 2)
   }
+}
+
+function drawAmbientGlow(
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  lighting: EdgeLighting,
+) {
+  context.save()
+  context.scale(width, height)
+  for (const [index, [x, y]] of EDGE_CORNERS.entries()) {
+    const intensity = y ? 0.27 : 0.19
+    const [red, green, blue] = lighting.corners[index].color
+    // Warm the diffuse light so it reads as a reflection on the dark background.
+    const color = `${red * 178 + 54} ${green * 162 + 30} ${blue * 164 + 23}`
+    context.save()
+    context.translate(x, y)
+    context.scale(0.71, 0.91)
+    const wash = context.createRadialGradient(0, 0, 0, 0, 0, 1)
+    wash.addColorStop(0, `rgb(${color} / ${intensity})`)
+    wash.addColorStop(0.35, `rgb(${color} / ${intensity * 0.63})`)
+    wash.addColorStop(0.68, `rgb(${color} / ${intensity * 0.19})`)
+    wash.addColorStop(1, `rgb(${color} / 0)`)
+    context.fillStyle = wash
+    context.fillRect(-1, -1, 2, 2)
+    context.restore()
+  }
+  context.restore()
 }
 
 export function createEdgeGlow(canvas: HTMLCanvasElement) {
@@ -168,15 +160,12 @@ export function createEdgeGlow(canvas: HTMLCanvasElement) {
   const maskContext = mask.getContext('2d')
   if (!context || !maskContext) return
 
-  const colors = makeColorField()
-  const waveScales = new Float32Array(PERIMETER_SAMPLES)
-  const waveBrightness = new Float32Array(PERIMETER_SAMPLES)
-  const waveBends = new Float32Array(PERIMETER_SAMPLES)
+  const colors = new Float32Array((SPECTRUM_STEPS + 1) * 3)
   const lighting: EdgeLighting = {
     opacity: 0,
     corners: EDGE_CORNERS.map(() => ({ color: [0, 0, 0], highlight: 0 })),
   }
-  let maskGeometry: ReturnType<typeof measureMask> | undefined
+  let maskReady = false
   let startTime: number | undefined
   let previousOpacity = 0
 
@@ -186,12 +175,13 @@ export function createEdgeGlow(canvas: HTMLCanvasElement) {
     const ratio = Math.min(1 / 2, 560 / Math.max(clientWidth, clientHeight))
     const width = Math.max(1, Math.round(clientWidth * ratio))
     const height = Math.max(1, Math.round(clientHeight * ratio))
-    if (maskGeometry && width === mask.width && height === mask.height) return
+    if (maskReady && width === canvas.width && height === canvas.height) return
 
     canvas.width = mask.width = width
     canvas.height = mask.height = height
     const edgeWidth = Math.max(1, Math.min(43 * ratio, Math.min(width, height) * 0.07))
-    maskGeometry = measureMask(maskContext, width, height, edgeWidth)
+    paintRimMask(maskContext, width, height, edgeWidth)
+    maskReady = true
   }
 
   const observer = new ResizeObserver(resize)
@@ -201,7 +191,7 @@ export function createEdgeGlow(canvas: HTMLCanvasElement) {
   return {
     lighting,
     render(time: number, opacity: number) {
-      lighting.opacity = maskGeometry ? opacity : 0
+      lighting.opacity = maskReady ? opacity : 0
       if (opacity !== previousOpacity) {
         canvas.style.opacity = String(opacity)
         previousOpacity = opacity
@@ -210,62 +200,16 @@ export function createEdgeGlow(canvas: HTMLCanvasElement) {
         startTime = undefined
         return
       }
-      if (!maskGeometry) return
+      if (!maskReady) return
 
       startTime ??= time
       const elapsed = time - startTime
-      const swellTime = Math.max(0, elapsed - FIRST_SWELL_DELAY)
-      const swellIndex = Math.floor(swellTime / SWELL_INTERVAL)
-      const swellProgress = Math.min(1, (swellTime % SWELL_INTERVAL) / SWELL_DURATION)
-      const swellEnvelope = Math.sin(Math.PI * swellProgress ** 0.72) ** 1.5
-      // Start each swell on a different side and let the widest part travel along the rim.
-      const swellCenter = swellIndex * 2.4 - 0.55 + swellProgress * 2.2
-      for (let sector = 0; sector < PERIMETER_SAMPLES; sector++) {
-        const angle = sector / PERIMETER_SAMPLES * TAU - Math.PI
-        const ripple = 0.15 * Math.sin(3 * angle - 4.2 * elapsed)
-        const shimmer = 0.055 * Math.sin(7 * angle + 5.5 * elapsed)
-        const crest = 0.37 * Math.max(0, Math.cos(angle - 2.1 * elapsed)) ** 6
-        const echo = 0.12 * Math.max(0, Math.cos(2 * angle + 3.25 * elapsed)) ** 4
-        const swell = swellEnvelope * Math.max(0, Math.cos(angle - swellCenter)) ** 2
-        const wake = swellEnvelope * Math.max(0, Math.cos(angle - swellCenter + 0.7)) ** 4
-        const widthScale = Math.min(MAX_WAVE_SCALE, 1 + ripple + shimmer + crest + echo + 2.6 * swell + 0.45 * wake)
-        waveScales[sector] = PROFILE_STEPS / (GLOW_REACH * widthScale)
-        waveBrightness[sector] = 1 + 0.42 * swell + 0.13 * wake
-        const bend = Math.sin(5 * angle - 2.8 * elapsed + 0.55 * Math.sin(2 * angle + elapsed))
-        waveBends[sector] = (0.047 + 0.06 * swell) * bend + 0.022 * Math.sin(9 * angle + 3.7 * elapsed)
-      }
-
-      const { image, offsets, depths, sectors, sectorWeights, bendWeights, edgeFalloff, count } = maskGeometry
-      for (let index = 0; index < count; index++) {
-        const sector = sectors[index]
-        const nextSector = (sector + 1) % PERIMETER_SAMPLES
-        const weight = sectorWeights[index]
-        const bend = waveBends[sector] + (waveBends[nextSector] - waveBends[sector]) * weight
-        const scale = waveScales[sector] + (waveScales[nextSector] - waveScales[sector]) * weight
-        const brightness = waveBrightness[sector] + (waveBrightness[nextSector] - waveBrightness[sector]) * weight
-        const bentDepth = Math.max(0, depths[index] + bend * bendWeights[index])
-        const profileIndex = Math.min(PROFILE_STEPS, Math.floor(bentDepth * scale))
-        image.data[offsets[index]] = glowProfile[profileIndex] * brightness * edgeFalloff[index]
-      }
-      maskContext.putImageData(image, 0, 0)
-
       const { width, height } = canvas
-      const diameter = Math.hypot(width, height) * 1.02 + 2
-      const angle = (-elapsed * TAU) / 1.35
-      const skewX = Math.sin(elapsed * 2.1) * 0.009
-      const skewY = Math.sin(elapsed * 2.7 + 0.8) * 0.007
-      sampleCornerLights(lighting, width, height, diameter, angle, skewX, skewY, elapsed)
-
-      context.clearRect(0, 0, width, height)
-      context.save()
-      context.translate(width / 2, height / 2)
-      context.rotate(angle)
-      context.transform(1, skewY, skewX, 1, 0, 0)
-      context.drawImage(colors, -diameter / 2, -diameter / 2, diameter, diameter)
-      context.restore()
+      drawSpectrum(context, width, height, colors, elapsed)
+      sampleCornerLights(lighting, colors, elapsed)
 
       context.globalCompositeOperation = 'screen'
-      drawCornerLights(context, width, height, lighting)
+      drawCornerHighlights(context, width, height, lighting)
 
       const pulse = elapsed / 1.8
       if (pulse < 1) {
@@ -280,6 +224,8 @@ export function createEdgeGlow(canvas: HTMLCanvasElement) {
 
       context.globalCompositeOperation = 'destination-in'
       context.drawImage(mask, 0, 0)
+      context.globalCompositeOperation = 'destination-over'
+      drawAmbientGlow(context, width, height, lighting)
       context.globalCompositeOperation = 'source-over'
     },
     dispose() {

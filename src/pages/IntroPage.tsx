@@ -1,40 +1,47 @@
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import BrandLogo from '../components/common/BrandLogo'
 import { CommonButtonLink } from '../components/common/CommonButton'
-import { createEdgeGlow, type EdgeLighting } from '../components/intro/edgeGlow'
-import type { FistsPointer, FistsScrollControl } from '../components/intro/FistsModel'
+import { createEdgeGlow } from '../components/intro/edgeGlow'
 import { getCurrentUser } from '../services/auth'
 import 'lenis/dist/lenis.css'
 import './IntroPage.css'
 
 const ThreeLogoModel = lazy(() => import('../components/intro/ThreeLogoModel'))
-const IntroFists = lazy(() => import('../components/intro/IntroFists'))
+const DARK_HEADLINE = ['모든 영상에,', '같은 기준은 없으니까.']
+const DARK_DESCRIPTION = '사용자가 정의한 심의 규칙을 바탕으로 AI가 영상을 분석합니다. 규칙에 해당하는 구간을 표시하고, 심의 담당자의 검토와 판단을 지원합니다.'
+
+function RevealText({ text }: { text: string }) {
+  return text.split(' ').map((word, wordIndex) => (
+    <Fragment key={wordIndex}>
+      {wordIndex > 0 && ' '}
+      <span className="intro-hero__reveal-word">
+        {Array.from(word, (letter, letterIndex) => (
+          <span key={letterIndex} className="intro-hero__reveal-letter">{letter}</span>
+        ))}
+      </span>
+    </Fragment>
+  ))
+}
 
 export default function IntroPage() {
   const navigate = useNavigate()
   const sceneRef = useRef<HTMLElement>(null)
+  const heroRef = useRef<HTMLElement>(null)
   const copyRef = useRef<HTMLDivElement>(null)
+  const darkCopyRef = useRef<HTMLDivElement>(null)
   const modelRef = useRef<HTMLDivElement>(null)
   const modelZoomRef = useRef<HTMLDivElement>(null)
   const brandRef = useRef<HTMLDivElement>(null)
   const shadeRef = useRef<HTMLDivElement>(null)
-  const fistsRef = useRef<HTMLDivElement>(null)
-  const fistsScrollRef = useRef<FistsScrollControl>({ progress: 0 })
-  const fistsPointerRef = useRef<FistsPointer>({ x: 0, y: 0, active: false })
-  const setFistsRenderer = useCallback((render: (() => void) | undefined) => {
-    fistsScrollRef.current.render = render
-  }, [])
   const analysisEdgeRef = useRef<HTMLCanvasElement>(null)
-  const edgeLightingRef = useRef<EdgeLighting | null>(null)
   const scrollTurnRef = useRef<{ progress: number; direction: number; render?: () => void }>({
     progress: 0,
     direction: -1,
   })
   const [modelPaused, setModelPaused] = useState(false)
   const [navHidden, setNavHidden] = useState(false)
-  const [showFistsCanvas, setShowFistsCanvas] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -91,19 +98,8 @@ export default function IntroPage() {
       const { ScrollTrigger } = scrollTriggerModule
       const Lenis = lenisModule.default
       gsap.registerPlugin(ScrollTrigger)
-      const fists = fistsScrollRef.current
-      const setFistsProgress = (progress: FistsScrollControl['progress'], updateScene = false) => {
-        if (fists.progress === progress && !updateScene) return
-        fists.progress = progress
-        fists.render?.()
-      }
       let modelIsPaused = false
-      let fistsRequested = false
       const syncScene = (progress: number) => {
-        if (progress > 0.24 && !fistsRequested) {
-          fistsRequested = true
-          setShowFistsCanvas(true)
-        }
         const shouldPause = progress > 0.001
         if (shouldPause === modelIsPaused) return
         modelIsPaused = shouldPause
@@ -116,12 +112,21 @@ export default function IntroPage() {
       media.add('(prefers-reduced-motion: no-preference)', () => {
         const lenis = new Lenis({ autoRaf: false, anchors: true })
         const edge = analysisEdgeRef.current ? createEdgeGlow(analysisEdgeRef.current) : undefined
-        edgeLightingRef.current = edge?.lighting ?? null
         const edgeGlow = { opacity: 0 }
         const onScroll = () => ScrollTrigger.update()
         lenis.on('scroll', onScroll)
         gsap.ticker.lagSmoothing(0)
 
+        const darkCopy = darkCopyRef.current
+        const headlineLetters = darkCopy?.querySelectorAll('h2 .intro-hero__reveal-letter') ?? []
+        const descriptionLetters = darkCopy?.querySelectorAll('p .intro-hero__reveal-letter') ?? []
+        const headlineHidden = { opacity: 0, yPercent: 32, filter: 'blur(3px)' }
+        const descriptionHidden = { opacity: 0, yPercent: -24, filter: 'blur(3px)' }
+        const letterDuration = 0.16
+        const headlineStagger = 0.34
+        const descriptionStagger = 0.46
+        const turnDuration = letterDuration + descriptionStagger
+        const renderLogoTurn = () => scrollTurnRef.current.render?.()
         const timeline = gsap.timeline({
           scrollTrigger: {
             trigger: sceneRef.current,
@@ -135,21 +140,73 @@ export default function IntroPage() {
         })
 
         timeline
+          .set(headlineLetters, { ...headlineHidden }, 0)
+          .set(descriptionLetters, { ...descriptionHidden }, 0)
           .to(copyRef.current, { xPercent: -135, autoAlpha: 0, ease: 'none', duration: 0.35 }, 0)
           .to(brandRef.current, { xPercent: 135, autoAlpha: 0, ease: 'none', duration: 0.35 }, 0)
           .to(modelZoomRef.current, { scale: 1.1, ease: 'none', duration: 0.35 }, 0)
           .to(shadeRef.current, { autoAlpha: 0.9, ease: 'none', duration: 0.35 }, 0)
+          .addLabel('logo-turn', 0.35)
+          .set(darkCopy, { autoAlpha: 1 }, 'logo-turn')
+          .to(
+            headlineLetters,
+            {
+              opacity: 1,
+              yPercent: 0,
+              filter: 'blur(0px)',
+              clearProps: 'filter',
+              duration: letterDuration,
+              stagger: { amount: headlineStagger, from: 'end' },
+              ease: 'power2.out',
+            },
+            'logo-turn',
+          )
+          .to(
+            descriptionLetters,
+            {
+              opacity: 1,
+              yPercent: 0,
+              filter: 'blur(0px)',
+              clearProps: 'filter',
+              duration: letterDuration,
+              stagger: { amount: descriptionStagger, from: 'start' },
+              ease: 'power2.out',
+            },
+            'logo-turn',
+          )
           .to(
             scrollTurnRef.current,
+            { progress: 0.5, ease: 'none', duration: turnDuration, onUpdate: renderLogoTurn },
+            'logo-turn',
+          )
+          .addLabel('logo-return', '+=0.18')
+          .to(
+            headlineLetters,
             {
-              progress: 1,
-              ease: 'none',
-              duration: 0.65,
-              onUpdate: () => scrollTurnRef.current.render?.(),
+              ...headlineHidden,
+              duration: letterDuration,
+              stagger: { amount: headlineStagger, from: 'start' },
+              ease: 'power2.in',
             },
-            0.35,
+            'logo-return',
+          )
+          .to(
+            descriptionLetters,
+            {
+              ...descriptionHidden,
+              duration: letterDuration,
+              stagger: { amount: descriptionStagger, from: 'end' },
+              ease: 'power2.in',
+            },
+            'logo-return',
+          )
+          .to(
+            scrollTurnRef.current,
+            { progress: 1, ease: 'none', duration: turnDuration, onUpdate: renderLogoTurn },
+            'logo-return',
           )
           .addLabel('analysis')
+          .set(darkCopy, { autoAlpha: 0 }, 'analysis')
           .to(
             '.intro-nav',
             {
@@ -196,20 +253,10 @@ export default function IntroPage() {
             'analysis+=0.06',
           )
           .to(edgeGlow, { opacity: 1, ease: 'sine.inOut', duration: 0.49 }, 'analysis+=0.06')
-          .set(fistsRef.current, { autoAlpha: 1 }, 'analysis')
-          .addLabel('fists', 'analysis+=0.24')
-          .set(fistsRef.current, { autoAlpha: 0 }, 'analysis+=1.89')
 
-        const fistsStart = timeline.labels.fists
-        const timelineDuration = timeline.duration()
-        const fistsDuration = timelineDuration - fistsStart
         const tick = (time: number) => {
           lenis.raf(time * 1000)
           edge?.render(time, edgeGlow.opacity)
-          // Scroll drives the entry and exit while the active scene updates its idle motion and lighting.
-          const scrollTime = (timeline.scrollTrigger?.progress ?? 0) * timelineDuration
-          const progress = Math.min(1, Math.max(0, (scrollTime - fistsStart) / fistsDuration))
-          setFistsProgress(progress, progress > 0 && progress < 1)
         }
         gsap.ticker.add(tick)
 
@@ -219,22 +266,19 @@ export default function IntroPage() {
           lenis.off('scroll', onScroll)
           gsap.ticker.remove(tick)
           edge?.dispose()
-          edgeLightingRef.current = null
           gsap.ticker.lagSmoothing(500, 33)
           lenis.destroy()
-          setFistsProgress(0)
         }
       })
 
       media.add('(prefers-reduced-motion: reduce)', () => {
-        const hero = fistsRef.current?.parentElement
+        const hero = heroRef.current
         const navigation = document.querySelector('.intro-nav')
         const syncStaticAnalysis = ({ progress }: { progress: number }) => {
           syncScene(progress)
           const active = progress >= 0.55
           hero?.toggleAttribute('data-static-analysis', active)
           navigation?.toggleAttribute('data-analysis-theme', active)
-          setFistsProgress(active ? 'detection' : 0)
         }
         const trigger = ScrollTrigger.create({
           trigger: sceneRef.current,
@@ -249,7 +293,6 @@ export default function IntroPage() {
           trigger.kill()
           hero?.removeAttribute('data-static-analysis')
           navigation?.removeAttribute('data-analysis-theme')
-          setFistsProgress(0)
         }
       })
     })
@@ -276,35 +319,8 @@ export default function IntroPage() {
         signupHref="/signup"
       />
       <main ref={sceneRef} id="service" aria-label="소개 페이지" className="intro-page">
-        <section
-          className="intro-hero"
-          aria-labelledby="intro-hero-title"
-          onPointerMove={(event) => {
-            if (event.pointerType !== 'mouse') return
-            const bounds = event.currentTarget.getBoundingClientRect()
-            if (bounds.width === 0 || bounds.height === 0) return
-
-            fistsPointerRef.current.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1
-            fistsPointerRef.current.y = 1 - ((event.clientY - bounds.top) / bounds.height) * 2
-            fistsPointerRef.current.active = true
-          }}
-          onPointerLeave={() => {
-            fistsPointerRef.current.active = false
-          }}
-        >
+        <section ref={heroRef} className="intro-hero" aria-labelledby="intro-hero-title">
           <div ref={shadeRef} className="intro-hero__shade" aria-hidden="true" />
-          <div ref={fistsRef} className="intro-hero__fists">
-            {showFistsCanvas && (
-              <Suspense fallback={null}>
-                <IntroFists
-                  edgeLightingRef={edgeLightingRef}
-                  pointerRef={fistsPointerRef}
-                  scrollControl={fistsScrollRef}
-                  onRenderReady={setFistsRenderer}
-                />
-              </Suspense>
-            )}
-          </div>
           <canvas ref={analysisEdgeRef} className="intro-hero__analysis-edge" aria-hidden="true" />
 
           <div className="intro-hero__layout">
@@ -335,6 +351,21 @@ export default function IntroPage() {
               <CommonButtonLink variant="ctaDark" href="/login" className="intro-hero__login">
                 로그인 하러가기
               </CommonButtonLink>
+            </div>
+
+            <div ref={darkCopyRef} className="intro-hero__dark-copy">
+              <h2>
+                <span className="sr-only">{DARK_HEADLINE.join(' ')}</span>
+                <span aria-hidden="true">
+                  <RevealText text={DARK_HEADLINE[0]} />
+                  <br />
+                  <RevealText text={DARK_HEADLINE[1]} />
+                </span>
+              </h2>
+              <p>
+                <span className="sr-only">{DARK_DESCRIPTION}</span>
+                <span aria-hidden="true"><RevealText text={DARK_DESCRIPTION} /></span>
+              </p>
             </div>
           </div>
         </section>
