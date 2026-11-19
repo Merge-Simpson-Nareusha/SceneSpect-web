@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import ProjectCreateDialog, {
   type ProjectCreateInput,
@@ -29,15 +29,16 @@ type ProjectListViewProps = {
   projects: ProjectListItem[]
   onOpenProject: (id: string) => void
   onCreateProject?: (input: ProjectCreateInput) => void
-  unavailable?: boolean
 }
+
+type LocalProject = ProjectListItem & { videoName: string; videoUrl: string }
+const localProjectsByTeam = new Map<string, LocalProject[]>()
 
 export function ProjectListView({
   teamName,
   projects,
   onOpenProject,
   onCreateProject,
-  unavailable = false,
 }: ProjectListViewProps) {
   const [sort, setSort] = useState<TeamSort>('recent')
   const [statuses, setStatuses] = useState<ProjectStatus[]>(projectStatuses)
@@ -132,13 +133,9 @@ export function ProjectListView({
           </div>
         ) : (
           <div className="rounded-[12px] border border-[#e4e7eb] px-5 py-16 text-center">
-            <h2 className="text-[20px] font-semibold">
-              {unavailable ? '프로젝트 목록을 표시할 수 없습니다.' : '아직 프로젝트가 없습니다.'}
-            </h2>
+            <h2 className="text-[20px] font-semibold">아직 프로젝트가 없습니다.</h2>
             <p className="mt-2 text-[15px] text-[#6b7280]">
-              {unavailable
-                ? '목록 조회 기능이 연결되면 이곳에서 확인할 수 있습니다.'
-                : '새 프로젝트를 만들면 이곳에서 확인할 수 있습니다.'}
+              새 프로젝트를 만들면 이곳에서 확인할 수 있습니다.
             </p>
           </div>
         )}
@@ -148,19 +145,57 @@ export function ProjectListView({
           open
           teamName={teamName}
           onClose={() => setCreateOpen(false)}
-          onCreate={onCreateProject}
+          onCreate={
+            onCreateProject
+              ? (input) => {
+                  onCreateProject(input)
+                  if (!statuses.includes('inProgress')) {
+                    setStatuses(
+                      projectStatuses.filter(
+                        (status) => status === 'inProgress' || statuses.includes(status),
+                      ),
+                    )
+                  }
+                }
+              : undefined
+          }
         />
       )}
     </>
   )
 }
 
-export default function ProjectListPage() {
-  const { teamId } = useParams()
+function ProjectListPageContent({ teamId }: { teamId?: string }) {
+  const location = useLocation()
   const navigate = useNavigate()
-  const [teamName, setTeamName] = useState('프로젝트 목록')
+  const [teamName, setTeamName] = useState(
+    () => (location.state as { teamName?: string } | null)?.teamName ?? '프로젝트 목록',
+  )
   const [error, setError] = useState('')
   const user = getCachedUser()
+  const draftKey = `${user?.id ?? 'guest'}:${teamId ?? ''}`
+  const [projects, setProjects] = useState<LocalProject[]>(
+    () => localProjectsByTeam.get(draftKey) ?? [],
+  )
+
+  const createProject = ({ name, description, video, thumbnail }: ProjectCreateInput) => {
+    const now = new Date().toISOString()
+    const project: LocalProject = {
+      id: crypto.randomUUID(),
+      name,
+      description,
+      videoName: video.name,
+      videoUrl: URL.createObjectURL(video),
+      status: 'inProgress',
+      updatedLabel: '방금 수정됨',
+      createdAt: now,
+      updatedAt: now,
+      coverSrc: thumbnail ? URL.createObjectURL(thumbnail) : undefined,
+    }
+    const nextProjects = [project, ...(localProjectsByTeam.get(draftKey) ?? [])]
+    localProjectsByTeam.set(draftKey, nextProjects)
+    setProjects(nextProjects)
+  }
 
   useEffect(() => {
     if (!teamId) return
@@ -209,18 +244,31 @@ export default function ProjectListPage() {
           { label: '팀 소개', href: '#team' },
         ]}
       />
-      {error ? (
+      {error && (
         <p role="alert" className="mx-auto max-w-[1372px] px-5 py-8 text-[#b42318]">
           {error}
         </p>
-      ) : (
-        <ProjectListView
-          teamName={teamName}
-          projects={[]}
-          unavailable
-          onOpenProject={() => navigate('/projects/work')}
-        />
       )}
+      <ProjectListView
+        teamName={teamName}
+        projects={projects}
+        onCreateProject={createProject}
+        onOpenProject={(id) => {
+          const project = projects.find((item) => item.id === id)
+          if (project) {
+            navigate('/projects/work', {
+              state: {
+                draftVideo: { name: project.videoName, url: project.videoUrl, shared: true },
+              },
+            })
+          }
+        }}
+      />
     </div>
   )
+}
+
+export default function ProjectListPage() {
+  const { teamId } = useParams()
+  return <ProjectListPageContent key={teamId} teamId={teamId} />
 }

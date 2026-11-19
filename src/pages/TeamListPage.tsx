@@ -682,7 +682,11 @@ export default function TeamListPage() {
                   role={team.role}
                   avatarSrc={team.avatarSrc}
                   members={team.members}
-                  onOpen={() => navigate(`/teams/${encodeURIComponent(team.id)}/projects`)}
+                  onOpen={() =>
+                    navigate(`/teams/${encodeURIComponent(team.id)}/projects`, {
+                      state: { teamName: team.name },
+                    })
+                  }
                   onSettings={() => {
                     setNotice('')
                     void openTeamSettings(team)

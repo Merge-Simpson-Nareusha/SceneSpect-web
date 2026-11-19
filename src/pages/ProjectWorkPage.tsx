@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import uploadIcon from '../assets/icons/project-work/upload.svg'
 import { commonStyles } from '../components/common/styles'
 import { AIReviewCard, SceneRow, ThumbnailDropzone, VersionRow } from '../components/project-work'
 import { getCachedUser, logout } from '../services/auth'
 
-type LocalVideo = { name: string; url: string }
+type LocalVideo = { name: string; url: string; shared?: boolean }
 type ReviewComment = { id: number; author: string; ownerId: string; text: string }
 type ReviewIssue = {
   id: number
@@ -24,7 +24,9 @@ const formatTime = (seconds: number) => {
 }
 
 export default function ProjectWorkPage() {
+  const location = useLocation()
   const navigate = useNavigate()
+  const initialVideo = (location.state as { draftVideo?: LocalVideo } | null)?.draftVideo
   const user = getCachedUser()
   const inputRef = useRef<HTMLInputElement>(null)
   const revisionInputRef = useRef<HTMLInputElement>(null)
@@ -32,7 +34,7 @@ export default function ProjectWorkPage() {
   const playerRef = useRef<HTMLElement>(null)
   const nextId = useRef(0)
   const tabId = useId()
-  const [video, setVideo] = useState<LocalVideo | null>(null)
+  const [video, setVideo] = useState<LocalVideo | null>(initialVideo ?? null)
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
   const [playing, setPlaying] = useState(false)
@@ -73,7 +75,7 @@ export default function ProjectWorkPage() {
 
   useEffect(
     () => () => {
-      if (video) URL.revokeObjectURL(video.url)
+      if (video && !video.shared) URL.revokeObjectURL(video.url)
     },
     [video],
   )
