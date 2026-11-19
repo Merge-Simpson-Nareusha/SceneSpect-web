@@ -682,7 +682,11 @@ export default function TeamListPage() {
                   role={team.role}
                   avatarSrc={team.avatarSrc}
                   members={team.members}
-                  onOpen={() => console.info('팀 프로젝트 화면은 아직 연결되지 않았습니다.')}
+                  onOpen={() =>
+                    navigate(`/teams/${encodeURIComponent(team.id)}/projects`, {
+                      state: { teamName: team.name },
+                    })
+                  }
                   onSettings={() => {
                     setNotice('')
                     void openTeamSettings(team)

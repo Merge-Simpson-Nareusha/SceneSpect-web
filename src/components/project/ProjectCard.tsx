@@ -1,14 +1,9 @@
 import workArrow from '../../assets/icons/project/work-arrow.svg'
 import { commonStyles } from '../common/styles'
 import styles from './ProjectCard.module.css'
+import { projectStatusLabels, type ProjectStatus } from './projectStatuses'
 
-const statusLabels = {
-  inProgress: '진행 중',
-  paused: '중지됨',
-  completed: '완료됨',
-}
-
-export type ProjectStatus = keyof typeof statusLabels
+export type { ProjectStatus } from './projectStatuses'
 export type ProjectCardPreviewState = 'hover' | 'actionHover'
 
 export type ProjectCardProps = {
@@ -65,9 +60,27 @@ export default function ProjectCard({
           className={`${styles.details} flex min-w-0 items-center gap-[12px] px-[4px] text-[14px] font-semibold`}
         >
           <span
-            className={`${styles.badge} shrink-0 rounded-[4px] px-[6px] py-[4px] whitespace-nowrap`}
+            className={`${styles.badge} inline-flex shrink-0 items-center gap-[5px] rounded-[4px] px-[7px] py-[4px] whitespace-nowrap`}
           >
-            {statusLabels[status]}
+            {status === 'inProgress' ? (
+              <span aria-hidden="true" className="size-[6px] rounded-full bg-current" />
+            ) : status === 'paused' ? (
+              <svg aria-hidden="true" viewBox="0 0 10 10" className="size-[10px] fill-current">
+                <rect x="2" y="1" width="2" height="8" rx="1" />
+                <rect x="6" y="1" width="2" height="8" rx="1" />
+              </svg>
+            ) : (
+              <svg aria-hidden="true" viewBox="0 0 12 12" className="size-[11px] fill-none">
+                <path
+                  d="m2 6 2.5 2.5L10 3"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            )}
+            {projectStatusLabels[status]}
           </span>
           <span className="truncate" title={updatedLabel}>
             {updatedLabel}
