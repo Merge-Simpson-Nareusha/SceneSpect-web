@@ -29,6 +29,7 @@ export type NavigationHeaderProps = HeaderAuthProps & {
 export default function NavigationHeader(props: NavigationHeaderProps) {
   const { homeHref, links, activeHref, sticky = false, className = '' } = props
   const focusClasses = commonStyles.focus
+  const logoSize = 'max-lg:w-[clamp(104px,22vw,164px)]'
   const accountState =
     props.auth === 'signedIn' && props.accountOpen !== undefined
       ? { open: props.accountOpen, onOpenChange: props.onAccountOpenChange }
@@ -43,7 +44,14 @@ export default function NavigationHeader(props: NavigationHeaderProps) {
           aria-label="SceneSpect 홈"
           className={`flex min-h-[44px] w-fit items-center ${commonStyles.controlRadius} ${focusClasses}`}
         >
-          <BrandLogo width={164} decorative className="max-lg:w-[clamp(104px,22vw,164px)]" />
+          <BrandLogo
+            width={164}
+            decorative
+            className={`${logoSize}${props.analysisTheme ? ' intro-nav__logo--default' : ''}`}
+          />
+          {props.analysisTheme && (
+            <BrandLogo variant="fullOnDark" width={164} decorative className={`${logoSize} intro-nav__logo--dark`} />
+          )}
         </a>
         <nav
           aria-label="주 메뉴"

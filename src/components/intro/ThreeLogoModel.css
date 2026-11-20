@@ -10,7 +10,7 @@
   top: 0;
   left: 50%;
   display: block;
-  width: max(100%, min(90vw, 960px));
+  width: var(--intro-model-canvas-width, max(100%, min(90vw, 960px)));
   height: 100%;
   translate: -50% 0;
 }

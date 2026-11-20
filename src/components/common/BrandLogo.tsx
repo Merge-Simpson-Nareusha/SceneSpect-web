@@ -1,9 +1,11 @@
 import full from '../../assets/logos/scenespect-logo-full.svg'
+import fullOnDark from '../../assets/logos/scenespect-logo-full-dark.svg'
 import symbol from '../../assets/logos/scenespect-logo-symbol.svg'
 import wordmark from '../../assets/logos/scenespect-logo-wordmark.svg'
 
 const logos = {
   full: { src: full, width: 211, height: 66 },
+  fullOnDark: { src: fullOnDark, width: 211, height: 66 },
   symbol: { src: symbol, width: 47, height: 59 },
   wordmark: { src: wordmark, width: 206, height: 53 },
 }

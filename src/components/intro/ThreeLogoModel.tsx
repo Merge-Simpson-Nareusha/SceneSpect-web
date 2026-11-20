@@ -88,20 +88,24 @@ function ThreeLogoModel({
     resize()
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const outboundAxis = new THREE.Vector3(Math.SQRT1_2, Math.SQRT1_2, 0).normalize()
-    const returnAxis = new THREE.Vector3(Math.SQRT1_2, -Math.SQRT1_2, 0).normalize()
+    const outboundAxis = new THREE.Vector3(Math.SQRT1_2, Math.SQRT1_2, 0)
+    const returnAxis = new THREE.Vector3(Math.SQRT1_2, -Math.SQRT1_2, 0)
+    const blendedAxis = new THREE.Vector3()
     const returnRotation = new THREE.Quaternion()
     const renderScrollTurn = () => {
       if (!pausedRef.current || !scrollSettledRef.current || !modelGroup) return
       const { progress, direction } = scrollTurnRef.current
-      const easedTurn = THREE.MathUtils.smoothstep(progress, 0, 0.5)
-      modelGroup.quaternion.setFromAxisAngle(outboundAxis, easedTurn * Math.PI * direction)
+      const angle = THREE.MathUtils.smoothstep(progress, 0, 1) * Math.PI * 2
+      modelGroup.quaternion.setFromAxisAngle(outboundAxis, Math.min(angle, Math.PI) * direction)
 
-      const easedReturn = THREE.MathUtils.smoothstep(progress, 0.5, 1)
-      // Rotate from the back pose around the screen diagonal. The negative
-      // angle tips the visible face toward the upper right.
-      returnRotation.setFromAxisAngle(returnAxis, -easedReturn * Math.PI)
-      modelGroup.quaternion.premultiply(returnRotation)
+      if (angle > Math.PI) {
+        const returnAngle = angle - Math.PI
+        // Begin the return on the outgoing axis so the speed stays continuous at the back pose.
+        const axisBlend = THREE.MathUtils.smoothstep(returnAngle, 0, Math.PI * 0.4)
+        blendedAxis.lerpVectors(outboundAxis, returnAxis, axisBlend).normalize()
+        returnRotation.setFromAxisAngle(blendedAxis, returnAngle * direction)
+        modelGroup.quaternion.premultiply(returnRotation)
+      }
 
       modelGroup.position.y = 0
       renderer.render(scene, camera)
