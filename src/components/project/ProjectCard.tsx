@@ -1,5 +1,4 @@
 import workArrow from '../../assets/icons/project/work-arrow.svg'
-import { commonStyles } from '../common/styles'
 import styles from './ProjectCard.module.css'
 import { projectStatusLabels, type ProjectStatus } from './projectStatuses'
 
@@ -31,8 +30,14 @@ export default function ProjectCard({
     <article
       data-status={status}
       data-preview-state={previewState}
-      className={`${styles.card} relative isolate flex h-[240px] w-[427px] max-w-full flex-col justify-between overflow-hidden rounded-[12px] bg-[#1c2538] px-[18px] py-[34px] leading-[normal] text-white ${className}`}
+      className={`${styles.card} relative isolate flex h-[240px] w-[427px] max-w-full flex-col justify-between overflow-hidden rounded-[12px] bg-[#1c2538] px-[18px] py-[34px] leading-[normal] text-white focus-within:ring-2 focus-within:ring-[#2962ff] focus-within:ring-inset ${className}`}
     >
+      <button
+        type="button"
+        aria-label={`${name} 프로젝트 열기`}
+        onClick={onOpen}
+        className="absolute inset-0 cursor-pointer rounded-[12px] focus-visible:outline-none"
+      />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
         {coverSrc && (
           <img
@@ -47,7 +52,7 @@ export default function ProjectCard({
         )}
         <div className={`${styles.shade} absolute inset-0`} />
       </div>
-      <div className={`${styles.details} min-w-0 space-y-[8px]`}>
+      <div className="pointer-events-none min-w-0 space-y-[8px]">
         <h3 className="truncate text-[32px] font-bold" title={name}>
           {name}
         </h3>
@@ -55,10 +60,8 @@ export default function ProjectCard({
           {description}
         </p>
       </div>
-      <div className="flex items-center justify-between gap-[8px]">
-        <div
-          className={`${styles.details} flex min-w-0 items-center gap-[12px] px-[4px] text-[14px] font-semibold`}
-        >
+      <div className="pointer-events-none flex items-center justify-between gap-[8px]">
+        <div className="flex min-w-0 items-center gap-[12px] px-[4px] text-[14px] font-semibold">
           <span
             className={`${styles.badge} inline-flex shrink-0 items-center gap-[5px] rounded-[4px] px-[7px] py-[4px] whitespace-nowrap`}
           >
@@ -86,15 +89,13 @@ export default function ProjectCard({
             {updatedLabel}
           </span>
         </div>
-        <button
-          type="button"
-          aria-label={`${name} 작업하기`}
-          onClick={onOpen}
-          className={`${styles.action} flex h-[36px] w-[85px] shrink-0 cursor-pointer items-center justify-between rounded-[4px] px-[10px] text-[14px] font-bold tracking-[-0.56px] whitespace-nowrap text-[#f1f5f9] ${commonStyles.focus}`}
+        <span
+          aria-hidden="true"
+          className={`${styles.action} flex shrink-0 items-center gap-[4px] text-[14px] font-bold tracking-[-0.56px] whitespace-nowrap text-[#f1f5f9]`}
         >
-          <img src={workArrow} alt="" className="max-w-none shrink-0 -scale-y-100 rotate-180" />
           작업하기
-        </button>
+          <img src={workArrow} alt="" className="max-w-none -scale-y-100 rotate-180" />
+        </span>
       </div>
     </article>
   )
