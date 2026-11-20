@@ -328,6 +328,8 @@ export default function ProjectWorkPage() {
           auth="signedIn"
           userName={user.nickname}
           email={user.email}
+          profileHref="/settings/profile"
+          settingsHref="/settings"
           onLogout={handleLogout}
           homeHref="/teams"
           links={[{ label: '내 팀', href: '/teams' }]}

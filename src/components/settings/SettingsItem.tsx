@@ -1,10 +1,15 @@
 import { commonStyles } from '../common/styles'
+import { Link } from 'react-router'
 
-export type SettingsItemProps = {
+type SettingsItemAction =
+  | { href: string; onAction?: never; status?: never }
+  | { href?: never; onAction?: () => void; status?: never }
+  | { href?: never; onAction?: never; status: true }
+
+export type SettingsItemProps = SettingsItemAction & {
   title: string
   description: string
   actionLabel: string
-  onAction: () => void
   className?: string
 }
 
@@ -13,27 +18,46 @@ export default function SettingsItem({
   description,
   actionLabel,
   onAction,
+  href,
+  status,
   className = '',
 }: SettingsItemProps) {
+  const actionClasses = `shrink-0 rounded-sm text-[14px] font-medium text-[#2864e9] ${commonStyles.focus}`
+  const action = (
+    <>
+      {actionLabel} <span aria-hidden="true">›</span>
+    </>
+  )
+
   return (
     <div
-      className={`flex min-h-[78px] w-[782px] max-w-full items-center justify-between gap-[16px] bg-white px-[22px] ${className}`}
+      className={`flex min-h-[78px] w-[782px] max-w-full items-center justify-between gap-[16px] bg-white px-[22px] py-[10px] ${className}`}
     >
       <div className="min-w-0 space-y-[7px] leading-[normal]">
-        <p className="truncate text-[16px] font-medium text-[#171a21]" title={title}>
-          {title}
-        </p>
-        <p className="truncate text-[13px] text-[#838a94]" title={description}>
-          {description}
-        </p>
+        <p className="text-[16px] font-medium text-[#171a21]">{title}</p>
+        <p className="text-[13px] [overflow-wrap:anywhere] text-[#6e7887]">{description}</p>
       </div>
-      <button
-        type="button"
-        onClick={onAction}
-        className={`shrink-0 cursor-pointer text-[14px] font-medium text-[#2864e9] ${commonStyles.focus}`}
-      >
-        {actionLabel} <span aria-hidden="true">›</span>
-      </button>
+      {status ? (
+        <span className={actionClasses}>{actionLabel}</span>
+      ) : href ? (
+        <Link
+          to={href}
+          aria-label={`${title} ${actionLabel}`}
+          className={`${actionClasses} hover:underline`}
+        >
+          {action}
+        </Link>
+      ) : (
+        <button
+          type="button"
+          aria-label={`${title} ${actionLabel}`}
+          disabled={!onAction}
+          onClick={onAction}
+          className={`${actionClasses} enabled:cursor-pointer enabled:hover:underline`}
+        >
+          {action}
+        </button>
+      )}
     </div>
   )
 }
