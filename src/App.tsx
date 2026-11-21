@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import LoginPage from './pages/LoginPage'
 import PasswordResetPage from './pages/PasswordResetPage'
@@ -6,6 +7,10 @@ import SignupPage from './pages/SignupPage'
 import TeamListPage from './pages/TeamListPage'
 import ProjectWorkPage from './pages/ProjectWorkPage'
 import ProjectListPage from './pages/ProjectListPage'
+
+const ProjectSettingsFlowPreview = import.meta.env.DEV
+  ? lazy(() => import('./dev/ProjectSettingsFlowPreview'))
+  : null
 
 function App() {
   return (
@@ -20,6 +25,16 @@ function App() {
           <Route path="/teams" element={<TeamListPage />} />
           <Route path="/teams/:teamId/projects" element={<ProjectListPage />} />
           <Route path="/projects/work" element={<ProjectWorkPage />} />
+          {ProjectSettingsFlowPreview && (
+            <Route
+              path="/preview/projects"
+              element={
+                <Suspense fallback={null}>
+                  <ProjectSettingsFlowPreview />
+                </Suspense>
+              }
+            />
+          )}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

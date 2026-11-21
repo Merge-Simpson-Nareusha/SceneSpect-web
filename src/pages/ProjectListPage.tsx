@@ -14,6 +14,7 @@ import type { TeamSort } from '../components/team/types'
 import { getCachedUser, logout } from '../services/auth'
 import { getTeam } from '../services/teams'
 import { ApiError, getApiErrorMessage } from '../services/api'
+import { addLocalProject, getLocalProjects, type LocalProject } from '../services/localProjects'
 import styles from './ProjectListPage.module.css'
 
 export type ProjectListItem = Pick<
@@ -30,9 +31,6 @@ type ProjectListViewProps = {
   onOpenProject: (id: string) => void
   onCreateProject?: (input: ProjectCreateInput) => void
 }
-
-type LocalProject = ProjectListItem & { videoName: string; videoUrl: string }
-const localProjectsByTeam = new Map<string, LocalProject[]>()
 
 export function ProjectListView({
   teamName,
@@ -174,9 +172,7 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
   const [error, setError] = useState('')
   const user = getCachedUser()
   const draftKey = `${user?.id ?? 'guest'}:${teamId ?? ''}`
-  const [projects, setProjects] = useState<LocalProject[]>(
-    () => localProjectsByTeam.get(draftKey) ?? [],
-  )
+  const [projects, setProjects] = useState<LocalProject[]>(() => getLocalProjects(draftKey))
 
   const createProject = ({ name, description, video, thumbnail }: ProjectCreateInput) => {
     const now = new Date().toISOString()
@@ -192,9 +188,7 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
       updatedAt: now,
       coverSrc: thumbnail ? URL.createObjectURL(thumbnail) : undefined,
     }
-    const nextProjects = [project, ...(localProjectsByTeam.get(draftKey) ?? [])]
-    localProjectsByTeam.set(draftKey, nextProjects)
-    setProjects(nextProjects)
+    setProjects(addLocalProject(draftKey, project))
   }
 
   useEffect(() => {
@@ -259,6 +253,10 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
             navigate('/projects/work', {
               state: {
                 draftVideo: { name: project.videoName, url: project.videoUrl, shared: true },
+                projectId: project.id,
+                teamKey: draftKey,
+                teamName,
+                listPath: teamId ? `/teams/${teamId}/projects` : '/teams',
               },
             })
           }

@@ -4,9 +4,19 @@ import NavigationHeader from '../components/layout/NavigationHeader'
 import uploadIcon from '../assets/icons/project-work/upload.svg'
 import { commonStyles } from '../components/common/styles'
 import { AIReviewCard, SceneRow, ThumbnailDropzone, VersionRow } from '../components/project-work'
+import { ProjectSettingsDialog, type ProjectSettingsValue } from '../components/project-settings'
+import { projectStatusLabels } from '../components/project/projectStatuses'
 import { getCachedUser, logout } from '../services/auth'
+import { getLocalProject, updateLocalProject } from '../services/localProjects'
 
 type LocalVideo = { name: string; url: string; shared?: boolean }
+type WorkRouteState = {
+  draftVideo?: LocalVideo
+  projectId?: string
+  teamKey?: string
+  teamName?: string
+  listPath?: string
+}
 type ReviewComment = { id: number; author: string; ownerId: string; text: string }
 type ReviewIssue = {
   id: number
@@ -26,7 +36,12 @@ const formatTime = (seconds: number) => {
 export default function ProjectWorkPage() {
   const location = useLocation()
   const navigate = useNavigate()
-  const initialVideo = (location.state as { draftVideo?: LocalVideo } | null)?.draftVideo
+  const routeState = location.state as WorkRouteState | null
+  const initialVideo = routeState?.draftVideo
+  const initialProject =
+    routeState?.teamKey && routeState.projectId
+      ? getLocalProject(routeState.teamKey, routeState.projectId)
+      : undefined
   const user = getCachedUser()
   const inputRef = useRef<HTMLInputElement>(null)
   const revisionInputRef = useRef<HTMLInputElement>(null)
@@ -35,6 +50,16 @@ export default function ProjectWorkPage() {
   const nextId = useRef(0)
   const tabId = useId()
   const [video, setVideo] = useState<LocalVideo | null>(initialVideo ?? null)
+  const [project, setProject] = useState(initialProject)
+  const [projectNameOverride, setProjectNameOverride] = useState<string | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsValue, setSettingsValue] = useState<ProjectSettingsValue>({
+    name: initialProject?.name ?? initialVideo?.name.replace(/\.[^.]+$/, '') ?? '프로젝트 작업',
+    description: initialProject?.description ?? '',
+    imageUrl: initialProject?.coverSrc,
+  })
+  const [settingsDraft, setSettingsDraft] = useState(settingsValue)
+  const temporaryImageUrl = useRef<string | null>(null)
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
   const [playing, setPlaying] = useState(false)
@@ -86,6 +111,35 @@ export default function ProjectWorkPage() {
     },
     [thumbnailUrl],
   )
+
+  useEffect(
+    () => () => {
+      if (temporaryImageUrl.current) URL.revokeObjectURL(temporaryImageUrl.current)
+    },
+    [],
+  )
+
+  const closeSettings = () => {
+    if (temporaryImageUrl.current) URL.revokeObjectURL(temporaryImageUrl.current)
+    temporaryImageUrl.current = null
+    setSettingsOpen(false)
+  }
+
+  const saveSettings = (next: ProjectSettingsValue) => {
+    const saved =
+      routeState?.teamKey && routeState.projectId
+        ? updateLocalProject(routeState.teamKey, routeState.projectId, {
+            name: next.name.trim(),
+            description: next.description,
+            coverSrc: next.imageUrl,
+          })
+        : undefined
+    if (saved) setProject(saved)
+    setSettingsValue({ ...next, name: next.name.trim() })
+    setProjectNameOverride(next.name.trim())
+    temporaryImageUrl.current = null
+    setSettingsOpen(false)
+  }
 
   const selectFile = (file?: File) => {
     if (!file) return
@@ -329,22 +383,24 @@ export default function ProjectWorkPage() {
           userName={user.nickname}
           email={user.email}
           onLogout={handleLogout}
-          homeHref="/teams"
+          homeHref={routeState?.listPath ?? '/teams'}
+          onHomeClick={() => navigate(routeState?.listPath ?? '/teams')}
           links={[{ label: '내 팀', href: '/teams' }]}
         />
       ) : (
         <NavigationHeader
           auth="guest"
           loginHref="/login"
-          homeHref="/teams"
+          homeHref={routeState?.listPath ?? '/teams'}
+          onHomeClick={() => navigate(routeState?.listPath ?? '/teams')}
           links={[{ label: '내 팀', href: '/teams' }]}
         />
       )}
 
       <main className="mx-auto max-w-[1512px] px-5 py-[28px] lg:px-[60px]">
         <nav aria-label="현재 위치" className="mb-[12px] text-[12px] text-[#6b7280]">
-          <Link to="/teams" className="hover:underline">
-            팀 목록
+          <Link to={routeState?.listPath ?? '/teams'} className="hover:underline">
+            {routeState?.teamName ?? '팀 목록'}
           </Link>{' '}
           / 프로젝트 작업
         </nav>
@@ -352,7 +408,10 @@ export default function ProjectWorkPage() {
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-[28px] font-semibold lg:text-[32px]">
-                {video?.name.replace(/\.[^.]+$/, '') || '프로젝트 작업'}
+                {projectNameOverride ??
+                  project?.name ??
+                  video?.name.replace(/\.[^.]+$/, '') ??
+                  '프로젝트 작업'}
               </h1>
               {video && (
                 <span className="rounded-[6px] bg-[#eff5ff] px-3 py-1 text-[12px] font-medium text-[#2563eb]">
@@ -363,6 +422,16 @@ export default function ProjectWorkPage() {
             <p className="mt-1 text-[13px] text-[#6b7280]">영상 검토 작업</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setSettingsDraft(settingsValue)
+                setSettingsOpen(true)
+              }}
+              className={`rounded-[7px] border border-[#e3e6eb] px-5 py-2.5 text-[14px] font-semibold hover:bg-[#f8fafc] ${commonStyles.focus}`}
+            >
+              프로젝트 설정
+            </button>
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
@@ -383,6 +452,26 @@ export default function ProjectWorkPage() {
             </button>
           </div>
         </div>
+
+        {settingsOpen && (
+          <ProjectSettingsDialog
+            open
+            value={settingsDraft}
+            onChange={setSettingsDraft}
+            onClose={closeSettings}
+            onSave={saveSettings}
+            onImageChange={(file) => {
+              if (temporaryImageUrl.current) URL.revokeObjectURL(temporaryImageUrl.current)
+              const url = URL.createObjectURL(file)
+              temporaryImageUrl.current = url
+              setSettingsDraft((previous) => ({ ...previous, imageUrl: url }))
+            }}
+            teamName={routeState?.teamName ?? '소속 팀 없음'}
+            avatarLabel="P"
+            statusLabel={project ? projectStatusLabels[project.status] : '로컬 작업'}
+            approvalRequests={[]}
+          />
+        )}
 
         <input
           ref={inputRef}
