@@ -18,6 +18,7 @@ type HeaderAuthProps =
 
 export type NavigationHeaderProps = HeaderAuthProps & {
   homeHref: string
+  onHomeClick?: () => void
   links: { label: string; href: string }[]
   activeHref?: string
   sticky?: boolean
@@ -38,6 +39,18 @@ export default function NavigationHeader(props: NavigationHeaderProps) {
       <div className="mx-auto grid h-[80px] max-w-[1512px] grid-cols-[minmax(0,1fr)_minmax(0,160px)] items-center gap-x-[16px] px-5 py-[12px] lg:grid-cols-[minmax(164px,1fr)_auto_minmax(164px,1fr)] lg:gap-x-[24px] lg:px-[clamp(24px,3.97vw,60px)]">
         <a
           href={homeHref}
+          onClick={(event) => {
+            if (
+              props.onHomeClick &&
+              !event.metaKey &&
+              !event.ctrlKey &&
+              !event.shiftKey &&
+              !event.altKey
+            ) {
+              event.preventDefault()
+              props.onHomeClick()
+            }
+          }}
           aria-label="SceneSpect 홈"
           className={`flex min-h-[44px] w-fit items-center ${commonStyles.controlRadius} ${focusClasses}`}
         >
