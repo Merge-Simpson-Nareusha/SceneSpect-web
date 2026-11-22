@@ -8,7 +8,7 @@ export type ProjectCardPreviewState = 'hover' | 'actionHover'
 export type ProjectCardProps = {
   name: string
   description: string
-  status: ProjectStatus
+  status?: ProjectStatus
   updatedLabel: string
   coverSrc?: string
   onOpen: () => void
@@ -62,29 +62,31 @@ export default function ProjectCard({
       </div>
       <div className="pointer-events-none flex items-center justify-between gap-[8px]">
         <div className="flex min-w-0 items-center gap-[12px] px-[4px] text-[14px] font-semibold">
-          <span
-            className={`${styles.badge} inline-flex shrink-0 items-center gap-[5px] rounded-[4px] px-[7px] py-[4px] whitespace-nowrap`}
-          >
-            {status === 'inProgress' ? (
-              <span aria-hidden="true" className="size-[6px] rounded-full bg-current" />
-            ) : status === 'paused' ? (
-              <svg aria-hidden="true" viewBox="0 0 10 10" className="size-[10px] fill-current">
-                <rect x="2" y="1" width="2" height="8" rx="1" />
-                <rect x="6" y="1" width="2" height="8" rx="1" />
-              </svg>
-            ) : (
-              <svg aria-hidden="true" viewBox="0 0 12 12" className="size-[11px] fill-none">
-                <path
-                  d="m2 6 2.5 2.5L10 3"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            )}
-            {projectStatusLabels[status]}
-          </span>
+          {status && (
+            <span
+              className={`${styles.badge} inline-flex shrink-0 items-center gap-[5px] rounded-[4px] px-[7px] py-[4px] whitespace-nowrap`}
+            >
+              {status === 'inProgress' ? (
+                <span aria-hidden="true" className="size-[6px] rounded-full bg-current" />
+              ) : status === 'paused' ? (
+                <svg aria-hidden="true" viewBox="0 0 10 10" className="size-[10px] fill-current">
+                  <rect x="2" y="1" width="2" height="8" rx="1" />
+                  <rect x="6" y="1" width="2" height="8" rx="1" />
+                </svg>
+              ) : (
+                <svg aria-hidden="true" viewBox="0 0 12 12" className="size-[11px] fill-none">
+                  <path
+                    d="m2 6 2.5 2.5L10 3"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              )}
+              {projectStatusLabels[status]}
+            </span>
+          )}
           <span className="truncate" title={updatedLabel}>
             {updatedLabel}
           </span>

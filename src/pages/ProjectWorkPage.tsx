@@ -1,14 +1,14 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, useHref, useLocation, useNavigate } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import uploadIcon from '../assets/icons/project-work/upload.svg'
 import { commonStyles } from '../components/common/styles'
 import { AIReviewCard, SceneRow, ThumbnailDropzone, VersionRow } from '../components/project-work'
-import { getCachedUser, logout } from '../services/auth'
+import { getCachedUser, logout, type AuthUser } from '../services/auth'
 
 type LocalVideo = { name: string; url: string; shared?: boolean }
 type ReviewComment = { id: number; author: string; ownerId: string; text: string }
-type ReviewIssue = {
+export type ReviewIssue = {
   id: number
   time: number
   title: string
@@ -23,18 +23,32 @@ const formatTime = (seconds: number) => {
   return `${String(minutes).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
 }
 
-export default function ProjectWorkPage() {
+export default function ProjectWorkPage({
+  account,
+  initialIssues = [],
+  initialDraft,
+  projectName,
+}: {
+  account?: { user: AuthUser; onLogout: () => void }
+  initialIssues?: ReviewIssue[]
+  initialDraft?: LocalVideo
+  projectName?: string
+} = {}) {
   const location = useLocation()
   const navigate = useNavigate()
-  const initialVideo = (location.state as { draftVideo?: LocalVideo } | null)?.draftVideo
-  const user = getCachedUser()
+  const state = location.state as { draftVideo?: LocalVideo; projectName?: string } | null
+  const user = account?.user ?? getCachedUser()
+  const teamsHref = useHref('/teams')
+  const profileHref = useHref('/mypage')
+  const settingsHref = useHref('/settings')
+  const loginHref = useHref('/login')
   const inputRef = useRef<HTMLInputElement>(null)
   const revisionInputRef = useRef<HTMLInputElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const playerRef = useRef<HTMLElement>(null)
   const nextId = useRef(0)
   const tabId = useId()
-  const [video, setVideo] = useState<LocalVideo | null>(initialVideo ?? null)
+  const [video, setVideo] = useState<LocalVideo | null>(initialDraft ?? state?.draftVideo ?? null)
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
   const [playing, setPlaying] = useState(false)
@@ -47,8 +61,8 @@ export default function ProjectWorkPage() {
   const [revisionDragging, setRevisionDragging] = useState(false)
   const [reviewReady, setReviewReady] = useState(false)
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null)
-  const [issues, setIssues] = useState<ReviewIssue[]>([])
-  const [selectedIssueId, setSelectedIssueId] = useState<number | null>(null)
+  const [issues, setIssues] = useState<ReviewIssue[]>(initialIssues)
+  const [selectedIssueId, setSelectedIssueId] = useState<number | null>(initialIssues[0]?.id ?? null)
   const [issueFormOpen, setIssueFormOpen] = useState(false)
   const [issueDraftTime, setIssueDraftTime] = useState<number | null>(null)
   const [issueTitle, setIssueTitle] = useState('')
@@ -328,18 +342,18 @@ export default function ProjectWorkPage() {
           auth="signedIn"
           userName={user.nickname}
           email={user.email}
-          profileHref="/settings/profile"
-          settingsHref="/settings"
-          onLogout={handleLogout}
-          homeHref="/teams"
-          links={[{ label: '내 팀', href: '/teams' }]}
+          profileHref={profileHref}
+          settingsHref={settingsHref}
+          onLogout={account?.onLogout ?? handleLogout}
+          homeHref={teamsHref}
+          links={[{ label: '내 팀', href: teamsHref }]}
         />
       ) : (
         <NavigationHeader
           auth="guest"
-          loginHref="/login"
-          homeHref="/teams"
-          links={[{ label: '내 팀', href: '/teams' }]}
+          loginHref={loginHref}
+          homeHref={teamsHref}
+          links={[{ label: '내 팀', href: teamsHref }]}
         />
       )}
 
@@ -354,7 +368,7 @@ export default function ProjectWorkPage() {
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-[28px] font-semibold lg:text-[32px]">
-                {video?.name.replace(/\.[^.]+$/, '') || '프로젝트 작업'}
+                {projectName || state?.projectName || video?.name.replace(/\.[^.]+$/, '') || '프로젝트 작업'}
               </h1>
               {video && (
                 <span className="rounded-[6px] bg-[#eff5ff] px-3 py-1 text-[12px] font-medium text-[#2563eb]">

@@ -1,4 +1,5 @@
 import { apiRequest } from './api'
+export { uploadImage as uploadTeamAvatar } from './media'
 
 export type ApiTeamRole = 'LEADER' | 'DEPUTY' | 'MEMBER'
 
@@ -140,10 +141,4 @@ export async function updateTeamMemberRole(
       body: { canCreateProjects },
     })
   }
-}
-
-export function uploadTeamAvatar(file: File) {
-  const body = new FormData()
-  body.append('file', file)
-  return apiRequest<{ url: string }>('/api/v1/media/images', { method: 'POST', body })
 }

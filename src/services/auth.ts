@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { apiRequest, API_ROOT, setAccessToken } from './api'
+import { apiRequest, API_ROOT, resolveApiMediaUrl, setAccessToken } from './api'
 
 // 모든 인증 요청은 같은 Axios 설정을 사용합니다.
 // 개발 환경에서는 Vite가 /api 요청을 백엔드 주소로 전달합니다.
@@ -333,9 +333,39 @@ export async function resetPassword(
 }
 
 export async function getCurrentUser() {
-  const response = await apiRequest<CurrentUserResponse>('/api/v1/auth/me')
-  sessionStorage.setItem(USER_CACHE_KEY, JSON.stringify(response.user))
-  return response.user
+  const { user } = await apiRequest<CurrentUserResponse>('/api/v1/auth/me')
+  return cacheProfile(user)
+}
+
+function cacheProfile(user: AuthUser) {
+  const profile = { ...user, avatarUrl: resolveApiMediaUrl(user.avatarUrl) }
+  sessionStorage.setItem(USER_CACHE_KEY, JSON.stringify(profile))
+  return profile
+}
+
+export async function updateNickname(nickname: string) {
+  const { user } = await apiRequest<CurrentUserResponse>('/api/v1/auth/me/nickname', {
+    method: 'PATCH',
+    body: { nickname },
+  })
+  return cacheProfile(user)
+}
+
+export async function updateProfile(nickname: string, avatarUrl: string) {
+  const { user } = await apiRequest<CurrentUserResponse>('/api/v1/auth/me/profile', {
+    method: 'PATCH',
+    body: { nickname, avatarUrl },
+  })
+  return cacheProfile(user)
+}
+
+export async function changeAccountPassword(currentPassword: string, password: string, passwordConfirmation: string) {
+  await apiRequest<void>('/api/v1/auth/me/password', {
+    method: 'POST',
+    body: { currentPassword, password, passwordConfirmation },
+    retryAuthentication: false,
+  })
+  clearLocalSession()
 }
 
 export function getCachedUser(): AuthUser | null {
@@ -357,7 +387,11 @@ export async function logout() {
       retryAuthentication: false,
     })
   } finally {
-    setAccessToken(null)
-    sessionStorage.removeItem(USER_CACHE_KEY)
+    clearLocalSession()
   }
+}
+
+function clearLocalSession() {
+  setAccessToken(null)
+  sessionStorage.removeItem(USER_CACHE_KEY)
 }

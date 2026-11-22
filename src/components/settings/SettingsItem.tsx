@@ -2,7 +2,7 @@ import { commonStyles } from '../common/styles'
 import { Link } from 'react-router'
 
 type SettingsItemAction =
-  | { href: string; onAction?: never; status?: never }
+  | { href?: string; onAction?: never; status?: never }
   | { href?: never; onAction?: () => void; status?: never }
   | { href?: never; onAction?: never; status: true }
 

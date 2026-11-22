@@ -626,7 +626,7 @@ export default function TeamListPage() {
         auth="signedIn"
         userName={accountName}
         email={accountEmail}
-        profileHref="/settings/profile"
+        profileHref="/mypage"
         settingsHref="/settings"
         onLogout={handleLogout}
         homeHref="/teams"

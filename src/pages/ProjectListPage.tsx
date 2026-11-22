@@ -4,7 +4,7 @@ import NavigationHeader from '../components/layout/NavigationHeader'
 import ProjectCreateDialog, {
   type ProjectCreateInput,
 } from '../components/project/ProjectCreateDialog'
-import { ProjectCard, type ProjectCardProps } from '../components/project'
+import { ProjectCard } from '../components/project'
 import ProjectStatusFilter from '../components/project/ProjectStatusFilter'
 import { projectStatuses } from '../components/project/projectStatuses'
 import type { ProjectStatus } from '../components/project'
@@ -14,12 +14,11 @@ import type { TeamSort } from '../components/team/types'
 import { getCachedUser, logout } from '../services/auth'
 import { getTeam } from '../services/teams'
 import { ApiError, getApiErrorMessage } from '../services/api'
+import { addLocalProject, getLocalProjects, type ProjectListItem } from '../services/localProjects'
+import { getTeamProjects, toProjectListItem } from '../services/projects'
 import styles from './ProjectListPage.module.css'
 
-export type ProjectListItem = Pick<
-  ProjectCardProps,
-  'name' | 'description' | 'status' | 'updatedLabel' | 'coverSrc'
-> & { id: string } & { createdAt: string; updatedAt: string }
+export type { ProjectListItem } from '../services/localProjects'
 
 const gridClassName =
   'grid grid-cols-1 justify-items-center gap-x-[30px] gap-y-[40px] min-[1010px]:grid-cols-2 min-[1490px]:grid-cols-3'
@@ -29,16 +28,15 @@ type ProjectListViewProps = {
   projects: ProjectListItem[]
   onOpenProject: (id: string) => void
   onCreateProject?: (input: ProjectCreateInput) => void
+  showEmpty?: boolean
 }
-
-type LocalProject = ProjectListItem & { videoName: string; videoUrl: string }
-const localProjectsByTeam = new Map<string, LocalProject[]>()
 
 export function ProjectListView({
   teamName,
   projects,
   onOpenProject,
   onCreateProject,
+  showEmpty = true,
 }: ProjectListViewProps) {
   const [sort, setSort] = useState<TeamSort>('recent')
   const [statuses, setStatuses] = useState<ProjectStatus[]>(projectStatuses)
@@ -50,7 +48,7 @@ export function ProjectListView({
   const sortTimer = useRef<number | undefined>(undefined)
   const visibleProjects = (order: TeamSort, selectedStatuses: ProjectStatus[]) =>
     projects
-      .filter((project) => selectedStatuses.includes(project.status))
+      .filter((project) => project.status ? selectedStatuses.includes(project.status) : selectedStatuses.length === projectStatuses.length)
       .sort((left, right) => {
         if (order === 'recent') return 0
         if (order === 'name') return left.name.localeCompare(right.name, 'ko')
@@ -82,7 +80,7 @@ export function ProjectListView({
             {teamName}
           </h1>
           <div className="flex flex-wrap items-center justify-end gap-3 sm:gap-4">
-            <ProjectStatusFilter value={statuses} onChange={(next) => changeView(sort, next)} />
+            {projects.some(({ status }) => status) && <ProjectStatusFilter value={statuses} onChange={(next) => changeView(sort, next)} />}
             <TeamSortButton
               value={sort}
               onChange={(next) => changeView(next, statuses)}
@@ -131,7 +129,7 @@ export function ProjectListView({
               )}
             </div>
           </div>
-        ) : (
+        ) : showEmpty && (
           <div className="rounded-[12px] border border-[#e4e7eb] px-5 py-16 text-center">
             <h2 className="text-[20px] font-semibold">아직 프로젝트가 없습니다.</h2>
             <p className="mt-2 text-[15px] text-[#6b7280]">
@@ -173,14 +171,16 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
   )
   const [error, setError] = useState('')
   const user = getCachedUser()
-  const draftKey = `${user?.id ?? 'guest'}:${teamId ?? ''}`
-  const [projects, setProjects] = useState<LocalProject[]>(
-    () => localProjectsByTeam.get(draftKey) ?? [],
-  )
+  const userId = user?.id ?? 'guest'
+  const [projects, setProjects] = useState(() => getLocalProjects(userId, teamId ?? ''))
+  const [serverProjects, setServerProjects] = useState<ProjectListItem[]>([])
+  const [projectError, setProjectError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const [loadedAttempt, setLoadedAttempt] = useState(-1)
 
   const createProject = ({ name, description, video, thumbnail }: ProjectCreateInput) => {
     const now = new Date().toISOString()
-    const project: LocalProject = {
+    const nextProjects = addLocalProject(userId, teamId ?? '', {
       id: crypto.randomUUID(),
       name,
       description,
@@ -191,9 +191,7 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
       createdAt: now,
       updatedAt: now,
       coverSrc: thumbnail ? URL.createObjectURL(thumbnail) : undefined,
-    }
-    const nextProjects = [project, ...(localProjectsByTeam.get(draftKey) ?? [])]
-    localProjectsByTeam.set(draftKey, nextProjects)
+    })
     setProjects(nextProjects)
   }
 
@@ -218,6 +216,29 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
     }
   }, [navigate, teamId])
 
+  useEffect(() => {
+    if (!teamId) return
+    const controller = new AbortController()
+    getTeamProjects(teamId, controller.signal).then(
+      ({ projects }) => {
+        if (controller.signal.aborted) return
+        setServerProjects(projects.map(toProjectListItem))
+        setProjectError('')
+        setLoadedAttempt(attempt)
+      },
+      (reason: unknown) => {
+        if (controller.signal.aborted) return
+        if (reason instanceof ApiError && reason.status === 401) {
+          navigate('/login', { replace: true })
+          return
+        }
+        setProjectError(getApiErrorMessage(reason, '프로젝트 목록을 불러오지 못했습니다.'))
+        setLoadedAttempt(attempt)
+      },
+    )
+    return () => controller.abort()
+  }, [attempt, navigate, teamId])
+
   const handleLogout = async () => {
     try {
       await logout()
@@ -234,7 +255,7 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
         auth="signedIn"
         userName={user?.nickname ?? ''}
         email={user?.email ?? ''}
-        profileHref="/settings/profile"
+        profileHref="/mypage"
         settingsHref="/settings"
         onLogout={handleLogout}
         homeHref="/teams"
@@ -249,13 +270,24 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
           {error}
         </p>
       )}
+      {teamId && loadedAttempt !== attempt ? (
+        <p role="status" className="px-5 py-8 text-center">프로젝트를 불러오는 중입니다.</p>
+      ) : projectError && (
+        <p role="alert" className="px-5 py-8 text-center text-[#b42318]">
+          {projectError}{' '}
+          <button type="button" className="text-[#2864e9] underline" onClick={() => setAttempt(attempt + 1)}>다시 시도</button>
+        </p>
+      )}
       <ProjectListView
         teamName={teamName}
-        projects={projects}
+        projects={[...projects, ...serverProjects]}
+        showEmpty={!teamId || (loadedAttempt === attempt && !projectError)}
         onCreateProject={createProject}
         onOpenProject={(id) => {
           const project = projects.find((item) => item.id === id)
-          if (project) {
+          if (!project) {
+            navigate(`/projects/${encodeURIComponent(id)}/work`)
+          } else {
             navigate('/projects/work', {
               state: {
                 draftVideo: { name: project.videoName, url: project.videoUrl, shared: true },

@@ -20,6 +20,16 @@ type TokenResponse = { accessToken: string }
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
 export const API_ROOT = import.meta.env.DEV ? '/api' : `${API_BASE_URL}/api`
+
+export function resolveApiMediaUrl(value?: string | null) {
+  if (!value?.trim()) return undefined
+  try {
+    const url = new URL(value, API_BASE_URL || window.location.origin)
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : undefined
+  } catch {
+    return undefined
+  }
+}
 let accessToken: string | null = null
 let refreshRequest: Promise<string | null> | null = null
 
@@ -115,6 +125,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     if (response.status === 204) return undefined as T
     return (await response.json()) as T
   } catch (error) {
+    if (fetchOptions.signal?.aborted) throw error
     console.error(`[API] ${options.method ?? 'GET'} ${path} 요청 실패`, error)
     if (error instanceof ApiError) throw error
     throw new ApiError('서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.', 0)

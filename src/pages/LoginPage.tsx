@@ -11,7 +11,7 @@ import scenespectLogoSymbol from '../assets/logos/scenespect-logo-symbol.svg'
 import { ApiError, getApiErrorMessage } from '../services/api'
 import { login } from '../services/auth'
 
-function LoginPage() {
+function LoginPage({ authenticate = login, onPasswordReset }: { authenticate?: typeof login; onPasswordReset?: () => void } = {}) {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -28,7 +28,7 @@ function LoginPage() {
     setSubmitting(true)
     setLoginError('')
     try {
-      const user = await login(email.trim(), password)
+      const user = await authenticate(email.trim(), password)
       navigate('/teams', { replace: true, state: { accountName: user.nickname } })
     } catch (error) {
       setLoginError(
@@ -102,7 +102,7 @@ function LoginPage() {
                 name="password"
                 label="비밀번호"
                 labelActionText="비밀번호 찾기"
-                onLabelActionClick={handlePasswordResetRequest}
+                onLabelActionClick={onPasswordReset ?? handlePasswordResetRequest}
                 type="password"
                 placeholder="비밀번호를 입력해주세요"
                 required

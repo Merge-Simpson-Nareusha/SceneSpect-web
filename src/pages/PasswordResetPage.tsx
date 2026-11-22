@@ -6,7 +6,7 @@ import scenespectLogoSymbol from '../assets/logos/scenespect-logo-symbol.svg'
 import { getApiErrorMessage } from '../services/api'
 import { requestPasswordReset } from '../services/auth'
 
-function PasswordResetPage() {
+function PasswordResetPage({ requestReset = requestPasswordReset, onClose = () => window.close() }: { requestReset?: typeof requestPasswordReset; onClose?: () => void } = {}) {
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -24,7 +24,7 @@ function PasswordResetPage() {
     setError('')
     setNotice('')
     try {
-      const response = await requestPasswordReset(email.trim())
+      const response = await requestReset(email.trim())
       setNotice(response.message)
     } catch (requestError) {
       setError(
@@ -81,7 +81,7 @@ function PasswordResetPage() {
 
           <button
             type="button"
-            onClick={() => window.close()}
+            onClick={onClose}
             className="w-full cursor-pointer py-2 text-sm text-[#6B7280] hover:text-[#16181D]"
           >
             창 닫기

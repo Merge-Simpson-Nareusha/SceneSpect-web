@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Navigate, NavLink, useNavigate, useParams } from 'react-router'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Link, Navigate, useHref, useNavigate, useParams } from 'react-router'
 import { commonStyles } from '../components/common/styles'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import {
@@ -8,7 +8,16 @@ import {
   SettingsThemeOption,
   type SettingsTheme,
 } from '../components/settings'
-import { getCachedUser, logout, type AuthUser } from '../services/auth'
+import { ApiError, getApiErrorMessage } from '../services/api'
+import {
+  getCachedUser,
+  getCurrentUser,
+  logout,
+  updateNickname,
+  updateProfile,
+  type AuthUser,
+} from '../services/auth'
+import { uploadImage } from '../services/media'
 
 const sections = {
   profile: {
@@ -16,30 +25,46 @@ const sections = {
     heading: '프로필',
     caption: 'Profile',
     description: '내 정보를 확인하고 프로필을 관리하세요.',
-    href: '/settings/profile',
   },
   account: {
     label: '계정 설정',
     heading: '설정',
     caption: 'Account settings',
     description: '계정 정보와 Scene-Spect 사용 환경을 관리할 수 있어요.',
-    href: '/settings',
   },
   display: {
     label: '화면 설정',
     heading: '화면 설정',
     caption: 'Display',
     description: '화면 테마와 표시 방식을 선택하세요.',
-    href: '/settings/display',
   },
   service: {
     label: '서비스 정보',
     heading: '서비스 정보',
     caption: 'About Scene-Spect',
     description: 'Scene-Spect의 서비스 안내와 정책을 확인하세요.',
-    href: '/settings/service',
   },
 } as const
+
+type SettingsSection = keyof typeof sections
+type SettingsLinks = Record<SettingsSection, string>
+type SettingsUser = Pick<AuthUser, 'nickname' | 'username' | 'email' | 'avatarUrl' | 'displayTheme'>
+type ProfileActions = {
+  saveNickname: (value: string) => Promise<void>
+  saveAvatar: (
+    file: File,
+    uploadedUrl: string | undefined,
+    onUploaded: (url: string) => void,
+  ) => Promise<void>
+  busy: boolean
+}
+
+const pageLinks: SettingsLinks = {
+  account: '/settings',
+  profile: '/settings/profile',
+  display: '/settings/display',
+  service: '/settings/service',
+}
 
 const themeLabels = { light: '라이트', dark: '다크', system: '시스템 설정' } as const
 const themes: SettingsTheme[] = ['light', 'dark', 'system']
@@ -68,7 +93,19 @@ function SettingsGroup({
   )
 }
 
-function AccountSettings({ theme, onLogout }: { theme: SettingsTheme; onLogout?: () => void }) {
+function AccountSettings({
+  theme,
+  links,
+  myPagePath,
+  passwordHref,
+  onLogout,
+}: {
+  theme: SettingsTheme
+  links: SettingsLinks
+  myPagePath?: string
+  passwordHref?: string
+  onLogout?: () => void
+}) {
   return (
     <>
       <SettingsGroup
@@ -79,19 +116,19 @@ function AccountSettings({ theme, onLogout }: { theme: SettingsTheme; onLogout?:
           title="프로필 정보"
           description="이름과 프로필 이미지를 관리합니다."
           actionLabel="수정"
-          href={sections.profile.href}
+          href={links.profile}
         />
         <SettingsItem
           title="이메일"
           description="계정에 연결된 이메일을 확인합니다."
           actionLabel="확인"
-          href={sections.profile.href}
+          href={links.profile}
         />
         <SettingsItem
           title="비밀번호 변경"
           description="계정의 비밀번호를 변경합니다."
           actionLabel="변경"
-          href="/password/forgot"
+          href={passwordHref}
         />
       </SettingsGroup>
       <SettingsGroup
@@ -102,12 +139,13 @@ function AccountSettings({ theme, onLogout }: { theme: SettingsTheme; onLogout?:
           title="화면 테마"
           description="원하는 화면 테마를 선택합니다."
           actionLabel={themeLabels[theme]}
-          href={sections.display.href}
+          href={links.display}
         />
         <SettingsItem
           title="내 프로젝트"
           description="내가 참여 중인 프로젝트를 확인합니다."
           actionLabel="보기"
+          href={myPagePath}
         />
       </SettingsGroup>
       <SettingsGroup
@@ -118,13 +156,13 @@ function AccountSettings({ theme, onLogout }: { theme: SettingsTheme; onLogout?:
           title="이용약관"
           description="서비스 이용약관을 확인합니다."
           actionLabel="보기"
-          href={sections.service.href}
+          href={links.service}
         />
         <SettingsItem
           title="개인정보처리방침"
           description="개인정보 처리 및 보호 내용을 확인합니다."
           actionLabel="보기"
-          href={sections.service.href}
+          href={links.service}
         />
         <SettingsItem
           title="로그아웃"
@@ -137,8 +175,61 @@ function AccountSettings({ theme, onLogout }: { theme: SettingsTheme; onLogout?:
   )
 }
 
-function ProfileSettings({ user }: { user: AuthUser | null }) {
+function ProfileSettings({
+  user,
+  teamsHref,
+  myPagePath,
+  actions,
+}: {
+  user: SettingsUser | null
+  teamsHref?: string
+  myPagePath?: string
+  actions?: ProfileActions
+}) {
   const name = user?.nickname || user?.username || '사용자 이름'
+  const imageInput = useRef<HTMLInputElement>(null)
+  const [nickname, setNickname] = useState<string | null>(null)
+  const [avatar, setAvatar] = useState<{ file: File; uploadedUrl?: string } | null>(null)
+  const [status, setStatus] = useState('')
+  const [error, setError] = useState('')
+  const busy = actions?.busy
+
+  const saveNickname = async () => {
+    if (!actions || !nickname?.trim() || busy) return
+    setError('')
+    setStatus('')
+    try {
+      await actions.saveNickname(nickname.trim())
+      setNickname(null)
+      setStatus('닉네임을 저장했어요.')
+    } catch (reason) {
+      setError(
+        reason instanceof ApiError && reason.status === 409
+          ? '이미 사용 중인 닉네임입니다.'
+          : getApiErrorMessage(reason, '닉네임을 저장하지 못했습니다.'),
+      )
+    }
+  }
+
+  const saveAvatar = async () => {
+    if (!actions || !avatar || busy) return
+    setError('')
+    setStatus('')
+    try {
+      await actions.saveAvatar(avatar.file, avatar.uploadedUrl, (url) =>
+        setAvatar({ ...avatar, uploadedUrl: url }),
+      )
+      setAvatar(null)
+      setStatus('프로필 이미지를 저장했어요.')
+    } catch (reason) {
+      setError(
+        reason instanceof ApiError && reason.status === 413
+          ? '이미지 용량 제한을 초과했어요. 더 작은 파일을 선택해 주세요.'
+          : getApiErrorMessage(reason, '프로필 이미지를 저장하지 못했습니다.'),
+      )
+    }
+  }
+
   return (
     <>
       <section
@@ -164,18 +255,119 @@ function ProfileSettings({ user }: { user: AuthUser | null }) {
         </div>
         <button
           type="button"
-          disabled
+          disabled={!actions || busy || nickname !== null}
+          onClick={() => imageInput.current?.click()}
           className="min-h-[36px] rounded-[10px] border border-[#e4e8ef] px-[30px] text-[13px] font-medium text-[#2864e9]"
         >
           이미지 변경
         </button>
+        <input
+          ref={imageInput}
+          hidden
+          type="file"
+          accept="image/jpeg,image/png"
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0]
+            event.currentTarget.value = ''
+            if (!file) return
+            setStatus('')
+            if (file.type !== 'image/jpeg' && file.type !== 'image/png') {
+              setAvatar(null)
+              setError('JPEG 또는 PNG 이미지를 선택해 주세요.')
+              return
+            }
+            setError('')
+            setAvatar({ file })
+          }}
+        />
+        {avatar && (
+          <div className="flex w-full flex-wrap items-center gap-3 text-[14px]">
+            <span className="min-w-0 [overflow-wrap:anywhere]">{avatar.file.name}</span>
+            <button
+              type="button"
+              className="font-semibold text-[#2864e9] disabled:opacity-50"
+              disabled={busy}
+              onClick={saveAvatar}
+            >
+              이미지 저장
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setAvatar(null)
+                setError('')
+              }}
+            >
+              취소
+            </button>
+          </div>
+        )}
       </section>
+      {error ? (
+        <p role="alert" className="text-[14px] text-[#b42318]">
+          {error}
+        </p>
+      ) : (
+        status && (
+          <p role="status" className="text-[14px] text-[#2864e9]">
+            {status}
+          </p>
+        )
+      )}
       <SettingsGroup title="기본 정보" description="계정에 연결된 정보를 확인하고 변경합니다.">
         <SettingsItem
           title="이름"
           description="서비스에서 표시되는 이름입니다."
           actionLabel="수정"
+          onAction={
+            actions && !busy && !avatar && nickname === null
+              ? () => {
+                  setError('')
+                  setStatus('')
+                  setNickname(user?.nickname ?? '')
+                }
+              : undefined
+          }
         />
+        {nickname !== null && (
+          <form
+            className="flex flex-wrap items-end gap-3 px-[22px] pb-4"
+            onSubmit={(event) => {
+              event.preventDefault()
+              void saveNickname()
+            }}
+          >
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-[14px]">
+              닉네임
+              <input
+                value={nickname}
+                required
+                disabled={busy}
+                onChange={(event) => setNickname(event.currentTarget.value)}
+                className="rounded-md border border-[#cbd3e0] px-3 py-2"
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={busy || !nickname.trim() || nickname.trim() === user?.nickname}
+              className="px-2 py-2 text-[14px] font-semibold text-[#2864e9] disabled:opacity-50"
+            >
+              저장
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              className="px-2 py-2 text-[14px]"
+              onClick={() => {
+                setNickname(null)
+                setError('')
+              }}
+            >
+              취소
+            </button>
+          </form>
+        )}
         <SettingsItem
           title="아이디"
           description="계정을 구분하는 고유 아이디입니다."
@@ -192,12 +384,13 @@ function ProfileSettings({ user }: { user: AuthUser | null }) {
           title="소속 팀"
           description="참여 중인 팀을 확인합니다."
           actionLabel="내 팀 보기"
-          href="/teams"
+          href={teamsHref}
         />
         <SettingsItem
           title="내 프로젝트"
           description="참여 중인 영상 프로젝트를 확인합니다."
           actionLabel="프로젝트 보기"
+          href={myPagePath}
         />
       </SettingsGroup>
     </>
@@ -315,35 +508,48 @@ function ServiceSettings() {
   )
 }
 
-export default function PersonalSettingsPage() {
-  const { section: routeSection } = useParams()
-  const section = routeSection ?? 'account'
-  const navigate = useNavigate()
-  const [user] = useState(getCachedUser)
-  const [theme, setTheme] = useState<SettingsTheme>(() => {
-    const savedTheme = user?.displayTheme?.toLowerCase()
-    return savedTheme === 'dark' || savedTheme === 'system' ? savedTheme : 'light'
-  })
+export function PersonalSettingsView({
+  section = 'account',
+  user,
+  links,
+  homeHref,
+  myPagePath,
+  passwordHref,
+  teamsHref,
+  onLogout,
+  profileActions,
+  accountStatus,
+}: {
+  section?: string
+  user: SettingsUser | null
+  links: SettingsLinks
+  homeHref: string
+  myPagePath?: string
+  passwordHref?: string
+  teamsHref?: string
+  onLogout: () => void
+  profileActions?: ProfileActions
+  accountStatus?: ReactNode
+}) {
+  const profileHref = useHref(myPagePath ?? links.profile)
+  const settingsHref = useHref(links.account)
+  const serviceHref = useHref(links.service)
+  const loginHref = useHref('/login')
+  const [selectedTheme, setTheme] = useState<SettingsTheme | null>(null)
+  const savedTheme = user?.displayTheme?.toLowerCase()
+  const theme =
+    selectedTheme ?? (savedTheme === 'dark' || savedTheme === 'system' ? savedTheme : 'light')
 
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [section])
 
-  if (routeSection === 'account' || !Object.hasOwn(sections, section))
-    return <Navigate to={sections.account.href} replace />
-  const current = sections[section as keyof typeof sections]
-  const handleLogout = async () => {
-    try {
-      await logout()
-    } catch {
-      // 로그아웃 요청이 실패해도 기존 인증 서비스에서 로컬 세션을 정리합니다.
-    }
-    navigate('/login', { replace: true })
-  }
+  if (!Object.hasOwn(sections, section)) return <Navigate to={links.account} replace />
+  const current = sections[section as SettingsSection]
 
   const headerProps = {
-    homeHref: user ? '/teams' : '/',
-    links: [{ label: '서비스', href: sections.service.href }],
+    homeHref,
+    links: [{ label: '서비스', href: serviceHref }],
   }
 
   return (
@@ -354,12 +560,12 @@ export default function PersonalSettingsPage() {
           auth="signedIn"
           userName={user.nickname || user.username}
           email={user.email}
-          profileHref={sections.profile.href}
-          settingsHref={sections.account.href}
-          onLogout={handleLogout}
+          profileHref={profileHref}
+          settingsHref={settingsHref}
+          onLogout={onLogout}
         />
       ) : (
-        <NavigationHeader {...headerProps} auth="guest" loginHref="/login" />
+        <NavigationHeader {...headerProps} auth="guest" loginHref={loginHref} />
       )}
       <div className="mx-auto grid max-w-[1512px] gap-[24px] px-[20px] pt-[32px] pb-[56px] md:grid-cols-[clamp(154px,15.35vw,232px)_minmax(0,782px)] md:gap-x-[clamp(24px,5.35vw,81px)] md:px-[clamp(32px,6.08vw,92px)] md:pt-[56px]">
         <aside>
@@ -369,17 +575,15 @@ export default function PersonalSettingsPage() {
             aria-label="내 설정"
             className="mt-[24px] grid grid-cols-2 gap-[6px] sm:grid-cols-4 md:mt-[32px] md:grid-cols-1"
           >
-            {Object.values(sections).map(({ label, href }) => (
-              <NavLink
-                key={href}
-                to={href}
-                end
-                className={({ isActive }) =>
-                  `flex min-h-[46px] items-center rounded-[10px] px-[16px] text-[15px] ${isActive ? 'bg-white font-semibold text-[#2864e9]' : 'text-[#646e7c] hover:bg-white/70'} ${commonStyles.focus}`
-                }
+            {(Object.keys(sections) as SettingsSection[]).map((key) => (
+              <Link
+                key={key}
+                to={links[key]}
+                aria-current={section === key ? 'page' : undefined}
+                className={`flex min-h-[46px] items-center rounded-[10px] px-[16px] text-[15px] ${section === key ? 'bg-white font-semibold text-[#2864e9]' : 'text-[#646e7c] hover:bg-white/70'} ${commonStyles.focus}`}
               >
-                {label}
-              </NavLink>
+                {sections[key].label}
+              </Link>
             ))}
           </nav>
         </aside>
@@ -393,14 +597,140 @@ export default function PersonalSettingsPage() {
             </h1>
             <p className={`mt-[12px] ${muted}`}>{current.description}</p>
           </header>
+          {accountStatus}
           {section === 'account' && (
-            <AccountSettings theme={theme} onLogout={user ? handleLogout : undefined} />
+            <AccountSettings
+              theme={theme}
+              links={links}
+              myPagePath={myPagePath}
+              passwordHref={passwordHref}
+              onLogout={user ? onLogout : undefined}
+            />
           )}
-          {section === 'profile' && <ProfileSettings user={user} />}
+          {section === 'profile' && (
+            <ProfileSettings
+              user={user}
+              teamsHref={teamsHref}
+              myPagePath={myPagePath}
+              actions={profileActions}
+            />
+          )}
           {section === 'display' && <DisplaySettings theme={theme} onSelect={setTheme} />}
           {section === 'service' && <ServiceSettings />}
         </div>
       </div>
     </div>
+  )
+}
+
+export default function PersonalSettingsPage() {
+  const { section } = useParams()
+  const navigate = useNavigate()
+  const [user, setUser] = useState(getCachedUser)
+  const [attempt, setAttempt] = useState(0)
+  const [result, setResult] = useState<{
+    attempt: number
+    error?: string
+    unauthorized?: boolean
+  } | null>(null)
+  const [saving, setSaving] = useState(false)
+  const savingRef = useRef(false)
+
+  useEffect(() => {
+    let active = true
+    getCurrentUser().then(
+      (account) => {
+        if (!active) return
+        setUser(account)
+        setResult({ attempt })
+      },
+      (reason: unknown) => {
+        if (!active) return
+        setResult({
+          attempt,
+          unauthorized: reason instanceof ApiError && reason.status === 401,
+          error: getApiErrorMessage(reason, '계정 정보를 불러오지 못했습니다.'),
+        })
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [attempt])
+
+  const save = async (request: () => Promise<AuthUser>) => {
+    if (savingRef.current) return
+    savingRef.current = true
+    setSaving(true)
+    try {
+      setUser(await request())
+    } finally {
+      savingRef.current = false
+      setSaving(false)
+    }
+  }
+  const handleLogout = async () => {
+    try {
+      await logout()
+    } catch {
+      // 로그아웃 요청이 실패해도 기존 인증 서비스에서 로컬 세션을 정리합니다.
+    }
+    navigate('/login', { replace: true })
+  }
+
+  if (result?.unauthorized) return <Navigate to="/login" replace />
+  if (section === 'account') return <Navigate to={pageLinks.account} replace />
+
+  const loading = result?.attempt !== attempt
+  const profileActions =
+    user && !loading && !result.error
+      ? {
+          busy: saving,
+          saveNickname: (nickname: string) => save(() => updateNickname(nickname)),
+          saveAvatar: (
+            file: File,
+            uploadedUrl: string | undefined,
+            onUploaded: (url: string) => void,
+          ) =>
+            save(async () => {
+              const url = uploadedUrl ?? (await uploadImage(file)).url
+              onUploaded(url)
+              return updateProfile(user.nickname, url)
+            }),
+        }
+      : undefined
+
+  return (
+    <PersonalSettingsView
+      section={section}
+      user={user}
+      links={pageLinks}
+      homeHref={user ? '/teams' : '/'}
+      myPagePath="/mypage"
+      passwordHref={user ? '/settings/password' : undefined}
+      teamsHref="/teams"
+      onLogout={handleLogout}
+      profileActions={profileActions}
+      accountStatus={
+        loading ? (
+          <p role="status" className={muted}>
+            계정 정보를 불러오는 중입니다.
+          </p>
+        ) : (
+          result.error && (
+            <div className={muted}>
+              <p role="alert">{result.error}</p>
+              <button
+                type="button"
+                className="mt-2 font-semibold text-[#2864e9] hover:underline"
+                onClick={() => setAttempt(attempt + 1)}
+              >
+                다시 시도
+              </button>
+            </div>
+          )
+        )
+      }
+    />
   )
 }

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { commonStyles } from './styles'
+import AppLink from './AppLink'
 import userIcon from '../../assets/icons/navigation/user.svg'
 import chevron from '../../assets/icons/navigation/chevron.svg'
 import profileIcon from '../../assets/icons/common/profile.svg'
@@ -127,16 +128,16 @@ export default function AccountButton({
         </div>
         <img src={divider} alt="" className="h-px w-full" />
         {profileHref && (
-          <a href={profileHref} onClick={() => setOpen(false)} className={rowClasses}>
+          <AppLink href={profileHref} onClick={() => setOpen(false)} className={rowClasses}>
             <img src={profileIcon} alt="" className="h-[17.5px] w-[14.5px] shrink-0" />
             마이페이지
-          </a>
+          </AppLink>
         )}
         {settingsHref && (
-          <a href={settingsHref} onClick={() => setOpen(false)} className={rowClasses}>
+          <AppLink href={settingsHref} onClick={() => setOpen(false)} className={rowClasses}>
             <img src={settingsIcon} alt="" className="h-[17.5px] w-[15.8px] shrink-0" />
             설정
-          </a>
+          </AppLink>
         )}
         {(profileHref || settingsHref) && <img src={divider} alt="" className="h-px w-full" />}
         <button
