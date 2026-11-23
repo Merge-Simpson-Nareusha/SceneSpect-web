@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import BrandLogo from '../components/common/BrandLogo'
 import { CommonButtonLink } from '../components/common/CommonButton'
+import GalleryReviewComments from '../components/intro/GalleryReviewComments'
 import { createEdgeGlow } from '../components/intro/edgeGlow'
+import { addGalleryReviewMotion, getGalleryReviewPan } from '../components/intro/galleryReviewMotion'
 import { createFullscreenGenieFrame, createGenieFrame } from '../components/intro/genieFrame'
 import { getCurrentUser } from '../services/auth'
 import overwatchFrames from '../assets/intro/overwatch-frames.webp'
@@ -16,6 +18,10 @@ import dgswhFrames from '../assets/intro/dgswh-frames.webp'
 import dgsweFrames from '../assets/intro/dgswe-frames.webp'
 import bigVideo from '../assets/intro/big-call-of-duty.mp4'
 import bigVideoPoster from '../assets/intro/big-call-of-duty-poster.jpg'
+import galleryForest from '../assets/intro/gallery-forest-canopy.webp'
+import galleryPath from '../assets/intro/gallery-winding-path.webp'
+import galleryPortrait from '../assets/intro/gallery-monochrome-portrait.webp'
+import galleryCloseup from '../assets/intro/gallery-monochrome-closeup.webp'
 import 'lenis/dist/lenis.css'
 import './IntroPage.css'
 
@@ -64,8 +70,11 @@ export default function IntroPage() {
   const brandRef = useRef<HTMLDivElement>(null)
   const shadeRef = useRef<HTMLDivElement>(null)
   const frameLayerRef = useRef<HTMLDivElement>(null)
+  const galleryRef = useRef<HTMLDivElement>(null)
+  const galleryReviewRef = useRef<HTMLDivElement>(null)
   const finalFrameRef = useRef<HTMLDivElement>(null)
   const analysisEdgeRef = useRef<HTMLCanvasElement>(null)
+  const analysisCopyRef = useRef<HTMLDivElement>(null)
   const scrollTurnRef = useRef<{ progress: number; direction: number; render?: () => void }>({
     progress: 0,
     direction: -1,
@@ -142,7 +151,10 @@ export default function IntroPage() {
 
       media.add('(prefers-reduced-motion: no-preference)', () => {
         const lenis = new Lenis({ autoRaf: false, anchors: true })
+        const gallery = galleryRef.current
+        const galleryCards = gallery?.querySelectorAll('.intro-hero__gallery-card') ?? []
         const finalFrame = finalFrameRef.current
+        const analysisCopy = analysisCopyRef.current
         const edge = analysisEdgeRef.current
           ? createEdgeGlow(analysisEdgeRef.current, finalFrame?.querySelector('video') ?? null)
           : undefined
@@ -345,6 +357,7 @@ export default function IntroPage() {
         const analysisHoldDuration = 0.32
         const edgeGlowDuration = 0.49
         const edgeFadeDuration = 0.14
+        const galleryTransitionDuration = 0.95
         timeline
           .addLabel('frame-caption-reveal', '+=0.08')
           .to(frameGlyphs, { autoAlpha: 0, duration: 0.16, ease: 'sine.inOut' }, 'frame-caption-reveal')
@@ -361,6 +374,8 @@ export default function IntroPage() {
           .addLabel('analysis-pulse-end', `analysis-pulse-start+=${analysisPulseDuration}`)
           .addLabel('analysis-edge-fade', `analysis-pulse-end+=${analysisHoldDuration}`)
           .addLabel('final-video-resume', `analysis-edge-fade+=${edgeFadeDuration}`)
+          .addLabel('gallery-theme', 'final-video-resume+=0.42')
+          .addLabel('gallery-settled', `final-video-resume+=${galleryTransitionDuration}`)
 
         if (fullscreenFrame) {
           timeline
@@ -381,7 +396,7 @@ export default function IntroPage() {
             }, 'final-frame-open')
             .to(fullscreenFrame.motion, {
               videoProgress: 1,
-              duration: 0.38,
+              duration: galleryTransitionDuration,
               ease: 'none',
               onUpdate: fullscreenFrame.seekVideo,
             }, 'final-video-resume')
@@ -392,8 +407,38 @@ export default function IntroPage() {
           .to(edgeGlow, { opacity: 1, ease: 'sine.inOut', duration: edgeGlowDuration }, 'analysis-edge-reveal')
           .to(edgeGlow, { opacity: 0, ease: 'sine.inOut', duration: edgeFadeDuration }, 'analysis-edge-fade')
 
+        if (analysisCopy) {
+          timeline
+            .fromTo(
+              analysisCopy,
+              { autoAlpha: 0, y: 10 },
+              { autoAlpha: 1, y: 0, ease: 'power2.out', duration: 0.14, immediateRender: false },
+              'analysis-pulse-end',
+            )
+            .to(analysisCopy, { autoAlpha: 0, ease: 'sine.inOut', duration: edgeFadeDuration }, 'analysis-edge-fade')
+        }
+
+        timeline
+          .set(gallery, { autoAlpha: 1 }, 'final-video-resume')
+          .to(heroRef.current, {
+            '--intro-gallery-progress': 1,
+            duration: galleryTransitionDuration,
+            ease: 'power2.inOut',
+          }, 'final-video-resume')
+          .fromTo(
+            galleryCards,
+            { autoAlpha: 0, x: (index: number) => (index < 2 ? '-100vw' : '100vw') },
+            { autoAlpha: 1, x: '0vw', duration: 0.52, stagger: 0.095, ease: 'power3.out', immediateRender: false },
+            'final-video-resume+=0.14',
+          )
+
+        const review = galleryReviewRef.current
+        const hero = heroRef.current
+        if (review && hero) addGalleryReviewMotion(timeline, review, hero)
+
         const syncNavigationTheme = () => {
-          navigation?.toggleAttribute('data-analysis-theme', timeline.time() >= 0.24)
+          const time = timeline.time()
+          navigation?.toggleAttribute('data-analysis-theme', time >= 0.24 && time < timeline.labels['gallery-theme'])
         }
         timeline.eventCallback('onUpdate', syncNavigationTheme)
         syncNavigationTheme()
@@ -421,12 +466,21 @@ export default function IntroPage() {
 
       media.add('(prefers-reduced-motion: reduce)', () => {
         const hero = heroRef.current
+        const review = galleryReviewRef.current
+        const lastComment = review?.querySelector<HTMLElement>('[data-review-comment]:last-child')
         const syncStaticAnalysis = ({ progress }: { progress: number }) => {
           syncScene(progress)
           const active = progress >= 0.55
+          const galleryVisible = progress >= 0.94
           hero?.toggleAttribute('data-static-analysis', active)
-          hero?.toggleAttribute('data-static-final-frame', progress >= 0.94)
-          navigation?.toggleAttribute('data-analysis-theme', active)
+          hero?.toggleAttribute('data-static-final-frame', progress >= 0.8)
+          hero?.toggleAttribute('data-static-gallery', galleryVisible)
+          if (galleryVisible && review && lastComment) {
+            hero?.style.setProperty('--intro-review-pan', getGalleryReviewPan(review, lastComment))
+          } else {
+            hero?.style.removeProperty('--intro-review-pan')
+          }
+          navigation?.toggleAttribute('data-analysis-theme', active && !galleryVisible)
         }
         const trigger = ScrollTrigger.create({
           trigger: sceneRef.current,
@@ -441,6 +495,8 @@ export default function IntroPage() {
           trigger.kill()
           hero?.removeAttribute('data-static-analysis')
           hero?.removeAttribute('data-static-final-frame')
+          hero?.removeAttribute('data-static-gallery')
+          hero?.style.removeProperty('--intro-review-pan')
           navigation?.removeAttribute('data-analysis-theme')
         }
       })
@@ -486,10 +542,41 @@ export default function IntroPage() {
               </div>
             ))}
           </div>
-          <div ref={finalFrameRef} className="intro-hero__final-frame" aria-hidden="true">
-            <video className="intro-hero__final-video" src={bigVideo} poster={bigVideoPoster} preload="none" muted playsInline />
+          <div ref={galleryRef} className="intro-hero__gallery" aria-hidden="true">
+            <div className="intro-hero__gallery-layout">
+              <div className="intro-hero__gallery-column">
+                <div className="intro-hero__gallery-card">
+                  <img src={galleryForest} alt="" loading="lazy" decoding="async" />
+                </div>
+                <div className="intro-hero__gallery-card">
+                  <img src={galleryPath} alt="" loading="lazy" decoding="async" style={{ objectPosition: 'center 72%' }} />
+                </div>
+              </div>
+              <div className="intro-hero__gallery-column">
+                <div className="intro-hero__gallery-card">
+                  <img src={galleryPortrait} alt="" loading="lazy" decoding="async" style={{ objectPosition: 'center 38%' }} />
+                </div>
+                <div className="intro-hero__gallery-card">
+                  <img src={galleryCloseup} alt="" loading="lazy" decoding="async" />
+                </div>
+              </div>
+            </div>
           </div>
+          <div ref={finalFrameRef} className="intro-hero__final-frame" aria-hidden="true">
+            <div className="intro-hero__final-crop">
+              <video className="intro-hero__final-video" src={bigVideo} poster={bigVideoPoster} preload="none" muted playsInline />
+            </div>
+          </div>
+          <GalleryReviewComments ref={galleryReviewRef} duration={FINAL_VIDEO_FRAME_COUNT / FINAL_VIDEO_FPS} />
           <canvas ref={analysisEdgeRef} className="intro-hero__analysis-edge" aria-hidden="true" />
+          <div ref={analysisCopyRef} className="intro-hero__analysis-copy">
+            <h2>
+              검토가 필요한
+              <br />
+              순간을 찾습니다
+            </h2>
+            <p>AI가 사용자가 설정한 심의 기준에 따라 영상을 분석하고, 검토가 필요한 구간을 표시합니다.</p>
+          </div>
 
           <div className="intro-hero__layout">
             <div ref={copyRef} className="intro-hero__copy">
