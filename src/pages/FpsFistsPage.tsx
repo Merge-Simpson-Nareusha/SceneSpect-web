@@ -9,7 +9,7 @@ const CAMERA_POSITION: [number, number, number] = [0.002, 0.055, 3]
 const MAX_TILT = MathUtils.degToRad(20)
 
 function PreviewControls() {
-  const camera = useThree((state) => state.camera)
+  const getSceneState = useThree((state) => state.get)
   const { width, height } = useThree((state) => state.size)
   const previousMaxZoom = useRef(0)
   // Envelope of the whole clip in any azimuth and at up to 20° elevation.
@@ -17,6 +17,7 @@ function PreviewControls() {
   const minZoom = maxZoom * 0.55
 
   useLayoutEffect(() => {
+    const { camera } = getSceneState()
     if (!(camera instanceof OrthographicCamera) || maxZoom <= 0) return
     const zoomRatio = previousMaxZoom.current > 0
       ? camera.zoom / previousMaxZoom.current
@@ -24,7 +25,7 @@ function PreviewControls() {
     camera.zoom = MathUtils.clamp(maxZoom * zoomRatio, minZoom, maxZoom)
     camera.updateProjectionMatrix()
     previousMaxZoom.current = maxZoom
-  }, [camera, minZoom, maxZoom])
+  }, [getSceneState, minZoom, maxZoom])
 
   return (
     <OrbitControls

@@ -101,7 +101,7 @@ export default function IntroPage() {
   useEffect(() => {
     let previousScrollY = window.scrollY
     let hidden = previousScrollY > 80
-    setNavHidden(hidden)
+    const initialVisibilityFrame = window.requestAnimationFrame(() => setNavHidden(hidden))
 
     const syncNavigationVisibility = () => {
       const currentScrollY = window.scrollY
@@ -119,7 +119,10 @@ export default function IntroPage() {
     }
 
     window.addEventListener('scroll', syncNavigationVisibility, { passive: true })
-    return () => window.removeEventListener('scroll', syncNavigationVisibility)
+    return () => {
+      window.cancelAnimationFrame(initialVisibilityFrame)
+      window.removeEventListener('scroll', syncNavigationVisibility)
+    }
   }, [])
 
   useLayoutEffect(() => {

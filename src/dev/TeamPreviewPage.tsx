@@ -83,9 +83,11 @@ export default function TeamPreviewPage() {
     setInitialView(view)
     setOpen(true)
   }
-  const sortedExamples = [...examples].sort((a, b) =>
-    sort === 'name' ? a.name.localeCompare(b.name, 'ko') : b[sort] - a[sort],
-  )
+  const sortedExamples = [...examples].sort((a, b) => {
+    if (sort === 'name') return a.name.localeCompare(b.name, 'ko')
+    if (sort === 'modified') return 0
+    return b[sort] - a[sort]
+  })
   const actionClass = `rounded-[8px] border border-[#e3e6eb] bg-white px-[18px] py-[12px] text-[16px] text-[#16181d] hover:bg-[#f6f7f9] ${commonStyles.focus}`
 
   return (

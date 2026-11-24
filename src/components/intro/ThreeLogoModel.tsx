@@ -38,6 +38,7 @@ function ThreeLogoModel({
     const container = containerRef.current
     if (!container) return
 
+    const scrollTurn = scrollTurnRef.current
     let disposed = false
     let modelGroup: THREE.Group | null = null
     let modelRadius = 0
@@ -94,7 +95,7 @@ function ThreeLogoModel({
     const returnRotation = new THREE.Quaternion()
     const renderScrollTurn = () => {
       if (!pausedRef.current || !scrollSettledRef.current || !modelGroup) return
-      const { progress, direction } = scrollTurnRef.current
+      const { progress, direction } = scrollTurn
       const angle = THREE.MathUtils.smoothstep(progress, 0, 1) * Math.PI * 2
       modelGroup.quaternion.setFromAxisAngle(outboundAxis, Math.min(angle, Math.PI) * direction)
 
@@ -110,7 +111,7 @@ function ThreeLogoModel({
       modelGroup.position.y = 0
       renderer.render(scene, camera)
     }
-    scrollTurnRef.current.render = renderScrollTurn
+    scrollTurn.render = renderScrollTurn
 
     const loader = new GLTFLoader()
     loader.load(
@@ -241,15 +242,15 @@ function ThreeLogoModel({
       frameRef.current = 0
       previousFrameTimeRef.current = null
       startAnimationRef.current = undefined
-      if (scrollTurnRef.current.render === renderScrollTurn) {
-        scrollTurnRef.current.render = undefined
+      if (scrollTurn.render === renderScrollTurn) {
+        scrollTurn.render = undefined
       }
       resizeObserver.disconnect()
       if (modelGroup) disposeObject(modelGroup)
       renderer.dispose()
       renderer.domElement.remove()
     }
-  }, [])
+  }, [scrollTurnRef])
 
   return (
     <div ref={containerRef} className="three-logo-model" role="img" aria-label="SceneSpect 3D 로고">

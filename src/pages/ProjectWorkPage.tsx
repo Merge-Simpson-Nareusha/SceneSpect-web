@@ -1,12 +1,22 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import uploadIcon from '../assets/icons/project-work/upload.svg'
 import { commonStyles } from '../components/common/styles'
 import { AIReviewCard, SceneRow, ThumbnailDropzone, VersionRow } from '../components/project-work'
+import { ProjectSettingsDialog, type ProjectSettingsValue } from '../components/project-settings'
+import { projectStatusLabels } from '../components/project/projectStatuses'
 import { getCachedUser, logout } from '../services/auth'
+import { getLocalProject, updateLocalProject } from '../services/localProjects'
 
-type LocalVideo = { name: string; url: string }
+type LocalVideo = { name: string; url: string; shared?: boolean }
+type WorkRouteState = {
+  draftVideo?: LocalVideo
+  projectId?: string
+  teamKey?: string
+  teamName?: string
+  listPath?: string
+}
 type ReviewComment = { id: number; author: string; ownerId: string; text: string }
 type ReviewIssue = {
   id: number
@@ -24,7 +34,14 @@ const formatTime = (seconds: number) => {
 }
 
 export default function ProjectWorkPage() {
+  const location = useLocation()
   const navigate = useNavigate()
+  const routeState = location.state as WorkRouteState | null
+  const initialVideo = routeState?.draftVideo
+  const initialProject =
+    routeState?.teamKey && routeState.projectId
+      ? getLocalProject(routeState.teamKey, routeState.projectId)
+      : undefined
   const user = getCachedUser()
   const inputRef = useRef<HTMLInputElement>(null)
   const revisionInputRef = useRef<HTMLInputElement>(null)
@@ -32,7 +49,17 @@ export default function ProjectWorkPage() {
   const playerRef = useRef<HTMLElement>(null)
   const nextId = useRef(0)
   const tabId = useId()
-  const [video, setVideo] = useState<LocalVideo | null>(null)
+  const [video, setVideo] = useState<LocalVideo | null>(initialVideo ?? null)
+  const [project, setProject] = useState(initialProject)
+  const [projectNameOverride, setProjectNameOverride] = useState<string | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsValue, setSettingsValue] = useState<ProjectSettingsValue>({
+    name: initialProject?.name ?? initialVideo?.name.replace(/\.[^.]+$/, '') ?? '프로젝트 작업',
+    description: initialProject?.description ?? '',
+    imageUrl: initialProject?.coverSrc,
+  })
+  const [settingsDraft, setSettingsDraft] = useState(settingsValue)
+  const temporaryImageUrl = useRef<string | null>(null)
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
   const [playing, setPlaying] = useState(false)
@@ -73,7 +100,7 @@ export default function ProjectWorkPage() {
 
   useEffect(
     () => () => {
-      if (video) URL.revokeObjectURL(video.url)
+      if (video && !video.shared) URL.revokeObjectURL(video.url)
     },
     [video],
   )
@@ -84,6 +111,35 @@ export default function ProjectWorkPage() {
     },
     [thumbnailUrl],
   )
+
+  useEffect(
+    () => () => {
+      if (temporaryImageUrl.current) URL.revokeObjectURL(temporaryImageUrl.current)
+    },
+    [],
+  )
+
+  const closeSettings = () => {
+    if (temporaryImageUrl.current) URL.revokeObjectURL(temporaryImageUrl.current)
+    temporaryImageUrl.current = null
+    setSettingsOpen(false)
+  }
+
+  const saveSettings = (next: ProjectSettingsValue) => {
+    const saved =
+      routeState?.teamKey && routeState.projectId
+        ? updateLocalProject(routeState.teamKey, routeState.projectId, {
+            name: next.name.trim(),
+            description: next.description,
+            coverSrc: next.imageUrl,
+          })
+        : undefined
+    if (saved) setProject(saved)
+    setSettingsValue({ ...next, name: next.name.trim() })
+    setProjectNameOverride(next.name.trim())
+    temporaryImageUrl.current = null
+    setSettingsOpen(false)
+  }
 
   const selectFile = (file?: File) => {
     if (!file) return
@@ -228,12 +284,12 @@ export default function ProjectWorkPage() {
     setCommentDraft('')
   }
 
-  const beginIssueEdit = () => {
-    if (!selectedIssue || selectedIssue.ownerId !== ownerId) return
-    setIssueEditTitle(selectedIssue.title)
-    setIssueEditTime(selectedIssue.time)
+  const beginIssueEdit = (issue: ReviewIssue) => {
+    if (issue.ownerId !== ownerId) return
+    setIssueEditTitle(issue.title)
+    setIssueEditTime(issue.time)
     setIssueEditError('')
-    setEditingIssueId(selectedIssue.id)
+    setEditingIssueId(issue.id)
   }
 
   const saveIssueEdit = () => {
@@ -253,14 +309,16 @@ export default function ProjectWorkPage() {
     setIssueEditError('')
   }
 
-  const deleteIssue = () => {
-    if (!selectedIssue || selectedIssue.ownerId !== ownerId) return
+  const deleteIssue = (issue: ReviewIssue) => {
+    if (issue.ownerId !== ownerId) return
     if (!window.confirm('이슈와 여기에 달린 코멘트를 삭제할까요?')) return
-    setIssues((previous) => previous.filter((issue) => issue.id !== selectedIssue.id))
-    setSelectedIssueId(null)
-    setCommentDraft('')
-    setEditingIssueId(null)
-    setEditingCommentId(null)
+    setIssues((previous) => previous.filter((item) => item.id !== issue.id))
+    if (selectedIssueId === issue.id) {
+      setSelectedIssueId(null)
+      setCommentDraft('')
+      setEditingCommentId(null)
+    }
+    if (editingIssueId === issue.id) setEditingIssueId(null)
   }
 
   const beginCommentEdit = (comment: ReviewComment) => {
@@ -325,22 +383,24 @@ export default function ProjectWorkPage() {
           userName={user.nickname}
           email={user.email}
           onLogout={handleLogout}
-          homeHref="/teams"
+          homeHref={routeState?.listPath ?? '/teams'}
+          onHomeClick={() => navigate(routeState?.listPath ?? '/teams')}
           links={[{ label: '내 팀', href: '/teams' }]}
         />
       ) : (
         <NavigationHeader
           auth="guest"
           loginHref="/login"
-          homeHref="/teams"
+          homeHref={routeState?.listPath ?? '/teams'}
+          onHomeClick={() => navigate(routeState?.listPath ?? '/teams')}
           links={[{ label: '내 팀', href: '/teams' }]}
         />
       )}
 
       <main className="mx-auto max-w-[1512px] px-5 py-[28px] lg:px-[60px]">
         <nav aria-label="현재 위치" className="mb-[12px] text-[12px] text-[#6b7280]">
-          <Link to="/teams" className="hover:underline">
-            팀 목록
+          <Link to={routeState?.listPath ?? '/teams'} className="hover:underline">
+            {routeState?.teamName ?? '팀 목록'}
           </Link>{' '}
           / 프로젝트 작업
         </nav>
@@ -348,7 +408,10 @@ export default function ProjectWorkPage() {
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-[28px] font-semibold lg:text-[32px]">
-                {video?.name.replace(/\.[^.]+$/, '') || '프로젝트 작업'}
+                {projectNameOverride ??
+                  project?.name ??
+                  video?.name.replace(/\.[^.]+$/, '') ??
+                  '프로젝트 작업'}
               </h1>
               {video && (
                 <span className="rounded-[6px] bg-[#eff5ff] px-3 py-1 text-[12px] font-medium text-[#2563eb]">
@@ -359,6 +422,16 @@ export default function ProjectWorkPage() {
             <p className="mt-1 text-[13px] text-[#6b7280]">영상 검토 작업</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setSettingsDraft(settingsValue)
+                setSettingsOpen(true)
+              }}
+              className={`rounded-[7px] border border-[#e3e6eb] px-5 py-2.5 text-[14px] font-semibold hover:bg-[#f8fafc] ${commonStyles.focus}`}
+            >
+              프로젝트 설정
+            </button>
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
@@ -379,6 +452,26 @@ export default function ProjectWorkPage() {
             </button>
           </div>
         </div>
+
+        {settingsOpen && (
+          <ProjectSettingsDialog
+            open
+            value={settingsDraft}
+            onChange={setSettingsDraft}
+            onClose={closeSettings}
+            onSave={saveSettings}
+            onImageChange={(file) => {
+              if (temporaryImageUrl.current) URL.revokeObjectURL(temporaryImageUrl.current)
+              const url = URL.createObjectURL(file)
+              temporaryImageUrl.current = url
+              setSettingsDraft((previous) => ({ ...previous, imageUrl: url }))
+            }}
+            teamName={routeState?.teamName ?? '소속 팀 없음'}
+            avatarLabel="P"
+            statusLabel={project ? projectStatusLabels[project.status] : '로컬 작업'}
+            approvalRequests={[]}
+          />
+        )}
 
         <input
           ref={inputRef}
@@ -464,7 +557,7 @@ export default function ProjectWorkPage() {
               </div>
               {video && (
                 <div className="flex h-[82px] flex-col justify-center gap-[12px] px-5">
-                  <div className="relative flex h-[18px] items-center">
+                  <div className="relative flex h-[25px] items-end">
                     <input
                       type="range"
                       min={0}
@@ -483,6 +576,13 @@ export default function ProjectWorkPage() {
                       const selectedIndex = group.findIndex((issue) => issue.id === selectedIssueId)
                       const nextIssue = group[(selectedIndex + 1) % group.length]
                       const timecode = formatTime(group[0].time)
+                      const markerPercent = (group[0].time / duration) * 100
+                      const cardAlignment =
+                        markerPercent < 45
+                          ? 'left-[calc(50%-5px)] origin-bottom-left'
+                          : markerPercent > 55
+                            ? 'right-[calc(50%-5px)] origin-bottom-right'
+                            : 'left-1/2 -translate-x-1/2 origin-bottom'
                       return (
                         <button
                           key={Math.floor(group[0].time)}
@@ -493,11 +593,45 @@ export default function ProjectWorkPage() {
                               ? `${timecode} ${group[0].title} 이슈로 이동`
                               : `${timecode} 이슈 ${group.length}개, 누를 때마다 다음 이슈로 이동`
                           }
-                          title={group.map((issue) => issue.title).join(', ')}
-                          style={{ left: `${(group[0].time / duration) * 100}%` }}
-                          className={`absolute top-1/2 z-10 flex h-[16px] min-w-[16px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[3px] border border-[#131923] px-0.5 text-[10px] font-semibold ${selectedIndex >= 0 ? 'bg-[#2563eb] text-white' : 'bg-[#eeb265] text-[#131923]'} ${commonStyles.focus}`}
+                          style={{
+                            left: `calc(${markerPercent}% + ${6 - markerPercent * 0.12}px)`,
+                          }}
+                          className={`group absolute bottom-[7px] z-10 size-6 -translate-x-1/2 rounded-[4px] hover:z-20 focus-visible:z-20 ${commonStyles.focus}`}
                         >
-                          {group.length > 1 ? group.length : null}
+                          <span
+                            ref={(element) => {
+                              if (!element) return
+                              element.style.setProperty(
+                                '--issue-scale-x',
+                                String(10 / element.offsetWidth),
+                              )
+                              element.style.setProperty(
+                                '--issue-scale-y',
+                                String(10 / element.offsetHeight),
+                              )
+                            }}
+                            aria-hidden="true"
+                            className={`absolute bottom-[4px] max-h-[340px] w-[210px] max-w-[min(210px,calc(100vw-100px))] [scale:var(--issue-scale-x,0.05)_var(--issue-scale-y,0.1)] overflow-hidden rounded-[8px] border border-[#d1d5db] bg-white text-left text-[12px] leading-[1.5] transition-[scale,box-shadow] duration-[250ms] ease-[cubic-bezier(0.25,0.1,0.25,1)] group-hover:[scale:1] group-hover:shadow-md group-focus-visible:[scale:1] group-focus-visible:shadow-md motion-reduce:transition-none ${cardAlignment}`}
+                          >
+                            <span className="block px-3 py-2 text-[#16181d] opacity-0 transition-opacity duration-100 group-hover:opacity-100 group-hover:delay-100 group-focus-visible:opacity-100 group-focus-visible:delay-100 motion-reduce:transition-none">
+                              <span className="block font-semibold">
+                                {timecode} 이슈{group.length > 1 ? ` ${group.length}개` : ''}
+                              </span>
+                              {group.slice(0, 3).map((issue, index) => (
+                                <span key={issue.id} className="mt-1.5 block break-words">
+                                  {group.length > 1 && (
+                                    <span className="mr-1 font-semibold">{index + 1}.</span>
+                                  )}
+                                  {issue.title}
+                                </span>
+                              ))}
+                              {group.length > 3 && (
+                                <span className="mt-1.5 block text-[#6b7280]">
+                                  외 {group.length - 3}개
+                                </span>
+                              )}
+                            </span>
+                          </span>
                         </button>
                       )
                     })}
@@ -652,7 +786,7 @@ export default function ProjectWorkPage() {
                           <div className="flex shrink-0 gap-3 text-[12px]">
                             <button
                               type="button"
-                              onClick={beginIssueEdit}
+                              onClick={() => beginIssueEdit(selectedIssue)}
                               aria-label="선택한 이슈 수정"
                               className={`text-[#2563eb] hover:underline ${commonStyles.focus}`}
                             >
@@ -660,7 +794,7 @@ export default function ProjectWorkPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={deleteIssue}
+                              onClick={() => deleteIssue(selectedIssue)}
                               aria-label="선택한 이슈 삭제"
                               className={`text-[#6b7280] hover:text-[#e64c50] ${commonStyles.focus}`}
                             >
@@ -961,19 +1095,43 @@ export default function ProjectWorkPage() {
                   {issues.length ? (
                     <div className="mt-4 space-y-2">
                       {issues.map((issue) => (
-                        <SceneRow
-                          key={issue.id}
-                          timecode={formatTime(issue.time)}
-                          duration="시점"
-                          title={`${issue.author} · ${issue.title}`}
-                          description={
-                            issue.comments.length
-                              ? `코멘트 ${issue.comments.length}개`
-                              : '코멘트를 남겨 주세요.'
-                          }
-                          onSelect={() => selectIssue(issue)}
-                          className={`w-full ${selectedIssueId === issue.id ? 'border-[#2563eb] bg-[#eff5ff]' : ''}`}
-                        />
+                        <div key={issue.id} className="group/issue relative">
+                          <SceneRow
+                            timecode={formatTime(issue.time)}
+                            duration="시점"
+                            title={`${issue.author} · ${issue.title}`}
+                            description={
+                              issue.comments.length
+                                ? `코멘트 ${issue.comments.length}개`
+                                : '코멘트를 남겨 주세요.'
+                            }
+                            onSelect={() => selectIssue(issue)}
+                            className={`w-full pr-[82px] ${selectedIssueId === issue.id ? 'border-[#2563eb] bg-[#eff5ff]' : ''}`}
+                          />
+                          {issue.ownerId === ownerId && (
+                            <div className="pointer-events-none absolute top-2.5 right-3 flex gap-2 rounded-[6px] bg-white/95 px-1.5 py-1 text-[11px] opacity-0 transition-opacity duration-150 group-hover/issue:pointer-events-auto group-hover/issue:opacity-100 group-has-[:focus-visible]/issue:pointer-events-auto group-has-[:focus-visible]/issue:opacity-100 motion-reduce:transition-none">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  selectIssue(issue)
+                                  beginIssueEdit(issue)
+                                }}
+                                aria-label={`${formatTime(issue.time)} ${issue.title} 이슈 수정`}
+                                className={`text-[#2563eb] hover:underline ${commonStyles.focus}`}
+                              >
+                                수정
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => deleteIssue(issue)}
+                                aria-label={`${formatTime(issue.time)} ${issue.title} 이슈 삭제`}
+                                className={`text-[#6b7280] hover:text-[#e64c50] ${commonStyles.focus}`}
+                              >
+                                삭제
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       ))}
                     </div>
                   ) : (

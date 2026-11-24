@@ -1,4 +1,4 @@
-export type TeamSort = 'recent' | 'name' | 'created'
+export type TeamSort = 'recent' | 'name' | 'created' | 'modified'
 
 export type TeamMember = {
   id: string

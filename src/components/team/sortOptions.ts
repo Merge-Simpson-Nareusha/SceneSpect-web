@@ -11,4 +11,5 @@ export const sortOptions: { value: TeamSort; label: string; icon: string; select
     { value: 'recent', label: '최근 활동순', icon: recent, selectedIcon: recentSelected },
     { value: 'name', label: '이름순', icon: name, selectedIcon: nameSelected },
     { value: 'created', label: '생성순', icon: created, selectedIcon: createdSelected },
+    { value: 'modified', label: '수정순', icon: recent, selectedIcon: recentSelected },
   ]
