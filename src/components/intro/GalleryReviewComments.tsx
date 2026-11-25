@@ -1,46 +1,90 @@
-import type { Ref } from 'react'
+import type { CSSProperties, Ref } from 'react'
+import workspacePreview from '../../assets/intro/review-workspace-preview.png'
 import './GalleryReviewComments.css'
 
-const REVIEW_COMMENTS = [
-  { name: '김서윤', avatar: '서', seconds: 2.4, text: '신체 접촉이 시작됩니다.' },
-  { name: '이도현', avatar: '도', seconds: 3.8, text: '반복 동작을 확인해 주세요.' },
-  { name: '박지민', avatar: '지', seconds: 5.3, text: '이 프레임까지 검토해요.' },
+const REVIEW_DIALOGUE = [
+  '이 장면은 조금 과하지 않아?',
+  '이 부분만 짧게 편집하면 괜찮을 것 같아.',
+  '그럼 여기서 컷을 전환하자.',
 ]
 
-export default function GalleryReviewComments({
-  duration,
-  ref,
-}: {
-  duration: number
-  ref: Ref<HTMLDivElement>
-}) {
+const WORKSPACE_COMMENTS = [
+  { seconds: 2, text: '이 장면의 표현 수위를 다시 확인해 주세요.' },
+  { seconds: 4, text: '반복 동작이 나오는 부분만 짧게 편집하면 좋겠어요.' },
+  { seconds: 5, text: '이 시점에서 다음 장면으로 컷을 전환해 주세요.' },
+]
+
+const WORKSPACE_DURATION = 6
+const TIMELINE_PREVIEW_SECONDS = WORKSPACE_COMMENTS[0].seconds
+
+export default function GalleryReviewComments({ ref }: { ref: Ref<HTMLDivElement> }) {
   return (
     <div ref={ref} className="intro-review">
-      <div className="intro-review__rail" data-review-rail aria-hidden="true">
-        {REVIEW_COMMENTS.map(({ seconds }, index) => (
-          <span
-            key={seconds}
-            className="intro-review__marker intro-review__tag"
-            style={{ insetInlineStart: `${seconds / duration * 100}%` }}
-            data-review-marker
-          >
-            {index + 1}
-          </span>
-        ))}
+      <div className="intro-review__layout">
+        <ol className="intro-review__list" aria-label="팀원 대화 예시">
+          {REVIEW_DIALOGUE.map((text) => (
+            <li
+              key={text}
+              className={`intro-review__comment${text === REVIEW_DIALOGUE[0] ? ' intro-review__comment--left' : ' intro-review__comment--right'}`}
+              data-review-comment
+            >
+              {text}
+            </li>
+          ))}
+        </ol>
+        <div className="intro-review__comment intro-review__comment--right intro-review__emphasis" data-review-emphasis>
+          근데 이거 나중에 어떻게 기억해?
+        </div>
       </div>
-      <ol className="intro-review__list" aria-label="팀원 코멘트 예시">
-        {REVIEW_COMMENTS.map(({ name, avatar, seconds, text }, index) => (
-          <li key={seconds} className="intro-review__comment" data-review-comment>
-            <div className="intro-review__author">
-              <span className="intro-review__avatar" aria-hidden="true">{avatar}</span>
-              <strong>{name}</strong>
-              <time dateTime={`PT${seconds}S`}>00:{seconds.toFixed(1).padStart(4, '0')}</time>
-              <span className="intro-review__tag" aria-label={`마커 ${index + 1}`}>{index + 1}</span>
+      <h2 className="intro-review__tagline" data-review-tagline>
+        <span className="intro-review__tagline-mask">
+          <span data-review-tagline-line>말로 끝나던 의견,</span>
+        </span>
+        <span className="intro-review__tagline-mask">
+          <span data-review-tagline-line>장면 위에 남다.</span>
+        </span>
+      </h2>
+      <div className="intro-review__workspace" data-review-workspace>
+        <div className="intro-review__workspace-backdrop" data-timeline-backdrop aria-hidden="true" />
+        <div className="intro-review__workspace-layout">
+          <div className="intro-review__workspace-player">
+            <img className="intro-review__workspace-preview" src={workspacePreview} alt="SceneSpect 인트로 화면" width={1600} height={1004} loading="lazy" />
+            <div
+              className="intro-review__workspace-timeline"
+              style={{ '--intro-timeline-preview-position': `${TIMELINE_PREVIEW_SECONDS / WORKSPACE_DURATION * 100}%` } as CSSProperties}
+            >
+              {WORKSPACE_COMMENTS.map(({ seconds }) => (
+                <span
+                  key={seconds}
+                  className="intro-review__timeline-marker"
+                  style={{ insetInlineStart: `${seconds / WORKSPACE_DURATION * 100}%` }}
+                  data-timeline-preview-marker={seconds === TIMELINE_PREVIEW_SECONDS ? '' : undefined}
+                  aria-hidden="true"
+                />
+              ))}
+              <div className="intro-review__timeline-preview" data-timeline-preview>
+                <p className="intro-review__timeline-preview-content">
+                  정확한 시간에 맞는 이슈를 작성하세요
+                </p>
+              </div>
+              <svg className="intro-review__timeline-cursor" data-timeline-cursor viewBox="0 0 24 32" aria-hidden="true">
+                <path d="M2 2 21 20l-8 1 4.5 9-4.5 1.5-4.5-9L2 29Z" />
+              </svg>
             </div>
-            <p>{text}</p>
-          </li>
-        ))}
-      </ol>
+          </div>
+          <section className="intro-review__workspace-panel" aria-labelledby="intro-review-workspace-title">
+            <h2 id="intro-review-workspace-title">검토할 구간</h2>
+            <ol className="intro-review__workspace-comments" aria-label="장면별 댓글">
+              {WORKSPACE_COMMENTS.map(({ seconds, text }) => (
+                <li key={seconds} data-workspace-comment>
+                  <time dateTime={`PT${seconds}S`}>00:0{seconds}</time>
+                  <p>{text}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+      </div>
     </div>
   )
 }

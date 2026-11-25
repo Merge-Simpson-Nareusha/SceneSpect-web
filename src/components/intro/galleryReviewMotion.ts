@@ -1,31 +1,92 @@
 export function getGalleryReviewPan(review: HTMLElement, comment: HTMLElement) {
-  const bottom = (comment.parentElement?.offsetTop ?? 0) + comment.offsetTop + comment.offsetHeight
+  const layout = comment.closest<HTMLElement>('.intro-review__layout')
+  const bottom = (layout?.offsetTop ?? 0) + comment.offsetTop + comment.offsetHeight
   return `${Math.min(0, review.clientHeight - bottom - 16)}px`
 }
 
 export function addGalleryReviewMotion(timeline: GSAPTimeline, review: HTMLElement, hero: HTMLElement) {
-  const rail = review.querySelector('[data-review-rail]')
-  const markers = review.querySelectorAll('[data-review-marker]')
   const comments = review.querySelectorAll<HTMLElement>('[data-review-comment]')
-  const start = timeline.labels['gallery-settled'] + 0.04
-  const markerReveal = 0.22
-  const commentReveal = 0.19
+  const lastComment = comments[comments.length - 1]
+  const emphasis = review.querySelector<HTMLElement>('[data-review-emphasis]')
+  const tagline = review.querySelector<HTMLElement>('[data-review-tagline]')
+  const workspace = review.querySelector<HTMLElement>('[data-review-workspace]')
+  const finalFrame = hero.querySelector<HTMLElement>('.intro-hero__final-frame')
+  const gallery = hero.querySelector<HTMLElement>('.intro-hero__gallery-layout')
+  const start = timeline.labels['gallery-settled'] + 0.03
 
-  timeline
-    .set(review, { visibility: 'visible' }, start)
-    .to(rail, { autoAlpha: 1, duration: 0.16 }, start)
-  comments.forEach((comment, index) => {
-    const markerStart = start + index * 0.4
-    const commentStart = markerStart + markerReveal
-
+  timeline.set(review, { visibility: 'visible' }, start)
+  if (lastComment) {
     timeline
-      .to(markers[index], { autoAlpha: 1, duration: markerReveal, ease: 'sine.out' }, markerStart)
       .to(hero, {
-        '--intro-review-pan': () => getGalleryReviewPan(review, comment), duration: markerReveal, ease: 'power2.out',
-      }, markerStart)
-      .fromTo(comment, { autoAlpha: 0, y: 6 }, {
-        autoAlpha: 1, y: 0, duration: commentReveal, ease: 'power2.out', immediateRender: false,
-      }, commentStart)
-  })
-  timeline.to({}, { duration: 1.21 })
+        '--intro-review-pan': () => getGalleryReviewPan(review, lastComment),
+        duration: 0.25, ease: 'power2.out',
+      }, start)
+      .fromTo(comments, { autoAlpha: 0, y: 6 }, {
+        autoAlpha: 1, y: 0, duration: 0.13, stagger: 0.045, ease: 'power2.out', immediateRender: false,
+      }, start)
+  }
+  if (lastComment && emphasis) {
+    const emphasisStart = start + 0.55
+    timeline
+      .fromTo(emphasis, { autoAlpha: 0, scale: 0.8 }, {
+        autoAlpha: 1, scale: 1, duration: 0.8, ease: 'power2.out', immediateRender: false,
+      }, emphasisStart)
+      .to([finalFrame, gallery, comments], {
+        autoAlpha: 0, duration: 0.8, ease: 'sine.out',
+      }, emphasisStart)
+    if (tagline) {
+      const taglineLines = tagline.querySelectorAll('[data-review-tagline-line]')
+      timeline
+        .set(taglineLines, { autoAlpha: 0, yPercent: 22, filter: 'blur(5px)' }, 0)
+        .addLabel('review-emphasis-exit', emphasisStart + 0.92)
+        .to(emphasis, {
+          autoAlpha: 0, y: -40, duration: 0.26, ease: 'sine.inOut',
+        }, 'review-emphasis-exit')
+        .addLabel('review-tagline-reveal', '>+=0.04')
+        .set(tagline, { autoAlpha: 1 }, 'review-tagline-reveal')
+        .to(taglineLines, {
+          autoAlpha: 1, yPercent: 0, filter: 'blur(0px)',
+          duration: 0.26, stagger: 0.1, ease: 'power2.out',
+        }, 'review-tagline-reveal')
+    }
+  }
+  // Keep the existing reading time before the workspace preview.
+  timeline.to({}, { duration: 2.46 }, 'gallery-settled')
+  if (tagline && workspace) {
+    const workspaceComments = workspace.querySelectorAll('[data-workspace-comment]')
+    timeline
+      .to(tagline, { autoAlpha: 0, duration: 0.24, ease: 'sine.inOut' })
+      .addLabel('review-workspace-reveal', '>+=0.05')
+      .fromTo(workspace, { autoAlpha: 0, y: 14 }, {
+        autoAlpha: 1, y: 0, duration: 0.28, ease: 'power2.out', immediateRender: false,
+      }, 'review-workspace-reveal')
+      .fromTo(workspaceComments, { autoAlpha: 0, y: 10 }, {
+        autoAlpha: 1, y: 0, duration: 0.22, stagger: 0.22, ease: 'power2.out', immediateRender: false,
+      }, 'review-workspace-reveal+=0.20')
+      .to({}, { duration: 0.5 })
+
+    const cursor = workspace.querySelector('[data-timeline-cursor]')
+    const backdrop = workspace.querySelector('[data-timeline-backdrop]')
+    const marker = workspace.querySelector<HTMLElement>('[data-timeline-preview-marker]')
+    const preview = workspace.querySelector<HTMLElement>('[data-timeline-preview]')
+    const previewText = preview?.firstElementChild
+    if (cursor && backdrop && marker && preview && previewText) {
+      timeline
+        .fromTo(cursor, { autoAlpha: 0, x: 72, y: 46 }, {
+          autoAlpha: 1, x: 0, y: 0, duration: 0.5, ease: 'power2.out', immediateRender: false,
+        })
+        .addLabel('review-timeline-hover')
+        .to(backdrop, { autoAlpha: 1, duration: 0.25, ease: 'sine.out' }, 'review-timeline-hover')
+        .set(preview, { visibility: 'visible' }, 'review-timeline-hover')
+        .to(marker, { autoAlpha: 0, duration: 0.1 }, 'review-timeline-hover')
+        .fromTo(preview, {
+          scaleX: () => marker.offsetWidth / preview.offsetWidth,
+          scaleY: () => marker.offsetHeight / preview.offsetHeight,
+        }, {
+          scaleX: 1, scaleY: 1, duration: 0.25, ease: 'power2.out', immediateRender: true,
+        }, 'review-timeline-hover')
+        .to(previewText, { autoAlpha: 1, duration: 0.1 }, 'review-timeline-hover+=0.1')
+        .to({}, { duration: 0.6 })
+    }
+  }
 }

@@ -1,11 +1,23 @@
-import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import {
+  Fragment,
+  Suspense,
+  lazy,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import { useNavigate } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import BrandLogo from '../components/common/BrandLogo'
 import { CommonButtonLink } from '../components/common/CommonButton'
 import GalleryReviewComments from '../components/intro/GalleryReviewComments'
 import { createEdgeGlow } from '../components/intro/edgeGlow'
-import { addGalleryReviewMotion, getGalleryReviewPan } from '../components/intro/galleryReviewMotion'
+import {
+  addGalleryReviewMotion,
+  getGalleryReviewPan,
+} from '../components/intro/galleryReviewMotion'
 import { createFullscreenGenieFrame, createGenieFrame } from '../components/intro/genieFrame'
 import { getCurrentUser } from '../services/auth'
 import overwatchFrames from '../assets/intro/overwatch-frames.webp'
@@ -27,7 +39,8 @@ import './IntroPage.css'
 
 const ThreeLogoModel = lazy(() => import('../components/intro/ThreeLogoModel'))
 const DARK_HEADLINE = ['모든 영상에,', '같은 기준은 없으니까.']
-const DARK_DESCRIPTION = '사용자가 정의한 심의 규칙을 바탕으로 AI가 영상을 분석합니다. 규칙에 해당하는 구간을 표시하고, 심의 담당자의 검토와 판단을 지원합니다.'
+const DARK_DESCRIPTION =
+  '사용자가 정의한 심의 규칙을 바탕으로 AI가 영상을 분석합니다. 규칙에 해당하는 구간을 표시하고, 심의 담당자의 검토와 판단을 지원합니다.'
 const FRAME_PATHS = [
   { x: -0.23, rotation: -11, scale: 1.04, ratio: 4 / 3, frames: overwatchFrames },
   { x: 0.21, rotation: 10, scale: 1.06, ratio: 4 / 3, frames: koreaFrames },
@@ -52,7 +65,9 @@ function RevealText({ text }: { text: string }) {
       {wordIndex > 0 && ' '}
       <span className="intro-hero__reveal-word">
         {Array.from(word, (letter, letterIndex) => (
-          <span key={letterIndex} className="intro-hero__reveal-letter">{letter}</span>
+          <span key={letterIndex} className="intro-hero__reveal-letter">
+            {letter}
+          </span>
         ))}
       </span>
     </Fragment>
@@ -129,381 +144,492 @@ export default function IntroPage() {
     let disposed = false
     let revertMedia: (() => void) | undefined
 
-    void Promise.all([
-      import('gsap'),
-      import('gsap/ScrollTrigger'),
-      import('lenis'),
-    ]).then(([gsapModule, scrollTriggerModule, lenisModule]) => {
-      if (disposed) return
+    void Promise.all([import('gsap'), import('gsap/ScrollTrigger'), import('lenis')]).then(
+      ([gsapModule, scrollTriggerModule, lenisModule]) => {
+        if (disposed) return
 
-      const gsap = gsapModule.default
-      const { ScrollTrigger } = scrollTriggerModule
-      const Lenis = lenisModule.default
-      gsap.registerPlugin(ScrollTrigger)
-      const navigation = document.querySelector('.intro-nav')
-      let modelIsPaused = false
-      const syncScene = (progress: number) => {
-        const shouldPause = progress > 0.001
-        if (shouldPause === modelIsPaused) return
-        modelIsPaused = shouldPause
-        setModelPaused(shouldPause)
-      }
-
-      const media = gsap.matchMedia()
-      revertMedia = () => media.revert()
-
-      media.add('(prefers-reduced-motion: no-preference)', () => {
-        const lenis = new Lenis({ autoRaf: false, anchors: true })
-        const gallery = galleryRef.current
-        const galleryCards = gallery?.querySelectorAll('.intro-hero__gallery-card') ?? []
-        const finalFrame = finalFrameRef.current
-        const analysisCopy = analysisCopyRef.current
-        const edge = analysisEdgeRef.current
-          ? createEdgeGlow(analysisEdgeRef.current, finalFrame?.querySelector('video') ?? null)
-          : undefined
-        const edgeGlow = { opacity: 0, pulseProgress: 0 }
-        const onScroll = () => ScrollTrigger.update()
-        lenis.on('scroll', onScroll)
-        gsap.ticker.lagSmoothing(0)
-
-        const darkCopy = darkCopyRef.current
-        const frameWord = heroRef.current?.querySelector('.intro-hero__frame-word')
-        const frameGlyphs = frameWord?.querySelectorAll<HTMLElement>('.intro-hero__frame-glyph') ?? []
-        const frameCaption = frameWord?.querySelector<HTMLElement>('.intro-hero__frame-caption') ?? null
-        const frameCaptionText = frameCaption?.firstElementChild ?? null
-        let captionContact = 0
-        const measureCaption = () => {
-          if (frameCaption) captionContact = frameCaption.offsetTop + frameCaption.offsetHeight * 1.2
+        const gsap = gsapModule.default
+        const { ScrollTrigger } = scrollTriggerModule
+        const Lenis = lenisModule.default
+        gsap.registerPlugin(ScrollTrigger)
+        const navigation = document.querySelector('.intro-nav')
+        let modelIsPaused = false
+        const syncScene = (progress: number) => {
+          const shouldPause = progress > 0.001
+          if (shouldPause === modelIsPaused) return
+          modelIsPaused = shouldPause
+          setModelPaused(shouldPause)
         }
-        const pushCaption = (videoTop: number) => {
-          if (frameCaption) frameCaption.style.transform = `translateY(${Math.min(0, videoTop - captionContact)}px)`
-        }
-        measureCaption()
 
-        const frameLayer = frameLayerRef.current
-        const fullscreenFrame = finalFrame ? createFullscreenGenieFrame(finalFrame, FINAL_VIDEO_FPS, pushCaption) : undefined
-        const frames = frameLayer
-          ? Array.from(frameLayer.querySelectorAll<HTMLDivElement>('.intro-hero__frame'), (frame, index) => (
-            createGenieFrame(frame, frameLayer, FRAME_PATHS[index])
-          ))
-          : []
-        const headlineLetters = darkCopy?.querySelectorAll('h2 .intro-hero__reveal-letter') ?? []
-        const descriptionLetters = darkCopy?.querySelectorAll('p .intro-hero__reveal-letter') ?? []
-        const headlineHidden = { opacity: 0, yPercent: 32, filter: 'blur(3px)' }
-        const descriptionHidden = { opacity: 0, yPercent: -24, filter: 'blur(3px)' }
-        const letterDuration = 0.16
-        const headlineStagger = 0.34
-        const descriptionStagger = 0.46
-        const revealLetterDuration = 0.14
-        const revealStagger = 0.28
-        const halfTurnDuration = letterDuration + descriptionStagger
-        const renderLogoTurn = () => scrollTurnRef.current.render?.()
-        let framesPreloaded = false
-        let finalVideoPreloaded = false
-        const syncScrollProgress = ({ progress }: { progress: number }) => {
-          syncScene(progress)
-          if (!framesPreloaded && progress >= 0.06) {
-            framesPreloaded = true
-            frames.forEach((frame) => frame.preload?.())
+        const media = gsap.matchMedia()
+        revertMedia = () => media.revert()
+
+        media.add('(prefers-reduced-motion: no-preference)', () => {
+          const lenis = new Lenis({ autoRaf: false, anchors: true })
+          const gallery = galleryRef.current
+          const galleryCards = gallery?.querySelectorAll('.intro-hero__gallery-card') ?? []
+          const finalFrame = finalFrameRef.current
+          const review = galleryReviewRef.current
+          const hero = heroRef.current
+          const analysisCopy = analysisCopyRef.current
+          const edge = analysisEdgeRef.current
+            ? createEdgeGlow(analysisEdgeRef.current, finalFrame?.querySelector('video') ?? null)
+            : undefined
+          const edgeGlow = { opacity: 0, pulseProgress: 0 }
+          const onScroll = () => ScrollTrigger.update()
+          lenis.on('scroll', onScroll)
+          gsap.ticker.lagSmoothing(0)
+
+          const darkCopy = darkCopyRef.current
+          const frameWord = heroRef.current?.querySelector('.intro-hero__frame-word')
+          const frameGlyphs =
+            frameWord?.querySelectorAll<HTMLElement>('.intro-hero__frame-glyph') ?? []
+          const frameCaption =
+            frameWord?.querySelector<HTMLElement>('.intro-hero__frame-caption') ?? null
+          const frameCaptionText = frameCaption?.firstElementChild ?? null
+          let captionContact = 0
+          const measureCaption = () => {
+            if (frameCaption)
+              captionContact = frameCaption.offsetTop + frameCaption.offsetHeight * 1.2
           }
-          if (!finalVideoPreloaded && progress >= 0.4) {
-            finalVideoPreloaded = true
-            fullscreenFrame?.preload()
+          const pushCaption = (videoTop: number) => {
+            if (frameCaption)
+              frameCaption.style.transform = `translateY(${Math.min(0, videoTop - captionContact)}px)`
           }
-        }
-        const timeline = gsap.timeline({
-          scrollTrigger: {
+          measureCaption()
+
+          const frameLayer = frameLayerRef.current
+          const fullscreenFrame = finalFrame
+            ? createFullscreenGenieFrame(finalFrame, FINAL_VIDEO_FPS, pushCaption)
+            : undefined
+          const frames = frameLayer
+            ? Array.from(
+                frameLayer.querySelectorAll<HTMLDivElement>('.intro-hero__frame'),
+                (frame, index) => createGenieFrame(frame, frameLayer, FRAME_PATHS[index]),
+              )
+            : []
+          const headlineLetters = darkCopy?.querySelectorAll('h2 .intro-hero__reveal-letter') ?? []
+          const descriptionLetters =
+            darkCopy?.querySelectorAll('p .intro-hero__reveal-letter') ?? []
+          const headlineHidden = { opacity: 0, yPercent: 32, filter: 'blur(3px)' }
+          const descriptionHidden = { opacity: 0, yPercent: -24, filter: 'blur(3px)' }
+          const letterDuration = 0.16
+          const headlineStagger = 0.34
+          const descriptionStagger = 0.46
+          const revealLetterDuration = 0.14
+          const revealStagger = 0.28
+          const halfTurnDuration = letterDuration + descriptionStagger
+          const renderLogoTurn = () => scrollTurnRef.current.render?.()
+          let framesPreloaded = false
+          let finalVideoPreloaded = false
+          const syncScrollProgress = ({ progress }: { progress: number }) => {
+            syncScene(progress)
+            if (!framesPreloaded && progress >= 0.06) {
+              framesPreloaded = true
+              frames.forEach((frame) => frame.preload?.())
+            }
+            if (!finalVideoPreloaded && progress >= 0.4) {
+              finalVideoPreloaded = true
+              fullscreenFrame?.preload()
+            }
+          }
+          const timeline = gsap.timeline({
+            scrollTrigger: {
+              trigger: sceneRef.current,
+              start: 'top top',
+              end: 'bottom bottom',
+              scrub: 0.8,
+              invalidateOnRefresh: true,
+              onUpdate: syncScrollProgress,
+              onRefresh: (self) => {
+                syncScrollProgress(self)
+                frames.forEach((frame) => frame.refresh())
+                measureCaption()
+                fullscreenFrame?.refresh()
+              },
+            },
+          })
+
+          timeline
+            .set(headlineLetters, { ...headlineHidden }, 0)
+            .set(descriptionLetters, { ...descriptionHidden }, 0)
+            .set(frameGlyphs, { xPercent: -50, yPercent: -50 }, 0)
+            .to(copyRef.current, { xPercent: -135, autoAlpha: 0, ease: 'none', duration: 0.35 }, 0)
+            .to(brandRef.current, { xPercent: 135, autoAlpha: 0, ease: 'none', duration: 0.35 }, 0)
+            .to(modelZoomRef.current, { scale: 1.1, ease: 'none', duration: 0.35 }, 0)
+            .to(shadeRef.current, { autoAlpha: 0.9, ease: 'none', duration: 0.35 }, 0)
+            .addLabel('copy-reveal', 0.29)
+            .set(darkCopy, { autoAlpha: 1 }, 'copy-reveal')
+            .to(
+              headlineLetters,
+              {
+                opacity: 1,
+                yPercent: 0,
+                filter: 'blur(0px)',
+                clearProps: 'filter',
+                duration: revealLetterDuration,
+                stagger: { amount: revealStagger, from: 'end' },
+                ease: 'power2.out',
+              },
+              'copy-reveal',
+            )
+            .to(
+              descriptionLetters,
+              {
+                opacity: 1,
+                yPercent: 0,
+                filter: 'blur(0px)',
+                clearProps: 'filter',
+                duration: revealLetterDuration,
+                stagger: { amount: revealStagger, from: 'start' },
+                ease: 'power2.out',
+              },
+              'copy-reveal',
+            )
+            .addLabel('logo-turn', 0.35)
+            .addLabel('logo-return', `logo-turn+=${halfTurnDuration}`)
+            .addLabel('copy-exit', 'logo-return+=0.12')
+            .to(
+              scrollTurnRef.current,
+              {
+                progress: 1,
+                ease: 'none',
+                duration: halfTurnDuration * 2,
+                onUpdate: renderLogoTurn,
+              },
+              'logo-turn',
+            )
+            .addLabel('analysis')
+            .to(
+              headlineLetters,
+              {
+                ...headlineHidden,
+                duration: letterDuration,
+                stagger: { amount: headlineStagger, from: 'start' },
+                ease: 'power2.in',
+              },
+              'copy-exit',
+            )
+            .to(
+              descriptionLetters,
+              {
+                ...descriptionHidden,
+                duration: letterDuration,
+                stagger: { amount: descriptionStagger, from: 'end' },
+                ease: 'power2.in',
+              },
+              'copy-exit',
+            )
+            .set(darkCopy, { autoAlpha: 0 }, `copy-exit+=${halfTurnDuration}`)
+            .to(
+              modelZoomRef.current,
+              { scale: 0.78, ease: 'power2.out', duration: 0.3 },
+              'analysis',
+            )
+            .fromTo(
+              modelRef.current,
+              { filter: 'grayscale(0)' },
+              {
+                filter: 'grayscale(1)',
+                opacity: 0.3,
+                ease: 'sine.inOut',
+                duration: 0.32,
+                immediateRender: false,
+              },
+              'analysis+=0.06',
+            )
+            .to(
+              shadeRef.current,
+              {
+                autoAlpha: 1,
+                backgroundColor: '#100e0d',
+                '--intro-edge-ambient': 0.4,
+                duration: 0.49,
+              },
+              'analysis+=0.06',
+            )
+            .addLabel('frame-release', `copy-exit+=${halfTurnDuration}`)
+
+          const lolFrameIndex = FRAME_PATHS.findIndex(({ frames }) => frames === lolFrames)
+          frameGlyphs.forEach((glyph, index) => {
+            const isFirst = index === 0
+            const offset = isFirst ? 0 : lolFrameIndex * FRAME_INTERVAL
+            const launch = `frame-release+=${offset}`
+            const movement = {
+              ease: 'power1.inOut',
+              duration: isFirst ? 0.86 : 0.64,
+              immediateRender: false,
+            }
+            timeline
+              .fromTo(
+                glyph,
+                {
+                  x: () => (frameWord?.clientWidth ?? 0) / 2 - glyph.offsetLeft,
+                  y: () =>
+                    (frameWord?.clientHeight ?? 0) - glyph.offsetTop + glyph.offsetHeight / 2,
+                },
+                { ...movement, x: 0, y: 0 },
+                launch,
+              )
+              .fromTo(
+                glyph.firstElementChild,
+                { scaleX: 0.45, scaleY: 1.24, rotationX: -30, skewX: isFirst ? 12 : -12 },
+                { ...movement, scaleX: 1, scaleY: 1, rotationX: 0, skewX: 0 },
+                launch,
+              )
+              .to(glyph, { autoAlpha: 1, duration: 0.3, ease: 'power2.out' }, launch)
+          })
+
+          frames.forEach(({ element, motion, render }, index) => {
+            const offset = index * FRAME_INTERVAL
+            const launch = `frame-release+=${offset}`
+            const fadeOut = `frame-release+=${offset + FRAME_TRAVEL_DURATION - FRAME_FADE_DURATION}`
+            timeline
+              .to(element, { autoAlpha: 1, duration: 0.1, ease: 'power2.out' }, launch)
+              .fromTo(
+                motion,
+                { progress: 0 },
+                {
+                  progress: 1,
+                  duration: FRAME_TRAVEL_DURATION,
+                  ease: 'none',
+                  immediateRender: false,
+                  onUpdate: render,
+                },
+                launch,
+              )
+              .to(
+                element,
+                { autoAlpha: 0, duration: FRAME_FADE_DURATION, ease: 'sine.in' },
+                fadeOut,
+              )
+          })
+
+          const fullscreenDuration = 1.18
+          const analysisApproachDuration = 0.3 / 1.1
+          const analysisPulseDuration = 0.57
+          const analysisHoldDuration = 0.58
+          const edgeGlowDuration = 0.49
+          const edgeFadeDuration = 0.14
+          const galleryTransitionDuration = 0.95
+          timeline
+            .addLabel('frame-caption-reveal', '+=0.08')
+            .to(
+              frameGlyphs,
+              { autoAlpha: 0, duration: 0.16, ease: 'sine.inOut' },
+              'frame-caption-reveal',
+            )
+            .fromTo(
+              frameCaptionText,
+              { autoAlpha: 0, yPercent: 22, filter: 'blur(5px)' },
+              {
+                autoAlpha: 1,
+                yPercent: 0,
+                filter: 'blur(0px)',
+                duration: 0.26,
+                ease: 'power2.out',
+                immediateRender: false,
+              },
+              'frame-caption-reveal+=0.06',
+            )
+            .addLabel('final-frame-release', 'frame-caption-reveal+=0.60')
+            .addLabel('final-frame-open', `final-frame-release+=${fullscreenDuration}`)
+            .addLabel('analysis-edge-reveal', `final-frame-open+=${analysisApproachDuration}`)
+            .addLabel('analysis-pulse-start', 'analysis-edge-reveal+=0.06')
+            .addLabel('analysis-pulse-end', `analysis-pulse-start+=${analysisPulseDuration}`)
+            .addLabel('analysis-edge-fade', `analysis-pulse-end+=${analysisHoldDuration}`)
+            .addLabel('final-video-resume', `analysis-edge-fade+=${edgeFadeDuration}`)
+            .addLabel('gallery-theme', 'final-video-resume+=0.42')
+            .addLabel('gallery-settled', `final-video-resume+=${galleryTransitionDuration}`)
+
+          if (fullscreenFrame) {
+            timeline
+              .to(
+                fullscreenFrame.motion,
+                {
+                  progress: 1,
+                  duration: fullscreenDuration,
+                  ease: 'none',
+                  onUpdate: fullscreenFrame.render,
+                },
+                'final-frame-release',
+              )
+              .to(
+                fullscreenFrame.motion,
+                {
+                  videoProgress: (FINAL_VIDEO_OPENING_FRAME + 0.5) / FINAL_VIDEO_FRAME_COUNT,
+                  duration: fullscreenDuration,
+                  ease: 'none',
+                  onUpdate: fullscreenFrame.seekVideo,
+                },
+                'final-frame-release',
+              )
+              .to(
+                fullscreenFrame.motion,
+                {
+                  videoProgress: (FINAL_VIDEO_ANALYSIS_FRAME + 0.5) / FINAL_VIDEO_FRAME_COUNT,
+                  duration: analysisApproachDuration,
+                  ease: 'none',
+                  onUpdate: fullscreenFrame.seekVideo,
+                },
+                'final-frame-open',
+              )
+              .to(
+                fullscreenFrame.motion,
+                {
+                  videoProgress: 1,
+                  duration: galleryTransitionDuration,
+                  ease: 'none',
+                  onUpdate: fullscreenFrame.seekVideo,
+                },
+                'final-video-resume',
+              )
+          }
+
+          timeline
+            .to(
+              edgeGlow,
+              { pulseProgress: 1, ease: 'none', duration: analysisPulseDuration },
+              'analysis-pulse-start',
+            )
+            .to(
+              edgeGlow,
+              { opacity: 1, ease: 'sine.inOut', duration: edgeGlowDuration },
+              'analysis-edge-reveal',
+            )
+            .to(
+              edgeGlow,
+              { opacity: 0, ease: 'sine.inOut', duration: edgeFadeDuration },
+              'analysis-edge-fade',
+            )
+
+          if (analysisCopy) {
+            timeline
+              .fromTo(
+                analysisCopy,
+                { autoAlpha: 0, y: 10 },
+                { autoAlpha: 1, y: 0, ease: 'power2.out', duration: 0.14, immediateRender: false },
+                'analysis-pulse-end',
+              )
+              .to(
+                analysisCopy,
+                { autoAlpha: 0, ease: 'sine.inOut', duration: edgeFadeDuration },
+                'analysis-edge-fade',
+              )
+          }
+
+          timeline
+            .set(gallery, { autoAlpha: 1 }, 'final-video-resume')
+            .to(
+              heroRef.current,
+              {
+                '--intro-gallery-progress': 1,
+                duration: galleryTransitionDuration,
+                ease: 'power2.inOut',
+              },
+              'final-video-resume',
+            )
+            .fromTo(
+              galleryCards,
+              { autoAlpha: 0, x: (index: number) => (index < 2 ? '-100vw' : '100vw') },
+              {
+                autoAlpha: 1,
+                x: '0vw',
+                duration: 0.52,
+                stagger: 0.095,
+                ease: 'power3.out',
+                immediateRender: false,
+              },
+              'final-video-resume+=0.14',
+            )
+
+          if (review && hero) addGalleryReviewMotion(timeline, review, hero)
+
+          const syncNavigationTheme = () => {
+            const time = timeline.time()
+            navigation?.toggleAttribute(
+              'data-analysis-theme',
+              time >= 0.24 && time < timeline.labels['gallery-theme'],
+            )
+          }
+          timeline.eventCallback('onUpdate', syncNavigationTheme)
+          syncNavigationTheme()
+
+          const tick = (time: number) => {
+            lenis.raf(time * 1000)
+            edge?.render(time, edgeGlow.opacity, edgeGlow.pulseProgress, lenis.progress)
+          }
+          gsap.ticker.add(tick)
+
+          return () => {
+            timeline.scrollTrigger?.kill()
+            timeline.kill()
+            navigation?.removeAttribute('data-analysis-theme')
+            lenis.off('scroll', onScroll)
+            gsap.ticker.remove(tick)
+            edge?.dispose()
+            frames.forEach((frame) => frame.dispose?.())
+            fullscreenFrame?.dispose()
+            frameCaption?.style.removeProperty('transform')
+            gsap.ticker.lagSmoothing(500, 33)
+            lenis.destroy()
+          }
+        })
+
+        media.add('(prefers-reduced-motion: reduce)', () => {
+          const hero = heroRef.current
+          const review = galleryReviewRef.current
+          const lastComment = review?.querySelector<HTMLElement>('[data-review-comment]:last-child')
+          const syncStaticAnalysis = ({ progress }: { progress: number }) => {
+            syncScene(progress)
+            const active = progress >= 0.39
+            const galleryVisible = progress >= 0.68
+            const reviewStage =
+              progress >= 0.93
+                ? 'workspace'
+                : progress >= 0.86
+                  ? 'tagline'
+                  : progress >= 0.78
+                    ? 'emphasis'
+                    : null
+            hero?.toggleAttribute('data-static-analysis', active)
+            hero?.toggleAttribute('data-static-final-frame', progress >= 0.57)
+            hero?.toggleAttribute('data-static-gallery', galleryVisible)
+            hero?.toggleAttribute('data-static-timeline-preview', progress >= 0.98)
+            if (reviewStage) hero?.setAttribute('data-static-review-stage', reviewStage)
+            else hero?.removeAttribute('data-static-review-stage')
+            if (galleryVisible && !reviewStage && review && lastComment) {
+              hero?.style.setProperty(
+                '--intro-review-pan',
+                getGalleryReviewPan(review, lastComment),
+              )
+            } else {
+              hero?.style.removeProperty('--intro-review-pan')
+            }
+            navigation?.toggleAttribute('data-analysis-theme', active && !galleryVisible)
+          }
+          const trigger = ScrollTrigger.create({
             trigger: sceneRef.current,
             start: 'top top',
             end: 'bottom bottom',
-            scrub: 0.8,
-            invalidateOnRefresh: true,
-            onUpdate: syncScrollProgress,
-            onRefresh: (self) => {
-              syncScrollProgress(self)
-              frames.forEach((frame) => frame.refresh())
-              measureCaption()
-              fullscreenFrame?.refresh()
-            },
-          },
-        })
+            onUpdate: syncStaticAnalysis,
+            onRefresh: syncStaticAnalysis,
+          })
+          syncStaticAnalysis(trigger)
 
-        timeline
-          .set(headlineLetters, { ...headlineHidden }, 0)
-          .set(descriptionLetters, { ...descriptionHidden }, 0)
-          .set(frameGlyphs, { xPercent: -50, yPercent: -50 }, 0)
-          .to(copyRef.current, { xPercent: -135, autoAlpha: 0, ease: 'none', duration: 0.35 }, 0)
-          .to(brandRef.current, { xPercent: 135, autoAlpha: 0, ease: 'none', duration: 0.35 }, 0)
-          .to(modelZoomRef.current, { scale: 1.1, ease: 'none', duration: 0.35 }, 0)
-          .to(shadeRef.current, { autoAlpha: 0.9, ease: 'none', duration: 0.35 }, 0)
-          .addLabel('copy-reveal', 0.29)
-          .set(darkCopy, { autoAlpha: 1 }, 'copy-reveal')
-          .to(
-            headlineLetters,
-            {
-              opacity: 1,
-              yPercent: 0,
-              filter: 'blur(0px)',
-              clearProps: 'filter',
-              duration: revealLetterDuration,
-              stagger: { amount: revealStagger, from: 'end' },
-              ease: 'power2.out',
-            },
-            'copy-reveal',
-          )
-          .to(
-            descriptionLetters,
-            {
-              opacity: 1,
-              yPercent: 0,
-              filter: 'blur(0px)',
-              clearProps: 'filter',
-              duration: revealLetterDuration,
-              stagger: { amount: revealStagger, from: 'start' },
-              ease: 'power2.out',
-            },
-            'copy-reveal',
-          )
-          .addLabel('logo-turn', 0.35)
-          .addLabel('logo-return', `logo-turn+=${halfTurnDuration}`)
-          .addLabel('copy-exit', 'logo-return+=0.12')
-          .to(
-            scrollTurnRef.current,
-            { progress: 1, ease: 'none', duration: halfTurnDuration * 2, onUpdate: renderLogoTurn },
-            'logo-turn',
-          )
-          .addLabel('analysis')
-          .to(
-            headlineLetters,
-            {
-              ...headlineHidden,
-              duration: letterDuration,
-              stagger: { amount: headlineStagger, from: 'start' },
-              ease: 'power2.in',
-            },
-            'copy-exit',
-          )
-          .to(
-            descriptionLetters,
-            {
-              ...descriptionHidden,
-              duration: letterDuration,
-              stagger: { amount: descriptionStagger, from: 'end' },
-              ease: 'power2.in',
-            },
-            'copy-exit',
-          )
-          .set(darkCopy, { autoAlpha: 0 }, `copy-exit+=${halfTurnDuration}`)
-          .to(modelZoomRef.current, { scale: 0.78, ease: 'power2.out', duration: 0.3 }, 'analysis')
-          .fromTo(
-            modelRef.current,
-            { filter: 'grayscale(0)' },
-            {
-              filter: 'grayscale(1)',
-              opacity: 0.3,
-              ease: 'sine.inOut',
-              duration: 0.32,
-              immediateRender: false,
-            },
-            'analysis+=0.06',
-          )
-          .to(
-            shadeRef.current,
-            { autoAlpha: 1, backgroundColor: '#100e0d', '--intro-edge-ambient': 0.4, duration: 0.49 },
-            'analysis+=0.06',
-          )
-          .addLabel('frame-release', `copy-exit+=${halfTurnDuration}`)
-
-        const lolFrameIndex = FRAME_PATHS.findIndex(({ frames }) => frames === lolFrames)
-        frameGlyphs.forEach((glyph, index) => {
-          const isFirst = index === 0
-          const offset = isFirst ? 0 : lolFrameIndex * FRAME_INTERVAL
-          const launch = `frame-release+=${offset}`
-          const movement = { ease: 'power1.inOut', duration: isFirst ? 0.86 : 0.64, immediateRender: false }
-          timeline
-            .fromTo(
-              glyph,
-              {
-                x: () => (frameWord?.clientWidth ?? 0) / 2 - glyph.offsetLeft,
-                y: () => (frameWord?.clientHeight ?? 0) - glyph.offsetTop + glyph.offsetHeight / 2,
-              },
-              { ...movement, x: 0, y: 0 },
-              launch,
-            )
-            .fromTo(
-              glyph.firstElementChild,
-              { scaleX: 0.45, scaleY: 1.24, rotationX: -30, skewX: isFirst ? 12 : -12 },
-              { ...movement, scaleX: 1, scaleY: 1, rotationX: 0, skewX: 0 },
-              launch,
-            )
-            .to(glyph, { autoAlpha: 1, duration: 0.3, ease: 'power2.out' }, launch)
-        })
-
-        frames.forEach(({ element, motion, render }, index) => {
-          const offset = index * FRAME_INTERVAL
-          const launch = `frame-release+=${offset}`
-          const fadeOut = `frame-release+=${offset + FRAME_TRAVEL_DURATION - FRAME_FADE_DURATION}`
-          timeline
-            .to(element, { autoAlpha: 1, duration: 0.1, ease: 'power2.out' }, launch)
-            .fromTo(
-              motion,
-              { progress: 0 },
-              { progress: 1, duration: FRAME_TRAVEL_DURATION, ease: 'none', immediateRender: false, onUpdate: render },
-              launch,
-            )
-            .to(element, { autoAlpha: 0, duration: FRAME_FADE_DURATION, ease: 'sine.in' }, fadeOut)
-        })
-
-        const fullscreenDuration = 1.18
-        const analysisApproachDuration = 0.30 / 1.1
-        const analysisPulseDuration = 0.57
-        const analysisHoldDuration = 0.32
-        const edgeGlowDuration = 0.49
-        const edgeFadeDuration = 0.14
-        const galleryTransitionDuration = 0.95
-        timeline
-          .addLabel('frame-caption-reveal', '+=0.08')
-          .to(frameGlyphs, { autoAlpha: 0, duration: 0.16, ease: 'sine.inOut' }, 'frame-caption-reveal')
-          .fromTo(
-            frameCaptionText,
-            { autoAlpha: 0, yPercent: 22, filter: 'blur(5px)' },
-            { autoAlpha: 1, yPercent: 0, filter: 'blur(0px)', duration: 0.26, ease: 'power2.out', immediateRender: false },
-            'frame-caption-reveal+=0.06',
-          )
-          .addLabel('final-frame-release', 'frame-caption-reveal+=0.60')
-          .addLabel('final-frame-open', `final-frame-release+=${fullscreenDuration}`)
-          .addLabel('analysis-edge-reveal', `final-frame-open+=${analysisApproachDuration}`)
-          .addLabel('analysis-pulse-start', 'analysis-edge-reveal+=0.06')
-          .addLabel('analysis-pulse-end', `analysis-pulse-start+=${analysisPulseDuration}`)
-          .addLabel('analysis-edge-fade', `analysis-pulse-end+=${analysisHoldDuration}`)
-          .addLabel('final-video-resume', `analysis-edge-fade+=${edgeFadeDuration}`)
-          .addLabel('gallery-theme', 'final-video-resume+=0.42')
-          .addLabel('gallery-settled', `final-video-resume+=${galleryTransitionDuration}`)
-
-        if (fullscreenFrame) {
-          timeline
-            .to(fullscreenFrame.motion, {
-              progress: 1, duration: fullscreenDuration, ease: 'none', onUpdate: fullscreenFrame.render,
-            }, 'final-frame-release')
-            .to(fullscreenFrame.motion, {
-              videoProgress: (FINAL_VIDEO_OPENING_FRAME + 0.5) / FINAL_VIDEO_FRAME_COUNT,
-              duration: fullscreenDuration,
-              ease: 'none',
-              onUpdate: fullscreenFrame.seekVideo,
-            }, 'final-frame-release')
-            .to(fullscreenFrame.motion, {
-              videoProgress: (FINAL_VIDEO_ANALYSIS_FRAME + 0.5) / FINAL_VIDEO_FRAME_COUNT,
-              duration: analysisApproachDuration,
-              ease: 'none',
-              onUpdate: fullscreenFrame.seekVideo,
-            }, 'final-frame-open')
-            .to(fullscreenFrame.motion, {
-              videoProgress: 1,
-              duration: galleryTransitionDuration,
-              ease: 'none',
-              onUpdate: fullscreenFrame.seekVideo,
-            }, 'final-video-resume')
-        }
-
-        timeline
-          .to(edgeGlow, { pulseProgress: 1, ease: 'none', duration: analysisPulseDuration }, 'analysis-pulse-start')
-          .to(edgeGlow, { opacity: 1, ease: 'sine.inOut', duration: edgeGlowDuration }, 'analysis-edge-reveal')
-          .to(edgeGlow, { opacity: 0, ease: 'sine.inOut', duration: edgeFadeDuration }, 'analysis-edge-fade')
-
-        if (analysisCopy) {
-          timeline
-            .fromTo(
-              analysisCopy,
-              { autoAlpha: 0, y: 10 },
-              { autoAlpha: 1, y: 0, ease: 'power2.out', duration: 0.14, immediateRender: false },
-              'analysis-pulse-end',
-            )
-            .to(analysisCopy, { autoAlpha: 0, ease: 'sine.inOut', duration: edgeFadeDuration }, 'analysis-edge-fade')
-        }
-
-        timeline
-          .set(gallery, { autoAlpha: 1 }, 'final-video-resume')
-          .to(heroRef.current, {
-            '--intro-gallery-progress': 1,
-            duration: galleryTransitionDuration,
-            ease: 'power2.inOut',
-          }, 'final-video-resume')
-          .fromTo(
-            galleryCards,
-            { autoAlpha: 0, x: (index: number) => (index < 2 ? '-100vw' : '100vw') },
-            { autoAlpha: 1, x: '0vw', duration: 0.52, stagger: 0.095, ease: 'power3.out', immediateRender: false },
-            'final-video-resume+=0.14',
-          )
-
-        const review = galleryReviewRef.current
-        const hero = heroRef.current
-        if (review && hero) addGalleryReviewMotion(timeline, review, hero)
-
-        const syncNavigationTheme = () => {
-          const time = timeline.time()
-          navigation?.toggleAttribute('data-analysis-theme', time >= 0.24 && time < timeline.labels['gallery-theme'])
-        }
-        timeline.eventCallback('onUpdate', syncNavigationTheme)
-        syncNavigationTheme()
-
-        const tick = (time: number) => {
-          lenis.raf(time * 1000)
-          edge?.render(time, edgeGlow.opacity, edgeGlow.pulseProgress, lenis.progress)
-        }
-        gsap.ticker.add(tick)
-
-        return () => {
-          timeline.scrollTrigger?.kill()
-          timeline.kill()
-          navigation?.removeAttribute('data-analysis-theme')
-          lenis.off('scroll', onScroll)
-          gsap.ticker.remove(tick)
-          edge?.dispose()
-          frames.forEach((frame) => frame.dispose?.())
-          fullscreenFrame?.dispose()
-          frameCaption?.style.removeProperty('transform')
-          gsap.ticker.lagSmoothing(500, 33)
-          lenis.destroy()
-        }
-      })
-
-      media.add('(prefers-reduced-motion: reduce)', () => {
-        const hero = heroRef.current
-        const review = galleryReviewRef.current
-        const lastComment = review?.querySelector<HTMLElement>('[data-review-comment]:last-child')
-        const syncStaticAnalysis = ({ progress }: { progress: number }) => {
-          syncScene(progress)
-          const active = progress >= 0.55
-          const galleryVisible = progress >= 0.94
-          hero?.toggleAttribute('data-static-analysis', active)
-          hero?.toggleAttribute('data-static-final-frame', progress >= 0.8)
-          hero?.toggleAttribute('data-static-gallery', galleryVisible)
-          if (galleryVisible && review && lastComment) {
-            hero?.style.setProperty('--intro-review-pan', getGalleryReviewPan(review, lastComment))
-          } else {
+          return () => {
+            trigger.kill()
+            hero?.removeAttribute('data-static-analysis')
+            hero?.removeAttribute('data-static-final-frame')
+            hero?.removeAttribute('data-static-gallery')
+            hero?.removeAttribute('data-static-timeline-preview')
+            hero?.removeAttribute('data-static-review-stage')
             hero?.style.removeProperty('--intro-review-pan')
+            navigation?.removeAttribute('data-analysis-theme')
           }
-          navigation?.toggleAttribute('data-analysis-theme', active && !galleryVisible)
-        }
-        const trigger = ScrollTrigger.create({
-          trigger: sceneRef.current,
-          start: 'top top',
-          end: 'bottom bottom',
-          onUpdate: syncStaticAnalysis,
-          onRefresh: syncStaticAnalysis,
         })
-        syncStaticAnalysis(trigger)
-
-        return () => {
-          trigger.kill()
-          hero?.removeAttribute('data-static-analysis')
-          hero?.removeAttribute('data-static-final-frame')
-          hero?.removeAttribute('data-static-gallery')
-          hero?.style.removeProperty('--intro-review-pan')
-          navigation?.removeAttribute('data-analysis-theme')
-        }
-      })
-    })
+      },
+    )
 
     return () => {
       disposed = true
@@ -515,7 +641,7 @@ export default function IntroPage() {
     <div className="intro-shell min-h-svh bg-white text-[#16181d]">
       <NavigationHeader
         analysisTheme
-        className={`intro-nav ${navHidden ? '-translate-y-full pointer-events-none focus-within:translate-y-0' : 'translate-y-0'}`}
+        className={`intro-nav ${navHidden ? 'pointer-events-none -translate-y-full focus-within:translate-y-0' : 'translate-y-0'}`}
         auth="guest"
         homeHref="/"
         links={[
@@ -530,16 +656,27 @@ export default function IntroPage() {
         <section ref={heroRef} className="intro-hero" aria-labelledby="intro-hero-title">
           <div ref={shadeRef} className="intro-hero__shade" aria-hidden="true" />
           <div className="intro-hero__frame-word" aria-hidden="true">
-            <span className="intro-hero__frame-glyph"><span>어</span></span>
-            <span className="intro-hero__frame-glyph"><span>떤</span></span>
-            <span className="intro-hero__frame-caption"><span>영상이든</span></span>
+            <span className="intro-hero__frame-glyph">
+              <span>어</span>
+            </span>
+            <span className="intro-hero__frame-glyph">
+              <span>떤</span>
+            </span>
+            <span className="intro-hero__frame-caption">
+              <span>영상이든</span>
+            </span>
           </div>
           <div ref={frameLayerRef} className="intro-hero__frames" aria-hidden="true">
             {FRAME_PATHS.map((path) => (
               <div
                 key={path.frames}
                 className="intro-hero__frame"
-                style={{ '--intro-frame-scale': path.scale, '--intro-frame-ratio': path.ratio } as CSSProperties}
+                style={
+                  {
+                    '--intro-frame-scale': path.scale,
+                    '--intro-frame-ratio': path.ratio,
+                  } as CSSProperties
+                }
               >
                 <canvas className="intro-hero__frame-image" width={0} height={0} />
               </div>
@@ -552,12 +689,24 @@ export default function IntroPage() {
                   <img src={galleryForest} alt="" loading="lazy" decoding="async" />
                 </div>
                 <div className="intro-hero__gallery-card">
-                  <img src={galleryPath} alt="" loading="lazy" decoding="async" style={{ objectPosition: 'center 72%' }} />
+                  <img
+                    src={galleryPath}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    style={{ objectPosition: 'center 72%' }}
+                  />
                 </div>
               </div>
               <div className="intro-hero__gallery-column">
                 <div className="intro-hero__gallery-card">
-                  <img src={galleryPortrait} alt="" loading="lazy" decoding="async" style={{ objectPosition: 'center 38%' }} />
+                  <img
+                    src={galleryPortrait}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    style={{ objectPosition: 'center 38%' }}
+                  />
                 </div>
                 <div className="intro-hero__gallery-card">
                   <img src={galleryCloseup} alt="" loading="lazy" decoding="async" />
@@ -567,18 +716,28 @@ export default function IntroPage() {
           </div>
           <div ref={finalFrameRef} className="intro-hero__final-frame" aria-hidden="true">
             <div className="intro-hero__final-crop">
-              <video className="intro-hero__final-video" src={bigVideo} poster={bigVideoPoster} preload="none" muted playsInline />
+              <video
+                className="intro-hero__final-video"
+                src={bigVideo}
+                poster={bigVideoPoster}
+                preload="none"
+                muted
+                playsInline
+              />
             </div>
           </div>
-          <GalleryReviewComments ref={galleryReviewRef} duration={FINAL_VIDEO_FRAME_COUNT / FINAL_VIDEO_FPS} />
+          <GalleryReviewComments ref={galleryReviewRef} />
           <canvas ref={analysisEdgeRef} className="intro-hero__analysis-edge" aria-hidden="true" />
           <div ref={analysisCopyRef} className="intro-hero__analysis-copy">
             <h2>
-              검토가 필요한
+              수많은 장면 속,
               <br />
-              순간을 찾습니다
+              주목해야 할 순간.
             </h2>
-            <p>AI가 사용자가 설정한 심의 기준에 따라 영상을 분석하고, 검토가 필요한 구간을 표시합니다.</p>
+            <p>
+              AI가 사용자가 설정한 심의 기준에 따라 영상을 분석하고, 검토가 필요한 구간을
+              표시합니다.
+            </p>
           </div>
 
           <div className="intro-hero__layout">
@@ -622,7 +781,9 @@ export default function IntroPage() {
               </h2>
               <p>
                 <span className="sr-only">{DARK_DESCRIPTION}</span>
-                <span aria-hidden="true"><RevealText text={DARK_DESCRIPTION} /></span>
+                <span aria-hidden="true">
+                  <RevealText text={DARK_DESCRIPTION} />
+                </span>
               </p>
             </div>
           </div>
@@ -631,3 +792,4 @@ export default function IntroPage() {
     </div>
   )
 }
+

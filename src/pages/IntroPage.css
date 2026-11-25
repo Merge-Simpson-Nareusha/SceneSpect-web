@@ -2,18 +2,20 @@
   /* Scale the desktop composition from the MacBook layout using the available width and height. */
   --intro-unit: min(calc(100vw / 1512), calc(100svh / 808));
   --intro-content-width: calc(1512 * var(--intro-unit));
+  --intro-content-height: calc(808 * var(--intro-unit));
+  --intro-content-block-inset: calc((100svh - var(--intro-content-height)) / 2);
   --intro-side-padding: calc(79 * var(--intro-unit));
-  --intro-header-height: max(60px, calc(80 * var(--intro-unit)));
+  --intro-header-height: max(44px, calc(80 * var(--intro-unit)));
 }
 
 .intro-page {
   position: relative;
-  min-height: calc(200svh + var(--intro-header-height));
+  min-height: calc(246svh + var(--intro-header-height));
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .intro-page {
-    min-height: calc(100svh + (100svh + var(--intro-header-height)) * 10.193);
+    min-height: calc(100svh + (100svh + var(--intro-header-height)) * 13.453);
   }
 }
 
@@ -27,8 +29,10 @@
 }
 
 .intro-nav > div {
+  grid-template-columns: minmax(calc(164 * var(--intro-unit)), 1fr) auto minmax(calc(164 * var(--intro-unit)), 1fr);
   height: var(--intro-header-height);
   max-width: var(--intro-content-width);
+  column-gap: max(12px, calc(24 * var(--intro-unit)));
   padding-block: 0;
   padding-inline: max(16px, calc(60 * var(--intro-unit)));
 }
@@ -100,14 +104,16 @@
 .intro-hero {
   --intro-frame-background: #262626;
   --intro-gallery-progress: 0;
-  --intro-gallery-gap: clamp(10px, calc(16 * var(--intro-unit)), 26px);
-  --intro-gallery-radius: clamp(12px, calc(18 * var(--intro-unit)), 30px);
-  --intro-gallery-width: min(88vw, calc(1360 * var(--intro-unit)));
-  --intro-gallery-top: calc(var(--intro-header-height) + clamp(12px, 2.2svh, 28px));
-  --intro-gallery-height: calc(100svh - var(--intro-gallery-top) - clamp(16px, 4svh, 50px));
+  --intro-gallery-gap: calc(16 * var(--intro-unit));
+  --intro-gallery-radius: calc(18 * var(--intro-unit));
+  --intro-gallery-width: calc(var(--intro-content-width) * 0.88);
+  --intro-gallery-top-padding: calc(var(--intro-header-height) + 18 * var(--intro-unit));
+  --intro-gallery-bottom-padding: calc(32 * var(--intro-unit));
+  --intro-gallery-top: calc(var(--intro-content-block-inset) + var(--intro-gallery-top-padding));
+  --intro-gallery-height: calc(var(--intro-content-height) - var(--intro-gallery-top-padding) - var(--intro-gallery-bottom-padding));
   --intro-gallery-video-width: calc((var(--intro-gallery-width) - 2 * var(--intro-gallery-gap)) / 3);
   --intro-gallery-video-scale: 0.88;
-  --intro-gallery-video-height: min(calc(var(--intro-gallery-height) * 0.96), calc(100svh * var(--intro-gallery-video-scale)));
+  --intro-gallery-video-height: min(calc(var(--intro-gallery-height) * 0.96), calc(var(--intro-content-height) * var(--intro-gallery-video-scale)));
   --intro-gallery-video-top: calc(var(--intro-gallery-top) + (var(--intro-gallery-height) - var(--intro-gallery-video-height)) / 2);
   --intro-gallery-crop-side: calc((100% - var(--intro-gallery-video-width)) / 2 * var(--intro-gallery-progress));
   --intro-gallery-crop-bottom: calc((100% - var(--intro-gallery-video-top) - var(--intro-gallery-video-height)) * var(--intro-gallery-progress));
@@ -117,7 +123,7 @@
   width: 100%;
   height: 100svh;
   margin-inline: auto;
-  padding-top: var(--intro-header-height);
+  padding-top: calc(var(--intro-content-block-inset) + var(--intro-header-height));
   overflow: hidden;
   background:
     radial-gradient(ellipse at 51% 50%, rgb(37 99 235 / 5%), transparent 33%),
@@ -130,7 +136,7 @@
   grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.42fr) minmax(0, 1fr);
   align-items: center;
   max-width: var(--intro-content-width);
-  height: 100%;
+  height: calc(var(--intro-content-height) - var(--intro-header-height));
   margin-inline: auto;
   padding: calc(42 * var(--intro-unit)) var(--intro-side-padding) calc(54 * var(--intro-unit));
 }
@@ -156,9 +162,12 @@
 }
 
 .intro-hero__frame-word {
+  --intro-frame-word-top: calc(50% + 24 * var(--intro-unit));
   position: absolute;
   z-index: 2;
   inset: 0;
+  max-width: var(--intro-content-width);
+  margin-inline: auto;
   color: #fff;
   font-size: calc(120 * var(--intro-unit));
   font-weight: 800;
@@ -168,7 +177,7 @@
 
 .intro-hero__frame-glyph {
   position: absolute;
-  top: 53%;
+  top: var(--intro-frame-word-top);
   left: 11%;
   visibility: hidden;
   opacity: 0;
@@ -185,7 +194,7 @@
 
 .intro-hero__frame-caption {
   position: absolute;
-  top: 53%;
+  top: var(--intro-frame-word-top);
   inset-inline: 0;
   margin-top: -0.5em;
   letter-spacing: -0.06em;
@@ -202,6 +211,8 @@
   position: absolute;
   z-index: 3;
   inset: 0;
+  max-width: var(--intro-content-width);
+  margin-inline: auto;
   pointer-events: none;
 }
 
@@ -247,8 +258,8 @@
   position: absolute;
   z-index: 5;
   inset-inline-start: var(--analysis-copy-inset);
-  inset-block-end: max(clamp(38px, 8svh, 112px), calc(env(safe-area-inset-bottom) + 28px));
-  width: min(max(300px, calc(470 * var(--intro-unit))), calc(100% - 2 * var(--analysis-copy-inset)));
+  inset-block-end: max(calc(var(--intro-content-block-inset) + 65 * var(--intro-unit)), calc(env(safe-area-inset-bottom) + 28px));
+  width: min(max(240px, calc(470 * var(--intro-unit))), calc(100% - 2 * var(--analysis-copy-inset)));
   visibility: hidden;
   color: #fff;
   opacity: 0;
@@ -268,16 +279,16 @@
 
 .intro-hero__analysis-copy h2 {
   margin: 0;
-  font-size: clamp(36px, calc(60 * var(--intro-unit)), 84px);
+  font-size: max(30px, calc(60 * var(--intro-unit)));
   font-weight: 800;
   letter-spacing: -0.045em;
   line-height: 1.08;
 }
 
 .intro-hero__analysis-copy p {
-  margin: 16px 0 0;
+  margin: max(10px, calc(16 * var(--intro-unit))) 0 0;
   color: rgb(255 255 255 / 88%);
-  font-size: clamp(18px, calc(19 * var(--intro-unit)), 20px);
+  font-size: max(14px, calc(19 * var(--intro-unit)));
   line-height: 1.55;
 }
 
@@ -369,14 +380,18 @@
 }
 
 .intro-hero__final-video {
+  --intro-video-scale: calc(1 - (1 - var(--intro-gallery-video-scale)) * var(--intro-gallery-progress));
   display: block;
+  width: calc(100% - (100% - min(100%, var(--intro-content-width))) * var(--intro-gallery-progress));
+  height: calc(100% - (100% - var(--intro-content-height)) * var(--intro-gallery-progress));
+  margin-inline: auto;
   object-fit: cover;
   transform-origin: center top;
-  scale: calc(1 - (1 - var(--intro-gallery-video-scale)) * var(--intro-gallery-progress));
-  /* Move the center of the scaled video towards the center of the crop. */
+  scale: var(--intro-video-scale);
+  /* Keep the video centered in the crop as it takes on the composition's aspect ratio. */
   translate: 0 calc(
-    (var(--intro-gallery-video-top) + var(--intro-gallery-video-height) / 2 - 50% * var(--intro-gallery-video-scale))
-    * var(--intro-gallery-progress)
+    50svh - 50% * var(--intro-video-scale)
+    + (var(--intro-gallery-video-top) + var(--intro-gallery-video-height) / 2 - 50svh) * var(--intro-gallery-progress)
   );
 }
 
@@ -526,6 +541,7 @@
 @media (max-width: 700px), (max-width: 920px) and (orientation: portrait) {
   .intro-shell {
     --intro-content-width: 100%;
+    --intro-content-height: 100svh;
     --intro-side-padding: clamp(16px, 5.2vw, 48px);
     --intro-header-height: 64px;
     --intro-stack-padding-top: clamp(14px, 4svh, 42px);
@@ -545,6 +561,7 @@
   }
 
   .intro-hero__frame-word {
+    --intro-frame-word-top: 53%;
     font-size: clamp(28px, min(9vw, 10svh), 76px);
   }
 
@@ -553,7 +570,11 @@
   }
 
   .intro-hero {
+    --intro-gallery-gap: clamp(10px, calc(16 * var(--intro-unit)), 26px);
+    --intro-gallery-radius: clamp(12px, calc(18 * var(--intro-unit)), 30px);
     --intro-gallery-width: calc(100vw - 2 * var(--intro-side-padding));
+    --intro-gallery-top-padding: calc(var(--intro-header-height) + clamp(12px, 2.2svh, 28px));
+    --intro-gallery-bottom-padding: clamp(16px, 4svh, 50px);
     --intro-gallery-video-width: var(--intro-gallery-width);
     --intro-gallery-video-height: min(calc(var(--intro-gallery-height) * 0.5), calc(var(--intro-gallery-width) * 0.76));
     --intro-gallery-video-scale: 0.94;
@@ -588,6 +609,11 @@
 
   .intro-hero__analysis-copy h2 {
     font-size: clamp(30px, 8vw, 36px);
+  }
+
+  .intro-hero__analysis-copy p {
+    margin-top: 16px;
+    font-size: 18px;
   }
 
   .intro-hero__copy {
