@@ -178,23 +178,14 @@
   object-fit: contain;
 }
 
-.intro-review__timeline-track {
+.intro-review__workspace-timeline {
   --intro-timeline-marker-size: 14px;
+  position: relative;
   height: 8px;
+  margin: 19px 0 12px;
   border: 1px solid #9ca3af;
   border-radius: 4px;
   background: #2563eb;
-}
-
-.intro-review__workspace-timeline {
-  position: relative;
-  margin: 19px 0 12px;
-}
-
-.intro-review__emphasis-timeline {
-  position: absolute;
-  inset-block-start: calc(100% + clamp(27px, 3vw, 44px));
-  inset-inline: 5%;
 }
 
 .intro-review__timeline-marker,

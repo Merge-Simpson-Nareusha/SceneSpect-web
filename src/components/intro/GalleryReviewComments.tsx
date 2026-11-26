@@ -36,16 +36,7 @@ export default function GalleryReviewComments({ ref }: { ref: Ref<HTMLDivElement
           ))}
         </ol>
         <div className="intro-review__comment intro-review__comment--right intro-review__emphasis" data-review-emphasis>
-          근데 이거 나중에 어떻게 기억해?
-          <div className="intro-review__timeline-track intro-review__emphasis-timeline" aria-hidden="true">
-            {WORKSPACE_COMMENTS.map(({ seconds }) => (
-              <span
-                key={seconds}
-                className="intro-review__timeline-marker"
-                style={{ insetInlineStart: timelinePosition(seconds) }}
-              />
-            ))}
-          </div>
+          근데 나중에 이 장면이 몇 초였는지 어떻게 기억해?
         </div>
       </div>
       <h2 className="intro-review__tagline" data-review-tagline>
@@ -58,7 +49,7 @@ export default function GalleryReviewComments({ ref }: { ref: Ref<HTMLDivElement
           <div className="intro-review__workspace-player">
             <img className="intro-review__workspace-preview" src={workspacePreview} alt="SceneSpect 인트로 화면" width={1600} height={1004} loading="lazy" />
             <div
-              className="intro-review__timeline-track intro-review__workspace-timeline"
+              className="intro-review__workspace-timeline"
               style={{ '--intro-timeline-preview-position': timelinePosition(TIMELINE_PREVIEW_SECONDS) } as CSSProperties}
             >
               {WORKSPACE_COMMENTS.map(({ seconds }) => (
