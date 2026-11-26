@@ -76,7 +76,7 @@
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E%3Cpath fill='white' d='M0 0 C0 8 5 13 18 16 C11 11 11 6 11 0 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 
-.intro-review__comment:first-child {
+.intro-review__list > .intro-review__comment:first-child {
   grid-area: 3 / 1;
   place-self: end;
 }
@@ -108,18 +108,23 @@
 .intro-review__emphasis {
   position: absolute;
   z-index: 1;
-  inset-block-start: calc(50% - 5svh);
+  inset-block-start: 45%;
   inset-inline-start: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(12px, 1.4vw, 22px);
   width: max-content;
-  height: auto;
-  margin: 0;
+  max-width: calc(100% - 40px);
+  translate: -50% calc(-50% - var(--intro-review-pan));
+}
+
+.intro-review__emphasis-bubble {
   padding: 26px 42px;
   border-radius: 24px;
   font-size: clamp(25px, 3vw, 45px);
   font-weight: 600;
   text-align: center;
-  white-space: nowrap;
-  translate: -50% calc(-50% - var(--intro-review-pan));
 }
 
 .intro-review__tagline {
@@ -355,7 +360,7 @@
     height: auto;
   }
 
-  .intro-review__comment:first-child {
+  .intro-review__list > .intro-review__comment:first-child {
     align-self: flex-start;
   }
 
@@ -380,11 +385,9 @@
     font-size: clamp(17px, 4.6vw, 20px);
   }
 
-  .intro-review__emphasis {
-    max-width: calc(100vw - 40px);
+  .intro-review__emphasis-bubble {
     padding: 14px 20px;
     font-size: clamp(18px, 4.6vw, 21px);
-    white-space: normal;
   }
 
   .intro-review__tagline {
@@ -445,7 +448,7 @@
 @media (prefers-reduced-motion: reduce) {
   .intro-hero[data-static-gallery] .intro-review,
   .intro-hero[data-static-gallery]:not([data-static-review-stage]) [data-review-comment],
-  .intro-hero[data-static-review-stage='emphasis'] .intro-review__emphasis,
+  .intro-hero[data-static-review-stage='emphasis'] .intro-review__emphasis-bubble,
   .intro-hero[data-static-review-stage='tagline'] .intro-review__tagline,
   .intro-hero[data-static-review-stage='workspace'] .intro-review__workspace,
   .intro-hero[data-static-review-stage='workspace'] .intro-review__workspace-comments li,

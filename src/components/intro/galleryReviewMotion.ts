@@ -26,10 +26,11 @@ export function addGalleryReviewMotion(timeline: GSAPTimeline, review: HTMLEleme
       }, start)
   }
   if (lastComment && emphasis) {
+    const emphasisBubbles = emphasis.querySelectorAll('.intro-review__emphasis-bubble')
     const emphasisStart = start + 0.55
     timeline
-      .fromTo(emphasis, { autoAlpha: 0, scale: 0.8 }, {
-        autoAlpha: 1, scale: 1, duration: 0.8, ease: 'power2.out', immediateRender: false,
+      .fromTo(emphasisBubbles, { autoAlpha: 0, scale: 0.8, y: 8 }, {
+        autoAlpha: 1, scale: 1, y: 0, duration: 0.45, stagger: 0.37, ease: 'power2.out', immediateRender: false,
       }, emphasisStart)
       .to([finalFrame, gallery, comments], {
         autoAlpha: 0, duration: 0.8, ease: 'sine.out',
@@ -38,8 +39,8 @@ export function addGalleryReviewMotion(timeline: GSAPTimeline, review: HTMLEleme
       const taglineLines = tagline.querySelectorAll('[data-review-tagline-line]')
       timeline
         .set(taglineLines, { autoAlpha: 0, yPercent: 22, filter: 'blur(5px)' }, 0)
-        .addLabel('review-emphasis-exit', emphasisStart + 0.92)
-        .to(emphasis, {
+        .addLabel('review-emphasis-exit', emphasisStart + 1.28)
+        .to(emphasisBubbles, {
           autoAlpha: 0, y: -40, duration: 0.26, ease: 'sine.inOut',
         }, 'review-emphasis-exit')
         .addLabel('review-tagline-reveal', '>+=0.04')
@@ -51,7 +52,7 @@ export function addGalleryReviewMotion(timeline: GSAPTimeline, review: HTMLEleme
     }
   }
   // Keep the existing reading time before the workspace preview.
-  timeline.to({}, { duration: 2.46 }, 'gallery-settled')
+  timeline.to({}, { duration: 2.82 }, 'gallery-settled')
   if (tagline && workspace) {
     const workspaceComments = workspace.querySelectorAll('[data-workspace-comment]')
     timeline

@@ -15,7 +15,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .intro-page {
-    min-height: calc(100svh + (100svh + var(--intro-header-height)) * 15.643);
+    min-height: calc(100svh + (100svh + var(--intro-header-height)) * 16.003);
   }
 }
 
