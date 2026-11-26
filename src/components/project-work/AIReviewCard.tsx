@@ -6,7 +6,7 @@ export type AIReviewCardProps =
       status?: 'ready'
       timecode: string
       message: string
-      onViewEvidence: () => void
+      onViewEvidence?: () => void
       className?: string
     }
 
@@ -21,7 +21,7 @@ export default function AIReviewCard(props: AIReviewCardProps) {
         <span className="flex h-[24px] w-[52px] shrink-0 items-center justify-center rounded-[6px] bg-[#6945bf] text-[12px] font-semibold text-white">
           AI
         </span>
-        <span className="truncate text-[15px] font-semibold">AI 검토 의견</span>
+        <span className="ai-review-card__title truncate text-[15px] font-semibold">AI 검토 의견</span>
         {props.status !== 'unavailable' && (
           <span className="shrink-0 text-[12px] font-medium">{props.timecode}</span>
         )}
@@ -30,16 +30,18 @@ export default function AIReviewCard(props: AIReviewCardProps) {
         <p className="text-[13px] text-[#6b7280]">AI 검토 결과가 아직 연결되지 않았습니다.</p>
       ) : (
         <>
-          <p className="line-clamp-2 text-[13px] font-medium text-[#16181d]">{props.message}</p>
+          <p className="ai-review-card__message line-clamp-2 text-[13px] font-medium text-[#16181d]">{props.message}</p>
           <div className="flex flex-wrap items-center justify-between gap-[8px]">
-            <span className="text-[11px] text-[#6b7280]">검토용 제안 · 심사 판정 아님</span>
-            <button
-              type="button"
-              onClick={props.onViewEvidence}
-              className={`shrink-0 cursor-pointer rounded-[4px] text-[12px] font-semibold text-[#6945bf] hover:underline ${commonStyles.focus}`}
-            >
-              근거 보기 ›
-            </button>
+            <span className="ai-review-card__notice text-[11px] text-[#6b7280]">검토용 제안 · 심사 판정 아님</span>
+            {props.onViewEvidence && (
+              <button
+                type="button"
+                onClick={props.onViewEvidence}
+                className={`shrink-0 cursor-pointer rounded-[4px] text-[12px] font-semibold text-[#6945bf] hover:underline ${commonStyles.focus}`}
+              >
+                근거 보기 ›
+              </button>
+            )}
           </div>
         </>
       )}

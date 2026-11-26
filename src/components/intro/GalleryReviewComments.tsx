@@ -1,5 +1,6 @@
 import type { CSSProperties, Ref } from 'react'
 import workspacePreview from '../../assets/intro/review-workspace-preview.png'
+import AIReviewCard from '../project-work/AIReviewCard'
 import './GalleryReviewComments.css'
 
 const REVIEW_DIALOGUE = [
@@ -16,6 +17,8 @@ const WORKSPACE_COMMENTS = [
 
 const WORKSPACE_DURATION = 6
 const TIMELINE_PREVIEW_SECONDS = WORKSPACE_COMMENTS[0].seconds
+const AI_REVIEW_SECONDS = 3
+const timelinePosition = (seconds: number) => `${seconds / WORKSPACE_DURATION * 100}%`
 
 export default function GalleryReviewComments({ ref }: { ref: Ref<HTMLDivElement> }) {
   return (
@@ -34,15 +37,20 @@ export default function GalleryReviewComments({ ref }: { ref: Ref<HTMLDivElement
         </ol>
         <div className="intro-review__comment intro-review__comment--right intro-review__emphasis" data-review-emphasis>
           근데 이거 나중에 어떻게 기억해?
+          <div className="intro-review__timeline-track intro-review__emphasis-timeline" aria-hidden="true">
+            {WORKSPACE_COMMENTS.map(({ seconds }) => (
+              <span
+                key={seconds}
+                className="intro-review__timeline-marker"
+                style={{ insetInlineStart: timelinePosition(seconds) }}
+              />
+            ))}
+          </div>
         </div>
       </div>
       <h2 className="intro-review__tagline" data-review-tagline>
-        <span className="intro-review__tagline-mask">
-          <span data-review-tagline-line>말로 끝나던 의견,</span>
-        </span>
-        <span className="intro-review__tagline-mask">
-          <span data-review-tagline-line>장면 위에 남다.</span>
-        </span>
+        <span data-review-tagline-line>말로 끝나던 의견,</span>
+        <span data-review-tagline-line>장면 위에 남다.</span>
       </h2>
       <div className="intro-review__workspace" data-review-workspace>
         <div className="intro-review__workspace-backdrop" data-timeline-backdrop aria-hidden="true" />
@@ -50,18 +58,24 @@ export default function GalleryReviewComments({ ref }: { ref: Ref<HTMLDivElement
           <div className="intro-review__workspace-player">
             <img className="intro-review__workspace-preview" src={workspacePreview} alt="SceneSpect 인트로 화면" width={1600} height={1004} loading="lazy" />
             <div
-              className="intro-review__workspace-timeline"
-              style={{ '--intro-timeline-preview-position': `${TIMELINE_PREVIEW_SECONDS / WORKSPACE_DURATION * 100}%` } as CSSProperties}
+              className="intro-review__timeline-track intro-review__workspace-timeline"
+              style={{ '--intro-timeline-preview-position': timelinePosition(TIMELINE_PREVIEW_SECONDS) } as CSSProperties}
             >
               {WORKSPACE_COMMENTS.map(({ seconds }) => (
                 <span
                   key={seconds}
                   className="intro-review__timeline-marker"
-                  style={{ insetInlineStart: `${seconds / WORKSPACE_DURATION * 100}%` }}
+                  style={{ insetInlineStart: timelinePosition(seconds) }}
                   data-timeline-preview-marker={seconds === TIMELINE_PREVIEW_SECONDS ? '' : undefined}
                   aria-hidden="true"
                 />
               ))}
+              <span
+                className="intro-review__timeline-marker intro-review__timeline-marker--ai"
+                style={{ insetInlineStart: timelinePosition(AI_REVIEW_SECONDS) }}
+                data-ai-timeline-marker
+                aria-hidden="true"
+              />
               <div className="intro-review__timeline-preview" data-timeline-preview>
                 <p className="intro-review__timeline-preview-content">
                   정확한 시간에 맞는 이슈를 작성하세요
@@ -74,6 +88,14 @@ export default function GalleryReviewComments({ ref }: { ref: Ref<HTMLDivElement
           </div>
           <section className="intro-review__workspace-panel" aria-labelledby="intro-review-workspace-title">
             <h2 id="intro-review-workspace-title">검토할 구간</h2>
+            <div className="intro-review__workspace-ai" data-workspace-ai>
+              <div>
+                <AIReviewCard
+                  timecode={`00:0${AI_REVIEW_SECONDS}`}
+                  message="설정한 심의 기준에 따라 AI가 영상을 분석하고, 검토가 필요한 구간을 타임라인에 표시합니다."
+                />
+              </div>
+            </div>
             <ol className="intro-review__workspace-comments" aria-label="장면별 댓글">
               {WORKSPACE_COMMENTS.map(({ seconds, text }) => (
                 <li key={seconds} data-workspace-comment>

@@ -70,23 +70,52 @@ export function addGalleryReviewMotion(timeline: GSAPTimeline, review: HTMLEleme
     const marker = workspace.querySelector<HTMLElement>('[data-timeline-preview-marker]')
     const preview = workspace.querySelector<HTMLElement>('[data-timeline-preview]')
     const previewText = preview?.firstElementChild
-    if (cursor && backdrop && marker && preview && previewText) {
+    const aiReview = workspace.querySelector<HTMLElement>('[data-workspace-ai]')
+    const aiMarker = workspace.querySelector('[data-ai-timeline-marker]')
+    if (cursor && backdrop && marker && preview && previewText && aiReview && aiMarker) {
+      const collapsedScaleX = () => marker.offsetWidth / preview.offsetWidth
+      const collapsedScaleY = () => marker.offsetHeight / preview.offsetHeight
       timeline
         .fromTo(cursor, { autoAlpha: 0, x: 72, y: 46 }, {
           autoAlpha: 1, x: 0, y: 0, duration: 0.5, ease: 'power2.out', immediateRender: false,
         })
         .addLabel('review-timeline-hover')
-        .to(backdrop, { autoAlpha: 1, duration: 0.25, ease: 'sine.out' }, 'review-timeline-hover')
+        .to(backdrop, { autoAlpha: 1, duration: 0.36, ease: 'sine.inOut' }, 'review-timeline-hover')
         .set(preview, { visibility: 'visible' }, 'review-timeline-hover')
-        .to(marker, { autoAlpha: 0, duration: 0.1 }, 'review-timeline-hover')
+        .to(marker, { autoAlpha: 0, duration: 0.12 }, 'review-timeline-hover')
         .fromTo(preview, {
-          scaleX: () => marker.offsetWidth / preview.offsetWidth,
-          scaleY: () => marker.offsetHeight / preview.offsetHeight,
+          scaleX: collapsedScaleX,
+          scaleY: collapsedScaleY,
         }, {
-          scaleX: 1, scaleY: 1, duration: 0.25, ease: 'power2.out', immediateRender: true,
+          scaleX: 1, scaleY: 1, duration: 0.36, ease: 'sine.inOut', immediateRender: true,
         }, 'review-timeline-hover')
-        .to(previewText, { autoAlpha: 1, duration: 0.1 }, 'review-timeline-hover+=0.1')
-        .to({}, { duration: 0.6 })
+        .to(previewText, { autoAlpha: 1, duration: 0.16, ease: 'sine.out' }, 'review-timeline-hover+=0.15')
+        .to({}, { duration: 0.49 })
+        .addLabel('review-timeline-leave', '>')
+        .to(cursor, { autoAlpha: 0, x: 80, duration: 0.34, ease: 'sine.in' }, 'review-timeline-leave')
+        .to(previewText, { autoAlpha: 0, duration: 0.14, ease: 'sine.in' }, 'review-timeline-leave')
+        .to(preview, {
+          scaleX: collapsedScaleX, scaleY: collapsedScaleY, duration: 0.34, ease: 'sine.inOut',
+        }, 'review-timeline-leave')
+        .to(backdrop, { autoAlpha: 0, duration: 0.34, ease: 'sine.inOut' }, 'review-timeline-leave')
+        .to(marker, { autoAlpha: 1, duration: 0.09 }, 'review-timeline-leave+=0.25')
+        .set(preview, { visibility: 'hidden' }, 'review-timeline-leave+=0.34')
+        .addLabel('review-ai-reveal', 'review-timeline-leave+=0.35')
+        .to(aiReview, {
+          autoAlpha: 1, gridTemplateRows: '1fr', duration: 0.36, ease: 'sine.inOut',
+        }, 'review-ai-reveal')
+        .fromTo(aiMarker, { autoAlpha: 0, scale: 0.65 }, {
+          autoAlpha: 1, scale: 1, duration: 0.25, ease: 'power2.out', immediateRender: false,
+        }, 'review-ai-reveal')
+        .to({}, { duration: 0.58 })
+        .addLabel('review-ai-focus', '>')
+        .set(marker, { zIndex: 0 }, 'review-ai-focus')
+        .to(aiReview, {
+          scale: () => Number(getComputedStyle(aiReview).getPropertyValue('--intro-review-ai-focus-scale')),
+          duration: 0.4, ease: 'sine.inOut',
+        }, 'review-ai-focus')
+        .to(backdrop, { autoAlpha: 1, duration: 0.4, ease: 'sine.inOut' }, 'review-ai-focus')
+        .to({}, { duration: 0.5 })
     }
   }
 }
