@@ -29,8 +29,8 @@ export function addGalleryReviewMotion(timeline: GSAPTimeline, review: HTMLEleme
     const emphasisBubbles = emphasis.querySelectorAll('.intro-review__emphasis-bubble')
     const emphasisStart = start + 0.55
     timeline
-      .fromTo(emphasisBubbles, { autoAlpha: 0, scale: 0.8, y: 8 }, {
-        autoAlpha: 1, scale: 1, y: 0, duration: 0.45, stagger: 0.37, ease: 'power2.out', immediateRender: false,
+      .fromTo(emphasisBubbles, { autoAlpha: 0, scale: 0.96, y: 12 }, {
+        autoAlpha: 1, scale: 1, y: 0, duration: 0.45, stagger: 0.32, ease: 'power2.out', immediateRender: false,
       }, emphasisStart)
       .to([finalFrame, gallery, comments], {
         autoAlpha: 0, duration: 0.8, ease: 'sine.out',

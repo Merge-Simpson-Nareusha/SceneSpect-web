@@ -41,7 +41,7 @@ export default function GalleryReviewComments({ ref }: { ref: Ref<HTMLDivElement
           근데 이거 나중에 어떻게 기억해?
         </div>
         <div className="intro-review__comment intro-review__comment--right intro-review__emphasis-bubble">
-          근데 나중에 이 장면이 몇 초였는지 어떻게 기억해?
+          영상 다시 열면 이 장면이 몇 초였는지 또 찾아야 하잖아.
         </div>
       </div>
       <h2 className="intro-review__tagline" data-review-tagline>
