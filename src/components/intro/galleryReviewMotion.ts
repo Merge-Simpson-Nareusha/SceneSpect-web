@@ -26,21 +26,26 @@ export function addGalleryReviewMotion(timeline: GSAPTimeline, review: HTMLEleme
       }, start)
   }
   if (lastComment && emphasis) {
-    const emphasisBubbles = emphasis.querySelectorAll('.intro-review__emphasis-bubble')
+    const [firstBubble, secondBubble] = emphasis.querySelectorAll<HTMLElement>('.intro-review__emphasis-bubble')
     const emphasisStart = start + 0.55
     timeline
-      .fromTo(emphasisBubbles, { autoAlpha: 0, scale: 0.96, y: 12 }, {
-        autoAlpha: 1, scale: 1, y: 0, duration: 0.45, stagger: 0.32, ease: 'power2.out', immediateRender: false,
+      .fromTo(firstBubble, { autoAlpha: 0, y: 38 }, {
+        autoAlpha: 1, y: 26, duration: 0.36, ease: 'power2.out', immediateRender: false,
       }, emphasisStart)
       .to([finalFrame, gallery, comments], {
         autoAlpha: 0, duration: 0.8, ease: 'sine.out',
       }, emphasisStart)
+      .addLabel('review-emphasis-followup', emphasisStart + 0.48)
+      .to(firstBubble, { y: 0, duration: 0.4, ease: 'sine.inOut' }, 'review-emphasis-followup')
+      .fromTo(secondBubble, { autoAlpha: 0, y: 22 }, {
+        autoAlpha: 1, y: 0, duration: 0.32, ease: 'sine.out', immediateRender: false,
+      }, 'review-emphasis-followup+=0.06')
     if (tagline) {
       const taglineLines = tagline.querySelectorAll('[data-review-tagline-line]')
       timeline
         .set(taglineLines, { autoAlpha: 0, yPercent: 22, filter: 'blur(5px)' }, 0)
         .addLabel('review-emphasis-exit', emphasisStart + 1.28)
-        .to(emphasisBubbles, {
+        .to([firstBubble, secondBubble], {
           autoAlpha: 0, y: -40, duration: 0.26, ease: 'sine.inOut',
         }, 'review-emphasis-exit')
         .addLabel('review-tagline-reveal', '>+=0.04')

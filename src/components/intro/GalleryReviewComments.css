@@ -10,6 +10,8 @@
 }
 
 .intro-review {
+  --intro-review-ui-unit: max(1px, var(--intro-unit));
+  --intro-review-width-unit: 1vw;
   position: absolute;
   z-index: 4;
   inset: 0;
@@ -113,31 +115,22 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: clamp(8px, 0.85vw, 14px);
+  gap: clamp(8px, calc(0.85 * var(--intro-review-width-unit)), calc(14 * var(--intro-review-ui-unit)));
   width: max-content;
-  max-width: calc(100% - 40px);
+  max-width: calc(100% - 40 * var(--intro-review-ui-unit));
   translate: -50% calc(-50% - var(--intro-review-pan));
 }
 
 .intro-review__emphasis-bubble {
-  padding: 26px 42px;
-  border-radius: 24px;
-  font-size: clamp(25px, 3vw, 45px);
+  padding: calc(26 * var(--intro-review-ui-unit)) calc(42 * var(--intro-review-ui-unit));
+  border-radius: calc(24 * var(--intro-review-ui-unit));
+  font-size: clamp(25px, calc(3 * var(--intro-review-width-unit)), calc(45 * var(--intro-review-ui-unit)));
   font-weight: 600;
   text-align: left;
-  transform-origin: right bottom;
-}
-
-.intro-review__emphasis-bubble:first-child {
-  border-end-end-radius: 8px;
 }
 
 .intro-review__emphasis-bubble:first-child::after {
   content: none;
-}
-
-.intro-review__emphasis-bubble:last-child {
-  border-start-end-radius: 8px;
 }
 
 .intro-review__tagline {
@@ -176,14 +169,14 @@
   visibility: hidden;
   background: rgb(15 23 42 / 10%);
   opacity: 0;
-  backdrop-filter: blur(2px);
+  backdrop-filter: blur(calc(2 * var(--intro-review-ui-unit)));
 }
 
 .intro-review__workspace-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
   align-items: start;
-  gap: clamp(16px, 2.5vw, 36px);
+  gap: clamp(16px, calc(2.5 * var(--intro-review-width-unit)), calc(36 * var(--intro-review-ui-unit)));
   width: min(96%, 1560px, 210svh);
 }
 
@@ -191,25 +184,25 @@
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 12px;
+  border-radius: calc(12 * var(--intro-review-ui-unit));
   background: #fff;
   object-fit: contain;
 }
 
 .intro-review__workspace-timeline {
-  --intro-timeline-marker-size: 14px;
+  --intro-timeline-marker-size: calc(14 * var(--intro-review-ui-unit));
   position: relative;
-  height: 8px;
-  margin: 19px 0 12px;
+  height: calc(8 * var(--intro-review-ui-unit));
+  margin: calc(19 * var(--intro-review-ui-unit)) 0 calc(12 * var(--intro-review-ui-unit));
   border: 1px solid #9ca3af;
-  border-radius: 4px;
+  border-radius: calc(4 * var(--intro-review-ui-unit));
   background: #2563eb;
 }
 
 .intro-review__timeline-marker,
 .intro-review__timeline-preview {
   position: absolute;
-  inset-block-end: calc(100% + 4px);
+  inset-block-end: calc(100% + 4 * var(--intro-review-ui-unit));
   background: #fff;
 }
 
@@ -237,10 +230,10 @@
   --intro-timeline-preview-start: calc(var(--intro-timeline-preview-position) - var(--intro-timeline-marker-size) / 2);
   z-index: 2;
   inset-inline-start: var(--intro-timeline-preview-start);
-  width: min(calc(100% - var(--intro-timeline-preview-start)), 720px);
+  width: min(calc(100% - var(--intro-timeline-preview-start)), calc(720 * var(--intro-review-ui-unit)));
   overflow: hidden;
   border: 1px solid #d1d5db;
-  border-radius: 18px;
+  border-radius: calc(18 * var(--intro-review-ui-unit));
   box-shadow: 0 10px 28px rgb(20 33 60 / 20%);
   visibility: hidden;
   container-type: inline-size;
@@ -248,12 +241,15 @@
 }
 
 .intro-review__timeline-preview-content {
-  --intro-timeline-preview-padding: clamp(8px, 1.25vw, 22px);
+  --intro-timeline-preview-padding: clamp(8px, calc(1.25 * var(--intro-review-width-unit)), calc(22 * var(--intro-review-ui-unit)));
   margin: 0;
-  padding: clamp(23px, 2.5vw, 38px) var(--intro-timeline-preview-padding);
+  padding: clamp(23px, calc(2.5 * var(--intro-review-width-unit)), calc(38 * var(--intro-review-ui-unit))) var(--intro-timeline-preview-padding);
   visibility: hidden;
   color: #0f172a;
-  font-size: min(clamp(25px, 2.7vw, 42px), calc((100cqi - 2 * var(--intro-timeline-preview-padding)) / 15.5));
+  font-size: min(
+    clamp(25px, calc(2.7 * var(--intro-review-width-unit)), calc(42 * var(--intro-review-ui-unit))),
+    calc((100cqi - 2 * var(--intro-timeline-preview-padding)) / 15.5)
+  );
   font-weight: 700;
   line-height: 1.5;
   text-align: center;
@@ -264,9 +260,9 @@
 .intro-review__timeline-cursor {
   position: absolute;
   z-index: 4;
-  inset-block-start: -12px;
-  inset-inline-start: calc(var(--intro-timeline-preview-position) - 2px);
-  width: clamp(24px, 2.4vw, 34px);
+  inset-block-start: calc(-12 * var(--intro-review-ui-unit));
+  inset-inline-start: calc(var(--intro-timeline-preview-position) - 2 * var(--intro-review-ui-unit));
+  width: clamp(24px, calc(2.4 * var(--intro-review-width-unit)), calc(34 * var(--intro-review-ui-unit)));
   visibility: hidden;
   fill: #111827;
   stroke: #fff;
@@ -281,8 +277,8 @@
 }
 
 .intro-review__workspace-panel h2 {
-  margin: 0 0 12px;
-  font-size: clamp(19px, 2.1vw, 32px);
+  margin: 0 0 calc(12 * var(--intro-review-ui-unit));
+  font-size: clamp(19px, calc(2.1 * var(--intro-review-width-unit)), calc(32 * var(--intro-review-ui-unit)));
   font-weight: 600;
 }
 
@@ -304,30 +300,47 @@
 
 .intro-review__workspace-ai article {
   width: 100%;
-  min-height: clamp(128px, 11.6vw, 176px);
-  margin-block-end: 10px;
-  padding-block: clamp(15px, 1.6vw, 25px);
-  padding-inline: clamp(16px, 1.6vw, 24px);
+  min-height: clamp(128px, calc(11.6 * var(--intro-review-width-unit)), calc(176 * var(--intro-review-ui-unit)));
+  gap: calc(11 * var(--intro-review-ui-unit));
+  margin-block-end: calc(10 * var(--intro-review-ui-unit));
+  padding-block: clamp(15px, calc(1.6 * var(--intro-review-width-unit)), calc(25 * var(--intro-review-ui-unit)));
+  padding-inline: clamp(16px, calc(1.6 * var(--intro-review-width-unit)), calc(24 * var(--intro-review-ui-unit)));
+  border-radius: calc(10 * var(--intro-review-ui-unit));
   border-color: #c4a8fa;
 }
 
+.intro-review__workspace-ai .ai-review-card__heading {
+  gap: calc(9 * var(--intro-review-ui-unit));
+}
+
+.intro-review__workspace-ai .ai-review-card__badge {
+  width: calc(52 * var(--intro-review-ui-unit));
+  height: calc(24 * var(--intro-review-ui-unit));
+  border-radius: calc(6 * var(--intro-review-ui-unit));
+  font-size: calc(12 * var(--intro-review-ui-unit));
+}
+
+.intro-review__workspace-ai .ai-review-card__timecode {
+  font-size: calc(12 * var(--intro-review-ui-unit));
+}
+
 .intro-review__workspace-ai .ai-review-card__title {
-  font-size: clamp(21px, 2vw, 30px);
+  font-size: clamp(21px, calc(2 * var(--intro-review-width-unit)), calc(30 * var(--intro-review-ui-unit)));
   font-weight: 700;
 }
 
 .intro-review__workspace-ai .ai-review-card__message {
   display: block;
-  font-size: clamp(17px, 1.65vw, 24px);
+  font-size: clamp(17px, calc(1.65 * var(--intro-review-width-unit)), calc(24 * var(--intro-review-ui-unit)));
 }
 
 .intro-review__workspace-ai .ai-review-card__notice {
-  font-size: clamp(12px, 1.1vw, 16px);
+  font-size: clamp(12px, calc(1.1 * var(--intro-review-width-unit)), calc(16 * var(--intro-review-ui-unit)));
 }
 
 .intro-review__workspace-comments {
   display: grid;
-  gap: 10px;
+  gap: calc(10 * var(--intro-review-ui-unit));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -336,14 +349,16 @@
 .intro-review__workspace-comments li {
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  padding: clamp(12px, 1.25vw, 20px) clamp(15px, 1.5vw, 24px);
+  gap: calc(10 * var(--intro-review-ui-unit));
+  padding:
+    clamp(12px, calc(1.25 * var(--intro-review-width-unit)), calc(20 * var(--intro-review-ui-unit)))
+    clamp(15px, calc(1.5 * var(--intro-review-width-unit)), calc(24 * var(--intro-review-ui-unit)));
   visibility: hidden;
   border: 1px solid #e3e6eb;
-  border-radius: 8px;
+  border-radius: calc(8 * var(--intro-review-ui-unit));
   background: #fff;
   opacity: 0;
-  font-size: clamp(15px, 1.5vw, 24px);
+  font-size: clamp(15px, calc(1.5 * var(--intro-review-width-unit)), calc(24 * var(--intro-review-ui-unit)));
   line-height: 1.4;
   word-break: keep-all;
 }
@@ -351,13 +366,23 @@
 .intro-review__workspace-comments time {
   flex: none;
   color: #2563eb;
-  font-size: clamp(14px, 1.15vw, 18px);
+  font-size: clamp(14px, calc(1.15 * var(--intro-review-width-unit)), calc(18 * var(--intro-review-ui-unit)));
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .intro-review__workspace-comments p {
   margin: 0;
+}
+
+@media (min-width: 1512px) and (min-height: 808px) {
+  .intro-review {
+    --intro-review-width-unit: calc(15.12 * var(--intro-unit));
+  }
+
+  .intro-review__workspace-layout {
+    width: calc(0.96 * var(--intro-content-width));
+  }
 }
 
 @media (max-height: 550px), (max-width: 960px) {

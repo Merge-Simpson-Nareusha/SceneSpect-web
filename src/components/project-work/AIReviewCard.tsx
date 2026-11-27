@@ -17,13 +17,13 @@ export default function AIReviewCard(props: AIReviewCardProps) {
     <article
       className={`flex min-h-[121px] w-[414px] max-w-full flex-col justify-between gap-[11px] rounded-[10px] border border-[#dccdfc] bg-[#f5f1ff] px-[16px] pt-[14px] pb-[13px] ${className}`}
     >
-      <div className="flex min-w-0 items-center gap-[9px] leading-[normal] text-[#6945bf]">
-        <span className="flex h-[24px] w-[52px] shrink-0 items-center justify-center rounded-[6px] bg-[#6945bf] text-[12px] font-semibold text-white">
+      <div className="ai-review-card__heading flex min-w-0 items-center gap-[9px] leading-[normal] text-[#6945bf]">
+        <span className="ai-review-card__badge flex h-[24px] w-[52px] shrink-0 items-center justify-center rounded-[6px] bg-[#6945bf] text-[12px] font-semibold text-white">
           AI
         </span>
         <span className="ai-review-card__title truncate text-[15px] font-semibold">AI 검토 의견</span>
         {props.status !== 'unavailable' && (
-          <span className="shrink-0 text-[12px] font-medium">{props.timecode}</span>
+          <span className="ai-review-card__timecode shrink-0 text-[12px] font-medium">{props.timecode}</span>
         )}
       </div>
       {props.status === 'unavailable' ? (
