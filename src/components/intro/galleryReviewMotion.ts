@@ -86,6 +86,7 @@ export function addGalleryReviewMotion(timeline: GSAPTimeline, review: HTMLEleme
           autoAlpha: 1, x: 0, y: 0, duration: 0.5, ease: 'power2.out', immediateRender: false,
         })
         .addLabel('review-timeline-hover')
+        .set(workspace, { '--intro-timeline-track-layer': 2 }, 'review-timeline-hover')
         .to(backdrop, { autoAlpha: 1, duration: 0.36, ease: 'sine.inOut' }, 'review-timeline-hover')
         .set(preview, { visibility: 'visible' }, 'review-timeline-hover')
         .to(marker, { autoAlpha: 0, duration: 0.12 }, 'review-timeline-hover')
@@ -106,6 +107,7 @@ export function addGalleryReviewMotion(timeline: GSAPTimeline, review: HTMLEleme
         .to(backdrop, { autoAlpha: 0, duration: 0.34, ease: 'sine.inOut' }, 'review-timeline-leave')
         .to(marker, { autoAlpha: 1, duration: 0.09 }, 'review-timeline-leave+=0.25')
         .set(preview, { visibility: 'hidden' }, 'review-timeline-leave+=0.34')
+        .set(workspace, { '--intro-timeline-track-layer': 0 }, 'review-timeline-leave+=0.34')
         .addLabel('review-ai-reveal', 'review-timeline-leave+=0.35')
         .to(aiReview, {
           autoAlpha: 1, gridTemplateRows: '1fr', duration: 0.36, ease: 'sine.inOut',
@@ -122,6 +124,10 @@ export function addGalleryReviewMotion(timeline: GSAPTimeline, review: HTMLEleme
         }, 'review-ai-focus')
         .to(backdrop, { autoAlpha: 1, duration: 0.4, ease: 'sine.inOut' }, 'review-ai-focus')
         .to({}, { duration: 0.5 })
+        .addLabel('review-ai-settle', '>')
+        .to(aiReview, { scale: 1, duration: 0.4, ease: 'sine.inOut' }, 'review-ai-settle')
+        .to(backdrop, { autoAlpha: 0, duration: 0.4, ease: 'sine.inOut' }, 'review-ai-settle')
+        .to({}, { duration: 0.4 })
     }
   }
 }

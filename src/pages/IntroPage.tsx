@@ -595,9 +595,9 @@ export default function IntroPage() {
             hero?.toggleAttribute('data-static-analysis', active)
             hero?.toggleAttribute('data-static-final-frame', progress >= 0.57)
             hero?.toggleAttribute('data-static-gallery', galleryVisible)
-            hero?.toggleAttribute('data-static-timeline-preview', progress >= 0.95 && progress < 0.985)
-            hero?.toggleAttribute('data-static-review-ai', progress >= 0.985)
-            hero?.toggleAttribute('data-static-review-ai-focus', progress >= 0.995)
+            hero?.toggleAttribute('data-static-timeline-preview', progress >= 0.95 && progress < 0.975)
+            hero?.toggleAttribute('data-static-review-ai', progress >= 0.975)
+            hero?.toggleAttribute('data-static-review-ai-focus', progress >= 0.985 && progress < 0.995)
             if (reviewStage) hero?.setAttribute('data-static-review-stage', reviewStage)
             else hero?.removeAttribute('data-static-review-stage')
             if (galleryVisible && !reviewStage && review && lastComment) {
