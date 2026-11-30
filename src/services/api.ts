@@ -20,12 +20,14 @@ type TokenResponse = { accessToken: string }
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
 export const API_ROOT = import.meta.env.DEV ? '/api' : `${API_BASE_URL}/api`
+const SESSION_PATHS = new Set(['/v1/auth/login', '/v1/auth/token/refresh', '/v1/auth/logout'])
 let accessToken: string | null = null
 let refreshRequest: Promise<string | null> | null = null
 
 function getApiUrl(path: string) {
   const suffix = path.startsWith('/api/') ? path.slice(4) : path.startsWith('/') ? path : `/${path}`
-  return `${API_ROOT}${suffix}`
+  const root = SESSION_PATHS.has(suffix) ? '/api' : API_ROOT
+  return `${root}${suffix}`
 }
 
 export function setAccessToken(token: string | null) {
