@@ -8,7 +8,7 @@ import {
   useState,
   type CSSProperties,
 } from 'react'
-import { useNavigate } from 'react-router'
+import { Navigate } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import BrandLogo from '../components/common/BrandLogo'
 import { CommonButtonLink } from '../components/common/CommonButton'
@@ -19,7 +19,7 @@ import {
   getGalleryReviewPan,
 } from '../components/intro/galleryReviewMotion'
 import { createFullscreenGenieFrame, createGenieFrame } from '../components/intro/genieFrame'
-import { getCurrentUser } from '../services/auth'
+import { getCurrentUser, type AuthUser } from '../services/auth'
 import overwatchFrames from '../assets/intro/overwatch-frames.webp'
 import lolFrames from '../assets/intro/lol-frames.webp'
 import koreaFrames from '../assets/intro/korea-frames.webp'
@@ -75,7 +75,31 @@ function RevealText({ text }: { text: string }) {
 }
 
 export default function IntroPage() {
-  const navigate = useNavigate()
+  const [user, setUser] = useState<AuthUser | null | undefined>(undefined)
+
+  useEffect(() => {
+    let active = true
+
+    void getCurrentUser().then(
+      (currentUser) => {
+        if (active) setUser(currentUser)
+      },
+      () => {
+        if (active) setUser(null)
+      },
+    )
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  if (user === undefined) return null
+  if (user) return <Navigate to="/teams" replace state={{ user }} />
+  return <IntroExperience />
+}
+
+function IntroExperience() {
   const sceneRef = useRef<HTMLElement>(null)
   const heroRef = useRef<HTMLElement>(null)
   const copyRef = useRef<HTMLDivElement>(null)
@@ -96,22 +120,6 @@ export default function IntroPage() {
   })
   const [modelPaused, setModelPaused] = useState(false)
   const [navHidden, setNavHidden] = useState(false)
-
-  useEffect(() => {
-    let active = true
-
-    void getCurrentUser()
-      .then(() => {
-        if (active) navigate('/teams', { replace: true })
-      })
-      .catch(() => {
-        // 소개 페이지는 공개 화면이므로 인증 확인에 실패하면 그대로 보여줍니다.
-      })
-
-    return () => {
-      active = false
-    }
-  }, [navigate])
 
   useEffect(() => {
     let previousScrollY = window.scrollY
@@ -651,7 +659,7 @@ export default function IntroPage() {
         links={[
           { label: '서비스', href: '#service' },
           { label: '프로젝트 소개', href: '#projects' },
-          { label: '팀 소개', href: '#team' },
+          { label: '팀 소개', href: '/about/team', showOnMobile: true },
         ]}
         loginHref="/login"
         signupHref="/signup"

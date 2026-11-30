@@ -616,7 +616,7 @@ export default function TeamListPage() {
     } catch {
       // API 요청 실패도 로그아웃은 로컬에서 완료합니다.
     }
-    navigate('/login', { replace: true })
+    navigate('/', { replace: true })
   }
 
   return (
@@ -633,7 +633,7 @@ export default function TeamListPage() {
         links={[
           { label: '내 팀', href: '/teams' },
           { label: '프로젝트 소개', href: '#projects' },
-          { label: '팀 소개', href: '#team' },
+          { label: '팀 소개', href: '/about/team' },
         ]}
         activeHref="/teams"
       />

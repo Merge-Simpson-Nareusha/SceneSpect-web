@@ -19,7 +19,7 @@ type HeaderAuthProps =
 export type NavigationHeaderProps = HeaderAuthProps & {
   homeHref: string
   onHomeClick?: () => void
-  links: { label: string; href: string }[]
+  links: { label: string; href: string; showOnMobile?: boolean }[]
   activeHref?: string
   sticky?: boolean
   analysisTheme?: boolean
@@ -81,7 +81,17 @@ export default function NavigationHeader(props: NavigationHeaderProps) {
             </a>
           ))}
         </nav>
-        <div className="flex min-w-0 justify-end">
+        <div className="flex min-w-0 items-center justify-end gap-[8px]">
+          {links.filter(({ showOnMobile }) => showOnMobile).map(({ label, href }) => (
+            <a
+              key={href}
+              href={href}
+              aria-current={activeHref === href ? 'page' : undefined}
+              className={`flex min-h-[44px] items-center rounded-[5px] text-[13px] whitespace-nowrap hover:text-[#2962ff] lg:hidden ${focusClasses}`}
+            >
+              {label}
+            </a>
+          ))}
           {props.auth === 'guest' ? (
             <div className="flex items-center gap-2">
               <CommonButtonLink className={props.analysisTheme ? 'intro-nav__action' : ''} href={props.loginHref}>

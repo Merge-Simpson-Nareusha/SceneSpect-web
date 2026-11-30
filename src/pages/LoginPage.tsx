@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import AuthActionText from '../components/auth/AuthActionText'
 import AuthFormField from '../components/auth/AuthFormField'
+import AuthHomeLink from '../components/auth/AuthHomeLink'
 import Button from '../components/auth/Button'
 import FormDivider from '../components/auth/FormDivider'
 import SocialLoginButton from '../components/auth/SocialLoginButton'
 import authImage from '../assets/images/auth/auth-side-visual.png'
 import scenespectLogoLight from '../assets/logos/scenespect-logo-light.svg'
-import scenespectLogoSymbol from '../assets/logos/scenespect-logo-symbol.svg'
 import { ApiError, getApiErrorMessage } from '../services/api'
 import { login } from '../services/auth'
 
@@ -67,11 +67,7 @@ function LoginPage() {
         <section className="login-page-panel flex min-h-0 min-w-0 flex-1 flex-col justify-center px-[9.72cqw] max-md:w-full max-md:justify-start max-md:px-0 max-md:pb-8">
           <div className="login-page-content flex w-full flex-col">
             <header className="flex w-full flex-col items-start gap-[clamp(0.5rem,1.39cqw,1.25rem)]">
-              <img
-                src={scenespectLogoSymbol}
-                alt="SceneSpect 심볼"
-                className="h-[clamp(1.5rem,2.64cqw,2.375rem)] w-auto object-contain"
-              />
+              <AuthHomeLink />
               <div className="flex w-full items-center gap-[clamp(0.25rem,0.56cqw,0.5rem)]">
                 <img
                   src={scenespectLogoLight}

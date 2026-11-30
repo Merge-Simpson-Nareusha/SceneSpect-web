@@ -8,6 +8,7 @@ import TeamListPage from './pages/TeamListPage'
 import ProjectWorkPage from './pages/ProjectWorkPage'
 import IntroPage from './pages/IntroPage'
 import ProjectListPage from './pages/ProjectListPage'
+import TeamIntroPage from './pages/TeamIntroPage'
 
 const FpsFistsPage = lazy(() => import('./pages/FpsFistsPage'))
 const ProjectSettingsFlowPreview = import.meta.env.DEV
@@ -20,6 +21,7 @@ function App() {
       <main className="min-h-svh">
         <Routes>
           <Route path="/" element={<IntroPage />} />
+          <Route path="/about/team" element={<TeamIntroPage />} />
           <Route path="/signup" element={<SignupPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/password/forgot" element={<PasswordResetPage />} />
