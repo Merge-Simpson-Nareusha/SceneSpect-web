@@ -19,15 +19,13 @@ type FetchOptions = Omit<RequestInit, 'body'> & { body?: unknown }
 type TokenResponse = { accessToken: string }
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
-export const AUTH_API_ROOT = '/api'
-const API_ROOT = import.meta.env.DEV ? '/api' : `${API_BASE_URL}/api`
+export const API_ROOT = import.meta.env.DEV ? '/api' : `${API_BASE_URL}/api`
 let accessToken: string | null = null
 let refreshRequest: Promise<string | null> | null = null
 
 function getApiUrl(path: string) {
   const suffix = path.startsWith('/api/') ? path.slice(4) : path.startsWith('/') ? path : `/${path}`
-  const root = suffix.startsWith('/v1/auth/') ? AUTH_API_ROOT : API_ROOT
-  return `${root}${suffix}`
+  return `${API_ROOT}${suffix}`
 }
 
 export function setAccessToken(token: string | null) {

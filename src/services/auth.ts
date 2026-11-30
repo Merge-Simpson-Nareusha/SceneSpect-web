@@ -1,10 +1,10 @@
 import axios from 'axios'
-import { apiRequest, AUTH_API_ROOT, setAccessToken } from './api'
+import { apiRequest, API_ROOT, setAccessToken } from './api'
 
 // 모든 인증 요청은 같은 Axios 설정을 사용합니다.
 // 개발 환경에서는 Vite가 /api 요청을 백엔드 주소로 전달합니다.
 const api = axios.create({
-  baseURL: AUTH_API_ROOT,
+  baseURL: API_ROOT,
   withCredentials: true,
 })
 

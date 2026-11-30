@@ -13,10 +13,10 @@ GitHub 저장소의 **Settings → Secrets and variables → Actions → Variabl
 
 | 변수 | 필수 | 값 |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | 필수 | 백엔드의 브라우저 및 웹 컨테이너 접근 가능 URL. 예: `https://api.example.com` |
+| `VITE_API_BASE_URL` | 필수 | 백엔드의 브라우저 접근 가능 origin. 예: `https://api.example.com` |
 | `SCENESPECT_WEB_PORT` | 선택 | 홈 서버에서 웹 컨테이너에 연결할 포트. 생략하면 `8081` |
 
-`VITE_API_BASE_URL`에 프로토콜과 호스트를 지정합니다. API 프록시에서 경로 접두사를 사용하면 URL에 그 접두사도 포함합니다. 끝에 슬래시, `/api`, `/swagger-ui`를 붙이지 마세요. 이 값은 빌드된 JavaScript에 포함되므로 비밀값을 넣지 마세요.
+`VITE_API_BASE_URL`에는 프로토콜과 호스트만 입력하고 끝의 `/api` 또는 `/swagger-ui`는 넣지 마세요. 프론트 코드가 주소 뒤에 `/api`를 붙입니다. 이 값은 빌드된 JavaScript에 포함되어 브라우저에 공개되므로 비밀값을 넣지 마세요. API 주소가 `https://sspect.jylabs.dev`라면 그 origin을 변수 값으로 사용하세요.
 
 ## 홈 서버 준비
 
@@ -28,7 +28,7 @@ GitHub 저장소의 **Settings → Secrets and variables → Actions → Variabl
 
 Nginx Proxy Manager 등에서 웹 도메인의 upstream을 홈 서버 LAN 주소와 `SCENESPECT_WEB_PORT`(기본 `8081`)로 지정하세요. 외부에서는 프록시를 통해 HTTPS로 접속하고, 컨테이너 포트는 인터넷에 직접 공개하지 않는 구성을 권장합니다.
 
-웹 컨테이너의 Nginx는 브라우저와 같은 origin에서 `/api/v1/auth/`를 받고 `VITE_API_BASE_URL`로 전달합니다. 로그인과 갱신에 사용하는 쿠키는 웹 호스트의 `/api/v1/auth`에 저장됩니다. 이전 배포에서 로그인한 사용자는 새 쿠키를 받기 위해 다시 로그인해야 할 수 있습니다. 그 외 API 요청은 브라우저가 기존 API 주소로 직접 보내므로 백엔드 CORS에 정확한 프론트 origin과 credentials 허용 설정이 필요합니다.
+프론트와 API가 서로 다른 origin을 사용하면 백엔드 CORS에서 프론트 도메인을 허용해야 합니다. 이 앱은 쿠키를 포함해 요청하므로 credentials 허용과 정확한 프론트 origin 설정이 필요합니다. 프론트 도메인과 같은 origin으로 API를 제공하려면 프록시에서 `/api` 요청을 백엔드로 전달해야 합니다.
 
 ## 수동 배포와 상태 확인
 
