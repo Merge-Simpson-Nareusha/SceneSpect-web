@@ -4,6 +4,7 @@ import LoginPage from './pages/LoginPage'
 import PasswordResetPage from './pages/PasswordResetPage'
 import PasswordChangePage from './pages/PasswordChangePage'
 import SignupPage from './pages/SignupPage'
+import SignupCodePage from './pages/SignupCodePage'
 import TeamListPage from './pages/TeamListPage'
 import ProjectWorkPage from './pages/ProjectWorkPage'
 import ProjectListPage from './pages/ProjectListPage'
@@ -21,6 +22,7 @@ function App() {
         <Routes>
           <Route path="/" element={<SignupPage />} />
           <Route path="/signup" element={<SignupPage />} />
+          <Route path="/signup/code" element={<SignupCodePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/password/forgot" element={<PasswordResetPage />} />
           <Route path="/password/reset" element={<PasswordChangePage />} />
