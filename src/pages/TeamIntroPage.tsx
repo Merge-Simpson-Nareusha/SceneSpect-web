@@ -1,60 +1,35 @@
-import { useNavigate } from 'react-router'
 import teamGithubProfile from '../assets/images/team-github-profile.png'
 import { commonStyles } from '../components/common/styles'
 import NavigationHeader from '../components/layout/NavigationHeader'
-import { getCachedUser, logout } from '../services/auth'
 
 const organization = 'https://github.com/Merge-Simpson-Nareusha'
 
 const teamMembers = [
-  { name: 'injisung', username: 'injisung0818-spec', avatarId: 259349831 },
-  { name: '김정진', username: 'powerGumdam', avatarId: 272492210 },
-  { name: '한경인', username: 'ahzzzwze', avatarId: 200037334 },
-  { name: '희린', username: 'linnnn-8', avatarId: 271139781 },
-  { name: 'kimjaeyun124', username: 'kimjaeyun124', avatarId: 270632943 },
-  { name: 'OPTION0179', username: 'options0179', avatarId: 269641404 },
+  { name: 'OPTION0179', username: 'options0179', avatarId: 269641404, role: '팀장 · AI · PM' },
+  { name: 'injisung', username: 'injisung0818-spec', avatarId: 259349831, role: '디자인 · 프론트엔드' },
+  { name: '희린', username: 'linnnn-8', avatarId: 271139781, role: '디자인 · 프론트엔드' },
+  { name: 'kimjaeyun124', username: 'kimjaeyun124', avatarId: 270632943, role: '백엔드' },
+  { name: '김정진', username: 'powerGumdam', avatarId: 272492210, role: 'AI' },
+  { name: '한경인', username: 'ahzzzwze', avatarId: 200037334, role: 'AI' },
 ]
 
 export default function TeamIntroPage() {
-  const navigate = useNavigate()
-  const user = getCachedUser()
-  const homeHref = user ? '/teams' : '/'
   const links = [
-    { label: user ? '내 팀' : '서비스', href: homeHref },
-    { label: '팀 소개', href: '/about/team' },
+    { label: '서비스', href: '/#service' },
+    { label: '가격안내', href: '/#projects' },
+    { label: '팀 소개', href: '/about/team', showOnMobile: true },
   ]
-
-  const handleLogout = async () => {
-    try {
-      await logout()
-    } catch {
-      // 서버 요청에 실패해도 로컬 세션은 정리됩니다.
-    }
-    navigate('/', { replace: true })
-  }
 
   return (
     <div className="min-h-svh bg-white text-[#16181d]">
-      {user ? (
-        <NavigationHeader
-          auth="signedIn"
-          userName={user.nickname}
-          email={user.email}
-          onLogout={handleLogout}
-          homeHref={homeHref}
-          links={links}
-          activeHref="/about/team"
-        />
-      ) : (
-        <NavigationHeader
-          auth="guest"
-          loginHref="/login"
-          signupHref="/signup"
-          homeHref={homeHref}
-          links={links}
-          activeHref="/about/team"
-        />
-      )}
+      <NavigationHeader
+        auth="guest"
+        loginHref="/login"
+        signupHref="/signup"
+        homeHref="/"
+        links={links}
+        activeHref="/about/team"
+      />
 
       <section aria-labelledby="team-intro-title" className="mx-auto w-full max-w-[1220px] px-5 py-[clamp(48px,8vh,96px)] sm:px-[40px]">
         <div className="mb-[36px] flex flex-wrap items-end justify-between gap-5 sm:mb-[48px]">
@@ -86,7 +61,7 @@ export default function TeamIntroPage() {
         </div>
 
         <ul aria-label="SceneSpect 팀원" className="grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
-          {teamMembers.map(({ name, username, avatarId }) => (
+          {teamMembers.map(({ name, username, avatarId, role }) => (
             <li key={username}>
               <a
                 href={`https://github.com/${username}`}
@@ -107,6 +82,7 @@ export default function TeamIntroPage() {
                   {name !== username && (
                     <p className="mt-1 text-[14px] font-medium text-[#1d4ed8] [overflow-wrap:anywhere]">@{username}</p>
                   )}
+                  <p className="mt-2 text-[13px] font-medium text-[#64748b]">{role}</p>
                 </div>
                 <span aria-hidden="true" className="shrink-0 text-[17px] text-[#64748b]">↗</span>
               </a>

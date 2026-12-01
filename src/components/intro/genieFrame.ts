@@ -73,6 +73,32 @@ export function createGenieFrame(
   return { element, motion, render, refresh, preload: sequence?.preload, dispose: sequence?.dispose }
 }
 
+export function getFullscreenGenieShape(
+  width: number,
+  height: number,
+  progress: number,
+  origin = { x: width / 2, y: height },
+) {
+  const rise = 0.1 * progress + 0.62 * smoothstep(0.1, 0.7, progress) + 0.28 * smoothstep(0.5, 1, progress)
+  const headProgress = smoothstep(0.1, 0.67, progress)
+  const tailProgress = smoothstep(0.35, 1, progress)
+  const top = origin.y * (1 - rise)
+  const bottom = origin.y + (height - origin.y) * tailProgress
+  const head = width * (0.025 + 0.975 * headProgress)
+  const tail = width * (0.015 + 0.985 * tailProgress)
+  const centerShift = width / 2 - origin.x
+  const headLeft = origin.x + centerShift * headProgress - head / 2
+  const tailLeft = origin.x + centerShift * tailProgress - tail / 2
+  const headRight = headLeft + head
+  const tailRight = tailLeft + tail
+  const curve = (bottom - top) / 3
+  const clipPath = progress === 1 ? 'none' : `path('M ${headLeft} ${top} H ${headRight}
+    C ${headRight} ${top + curve} ${tailRight} ${bottom - curve} ${tailRight} ${bottom}
+    H ${tailLeft} C ${tailLeft} ${bottom - curve} ${headLeft} ${top + curve} ${headLeft} ${top} Z')`.replace(/\s+/g, ' ')
+
+  return { top, rise, headScale: head / width, clipPath }
+}
+
 export function createFullscreenGenieFrame(
   element: HTMLDivElement,
   framesPerSecond: number,
@@ -100,8 +126,7 @@ export function createFullscreenGenieFrame(
 
   const render = () => {
     const { progress } = motion
-    const rise = 0.1 * progress + 0.62 * smoothstep(0.1, 0.7, progress) + 0.28 * smoothstep(0.5, 1, progress)
-    const top = height * (1 - rise)
+    const { top, rise, headScale, clipPath } = getFullscreenGenieShape(width, height, progress)
     onLeadingEdge(top)
 
     if (progress === 1) {
@@ -116,20 +141,8 @@ export function createFullscreenGenieFrame(
       return
     }
 
-    const revealHeight = height - top
-    const head = width * (0.025 + 0.975 * smoothstep(0.1, 0.67, progress))
-    const tail = width * (0.015 + 0.985 * smoothstep(0.35, 1, progress))
-    const headLeft = (width - head) / 2
-    const tailLeft = (width - tail) / 2
-    const headRight = headLeft + head
-    const tailRight = tailLeft + tail
-    const upperCurve = top + revealHeight / 3
-    const lowerCurve = height - revealHeight / 3
-
-    element.style.clipPath = `path('M ${headLeft} ${top} H ${headRight}
-      C ${headRight} ${upperCurve} ${tailRight} ${lowerCurve} ${tailRight} ${height}
-      H ${tailLeft} C ${tailLeft} ${lowerCurve} ${headLeft} ${upperCurve} ${headLeft} ${top} Z')`.replace(/\s+/g, ' ')
-    if (video) video.style.transform = `translateY(${top}px) scale(${head / width}, ${rise})`
+    element.style.clipPath = clipPath
+    if (video) video.style.transform = `translateY(${top}px) scale(${headScale}, ${rise})`
   }
 
   const refresh = () => {

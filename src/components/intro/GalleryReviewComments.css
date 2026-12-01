@@ -159,7 +159,7 @@
   place-items: center;
   visibility: hidden;
   opacity: 0;
-  translate: 0 calc(var(--intro-review-pan) * -1);
+  translate: 0 calc(var(--intro-review-workspace-offset, 0px) - var(--intro-review-pan));
 }
 
 .intro-review__workspace-backdrop {
@@ -181,12 +181,123 @@
 }
 
 .intro-review__workspace-preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1600 / 1004;
+}
+
+.intro-review__workspace-studio {
+  --intro-review-studio-expanded: 0;
+  --intro-review-monitor-approach: 0;
+  --intro-review-monitor-zoom: 1;
+  --intro-review-window-shade: 0;
+  --intro-review-monitor-rest-height: min(70svh, 62vw, 690px);
+  --intro-review-monitor-close-height: min(122svh, 86vw, 1120px);
+  /* Align the studio floor with the bottom of the monitor stand. */
+  --intro-review-studio-floor: calc(
+    89% * (1 - var(--intro-review-studio-expanded)) +
+    (50% + var(--intro-review-monitor-rest-height) * 0.474) * var(--intro-review-studio-expanded)
+  );
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: calc(12 * var(--intro-review-ui-unit));
+  background:
+    radial-gradient(ellipse 58% 11% at 53% calc(var(--intro-review-studio-floor) + 1%), #d7d7d7, transparent),
+    linear-gradient(
+      to bottom,
+      transparent calc(var(--intro-review-studio-floor) - 11%),
+      #8d8d8d calc(var(--intro-review-studio-floor) - 8%),
+      #b6b6b6 var(--intro-review-studio-floor),
+      #939393
+    ),
+    radial-gradient(ellipse 54% 56% at 50% 31%, rgb(255 255 255 / 46%), rgb(255 255 255 / 17%) 57%, transparent),
+    radial-gradient(ellipse at 52% 72%, #a6a6a6, #878787 56%, #696969 100%);
+}
+
+.intro-review__workspace-monitor {
+  position: absolute;
+  inset-block-start: 50%;
+  left: 50%;
+  height: calc(
+    82% * (1 - var(--intro-review-studio-expanded)) +
+    var(--intro-review-monitor-rest-height) * var(--intro-review-studio-expanded) +
+    (var(--intro-review-monitor-close-height) - var(--intro-review-monitor-rest-height)) *
+      var(--intro-review-monitor-approach)
+  );
+  aspect-ratio: 864 / 728;
+  /* The screen center sits 35.6% down the monitor frame. */
+  translate: -50% calc(-50% + 14.4% * var(--intro-review-monitor-approach));
+  scale: var(--intro-review-monitor-zoom);
+  transform-origin: 50% 35.6%;
+}
+
+.intro-review__workspace-monitor::before {
+  position: absolute;
+  top: 94%;
+  left: 24%;
+  width: 52%;
+  height: 6%;
+  background: radial-gradient(ellipse, rgb(0 0 0 / 45%), transparent 72%);
+  content: '';
+}
+
+/* The image extends slightly beneath the SVG bezel to cover the screen opening. */
+.intro-review__workspace-display {
+  position: absolute;
+  z-index: 0;
+  top: 4%;
+  left: 2.8%;
+  width: 94.4%;
+  height: 63.2%;
+  overflow: hidden;
+  background: #fff;
+  container-type: inline-size;
+}
+
+.intro-review__workspace-display::after {
+  position: absolute;
+  inset: 0;
+  background: #101218;
+  opacity: var(--intro-review-window-shade);
+  pointer-events: none;
+  content: '';
+}
+
+.intro-review__workspace-screen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.intro-review__workspace-video {
+  visibility: hidden;
+}
+
+.intro-review__workspace-video[data-visible] {
+  visibility: visible;
+}
+
+.intro-review__workspace-monitor-frame {
+  position: relative;
   display: block;
   width: 100%;
-  height: auto;
-  border-radius: calc(12 * var(--intro-review-ui-unit));
+  height: 100%;
+  pointer-events: none;
+}
+
+.intro-review__workspace-window {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  visibility: hidden;
   background: #fff;
-  object-fit: contain;
+  clip-path: inset(100% 0 0);
+  pointer-events: auto;
 }
 
 .intro-review__workspace-timeline {
@@ -527,6 +638,34 @@
 
   .intro-hero[data-static-review-ai-focus] [data-timeline-preview-marker] {
     z-index: 0;
+  }
+
+  .intro-hero[data-static-review-preview-expanded] :is(.intro-review__workspace-panel, .intro-review__workspace-timeline) {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  .intro-hero[data-static-review-preview-expanded] .intro-review__workspace-preview {
+    position: static;
+  }
+
+  .intro-hero[data-static-review-preview-expanded] .intro-review__workspace-studio {
+    --intro-review-studio-expanded: 1;
+    z-index: 3;
+    border-radius: 0;
+  }
+
+  .intro-hero[data-static-review-monitor-close] .intro-review__workspace-studio {
+    --intro-review-monitor-approach: 1;
+  }
+
+  .intro-hero[data-static-review-window] .intro-review__workspace-studio {
+    --intro-review-monitor-close-height: max(163svh, 92vw);
+  }
+
+  .intro-hero[data-static-review-window] .intro-review__workspace-window {
+    visibility: visible;
+    clip-path: none;
   }
 
   .intro-hero[data-static-review-stage] :is(.intro-hero__final-frame, .intro-hero__gallery-layout) {

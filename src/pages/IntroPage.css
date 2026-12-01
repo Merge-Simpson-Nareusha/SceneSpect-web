@@ -10,12 +10,12 @@
 
 .intro-page {
   position: relative;
-  min-height: calc(246svh + var(--intro-header-height));
+  min-height: calc(100svh + (192svh + var(--intro-header-height)) / 0.88);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .intro-page {
-    min-height: calc(100svh + (100svh + var(--intro-header-height)) * 16.803);
+    min-height: calc(100svh + (100svh + var(--intro-header-height)) * 20.453);
   }
 }
 

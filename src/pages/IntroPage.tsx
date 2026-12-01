@@ -13,6 +13,9 @@ import NavigationHeader from '../components/layout/NavigationHeader'
 import BrandLogo from '../components/common/BrandLogo'
 import { CommonButtonLink } from '../components/common/CommonButton'
 import GalleryReviewComments from '../components/intro/GalleryReviewComments'
+import IntroFooter from '../components/intro/IntroFooter'
+import IntroPricing from '../components/intro/IntroPricing'
+import type { ReviewTutorialStage } from '../components/intro/ReviewTutorialPlayer'
 import { createEdgeGlow } from '../components/intro/edgeGlow'
 import {
   addGalleryReviewMotion,
@@ -38,6 +41,11 @@ import 'lenis/dist/lenis.css'
 import './IntroPage.css'
 
 const ThreeLogoModel = lazy(() => import('../components/intro/ThreeLogoModel'))
+const INTRO_LINKS = [
+  { label: '서비스', href: '#service' },
+  { label: '가격안내', href: '#projects' },
+  { label: '팀 소개', href: '/about/team', showOnMobile: true },
+]
 const DARK_HEADLINE = ['모든 영상에,', '같은 기준은 없으니까.']
 const DARK_DESCRIPTION =
   '사용자가 정의한 심의 규칙을 바탕으로 AI가 영상을 분석합니다. 규칙에 해당하는 구간을 표시하고, 심의 담당자의 검토와 판단을 지원합니다.'
@@ -100,7 +108,7 @@ export default function IntroPage() {
 }
 
 function IntroExperience() {
-  const sceneRef = useRef<HTMLElement>(null)
+  const sceneRef = useRef<HTMLDivElement>(null)
   const heroRef = useRef<HTMLElement>(null)
   const copyRef = useRef<HTMLDivElement>(null)
   const darkCopyRef = useRef<HTMLDivElement>(null)
@@ -111,6 +119,7 @@ function IntroExperience() {
   const frameLayerRef = useRef<HTMLDivElement>(null)
   const galleryRef = useRef<HTMLDivElement>(null)
   const galleryReviewRef = useRef<HTMLDivElement>(null)
+  const pricingRef = useRef<HTMLElement>(null)
   const finalFrameRef = useRef<HTMLDivElement>(null)
   const analysisEdgeRef = useRef<HTMLCanvasElement>(null)
   const analysisCopyRef = useRef<HTMLDivElement>(null)
@@ -120,6 +129,7 @@ function IntroExperience() {
   })
   const [modelPaused, setModelPaused] = useState(false)
   const [navHidden, setNavHidden] = useState(false)
+  const [reviewTutorialStage, setReviewTutorialStage] = useState<ReviewTutorialStage>('inactive')
 
   useEffect(() => {
     let previousScrollY = window.scrollY
@@ -151,6 +161,7 @@ function IntroExperience() {
   useLayoutEffect(() => {
     let disposed = false
     let revertMedia: (() => void) | undefined
+    const pricing = pricingRef.current
 
     void Promise.all([import('gsap'), import('gsap/ScrollTrigger'), import('lenis')]).then(
       ([gsapModule, scrollTriggerModule, lenisModule]) => {
@@ -160,13 +171,23 @@ function IntroExperience() {
         const { ScrollTrigger } = scrollTriggerModule
         const Lenis = lenisModule.default
         gsap.registerPlugin(ScrollTrigger)
+        if (pricing && window.location.hash === '#projects') {
+          const top = window.scrollY + pricing.getBoundingClientRect().top
+          window.scrollTo({ top, behavior: 'instant' })
+        }
         const navigation = document.querySelector('.intro-nav')
         let modelIsPaused = false
+        let tutorialStage: ReviewTutorialStage = 'inactive'
         const syncScene = (progress: number) => {
           const shouldPause = progress > 0.001
           if (shouldPause === modelIsPaused) return
           modelIsPaused = shouldPause
           setModelPaused(shouldPause)
+        }
+        const syncReviewTutorial = (stage: ReviewTutorialStage) => {
+          if (disposed || stage === tutorialStage) return
+          tutorialStage = stage
+          setReviewTutorialStage(stage)
         }
 
         const media = gsap.matchMedia()
@@ -178,6 +199,7 @@ function IntroExperience() {
           const galleryCards = gallery?.querySelectorAll('.intro-hero__gallery-card') ?? []
           const finalFrame = finalFrameRef.current
           const review = galleryReviewRef.current
+          const tutorialStudio = review?.querySelector('[data-workspace-studio]')
           const hero = heroRef.current
           const analysisCopy = analysisCopyRef.current
           const edge = analysisEdgeRef.current
@@ -230,6 +252,28 @@ function IntroExperience() {
           const renderLogoTurn = () => scrollTurnRef.current.render?.()
           let framesPreloaded = false
           let finalVideoPreloaded = false
+          let reviewWindow: ReturnType<typeof addGalleryReviewMotion>
+          const syncIntroTimeline = (timeline: GSAPTimeline) => {
+            const time = timeline.time()
+            navigation?.toggleAttribute(
+              'data-analysis-theme',
+              time >= 0.24 && time < timeline.labels['gallery-theme'],
+            )
+            const covered = time >= timeline.labels['review-tutorial-cover']
+            pricing?.toggleAttribute('data-visible', covered)
+            if (time >= timeline.labels['review-tutorial-heading'] && !covered) reviewWindow?.renderHeading()
+            tutorialStudio?.toggleAttribute(
+              'data-tutorial-zoom',
+              time >= timeline.labels['review-tutorial-zoom'] && !covered,
+            )
+            tutorialStudio?.toggleAttribute(
+              'data-tutorial-dock-exiting',
+              time >= timeline.labels['review-tutorial-dock-exit'],
+            )
+            const dockStart = timeline.labels['review-tutorial-dock']
+            const approaching = time >= timeline.labels['review-monitor-approach'] && time < dockStart
+            syncReviewTutorial(time >= dockStart && !covered ? 'active' : approaching ? 'approaching' : 'inactive')
+          }
           const syncScrollProgress = ({ progress }: { progress: number }) => {
             syncScene(progress)
             if (!framesPreloaded && progress >= 0.06) {
@@ -254,6 +298,8 @@ function IntroExperience() {
                 frames.forEach((frame) => frame.refresh())
                 measureCaption()
                 fullscreenFrame?.refresh()
+                reviewWindow?.render()
+                if (self.animation) syncIntroTimeline(self.animation as GSAPTimeline)
               },
             },
           })
@@ -551,17 +597,43 @@ function IntroExperience() {
               'final-video-resume+=0.14',
             )
 
-          if (review && hero) addGalleryReviewMotion(timeline, review, hero)
+          if (review && hero) reviewWindow = addGalleryReviewMotion(timeline, review, hero, pricing)
 
-          const syncNavigationTheme = () => {
-            const time = timeline.time()
-            navigation?.toggleAttribute(
-              'data-analysis-theme',
-              time >= 0.24 && time < timeline.labels['gallery-theme'],
-            )
+          timeline.eventCallback('onUpdate', () => syncIntroTimeline(timeline))
+          syncIntroTimeline(timeline)
+
+          const pricingContent = pricing?.querySelector('.intro-pricing__content')
+          const pricingStage = pricing?.querySelector('.intro-pricing__stage')
+          const closing = pricing?.querySelector('.intro-pricing__closing')
+          const closingModel = closing?.querySelector('.intro-pricing__closing-model')
+          const closingButton = closing?.querySelector('.intro-pricing__closing-button')
+          let closingMotion: GSAPTimeline | undefined
+          if (pricingContent && pricingStage && closing && closingModel && closingButton) {
+            const closingWords = closing.querySelectorAll('.intro-pricing__closing-word')
+            gsap.set(closingModel, { autoAlpha: 0, y: 24, scale: 0.92 })
+            gsap.set(closingWords, { opacity: 0, y: 8, filter: 'blur(6px)' })
+            gsap.set(closingButton, { autoAlpha: 0, y: 12 })
+            closingMotion = gsap.timeline({
+              scrollTrigger: {
+                trigger: pricingStage,
+                start: 'bottom bottom',
+                end: () => `+=${Math.round(window.innerHeight * 1.05)}`,
+                pin: true,
+                scrub: 0.65,
+              },
+            })
+            closingMotion
+              .addLabel('closing-reveal', 0.4)
+              .to(pricingContent, { autoAlpha: 0, filter: 'blur(12px)', duration: 0.54, ease: 'sine.inOut' }, 'closing-reveal')
+              .to(closingModel, {
+                autoAlpha: 1, y: 0, scale: 1, duration: 0.42, ease: 'sine.out',
+              }, 'closing-reveal+=0.39')
+              .to(closingWords, {
+                opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.25,
+                stagger: 0.035, ease: 'sine.out',
+              }, 'closing-reveal+=0.58')
+              .to(closingButton, { autoAlpha: 1, y: 0, duration: 0.22, ease: 'sine.out' }, '-=0.09')
           }
-          timeline.eventCallback('onUpdate', syncNavigationTheme)
-          syncNavigationTheme()
 
           const tick = (time: number) => {
             lenis.raf(time * 1000)
@@ -572,12 +644,19 @@ function IntroExperience() {
           return () => {
             timeline.scrollTrigger?.kill()
             timeline.kill()
+            closingMotion?.scrollTrigger?.kill()
+            closingMotion?.kill()
+            syncReviewTutorial('inactive')
             navigation?.removeAttribute('data-analysis-theme')
+            pricing?.removeAttribute('data-visible')
+            tutorialStudio?.removeAttribute('data-tutorial-zoom')
+            tutorialStudio?.removeAttribute('data-tutorial-dock-exiting')
             lenis.off('scroll', onScroll)
             gsap.ticker.remove(tick)
             edge?.dispose()
             frames.forEach((frame) => frame.dispose?.())
             fullscreenFrame?.dispose()
+            reviewWindow?.dispose()
             frameCaption?.style.removeProperty('transform')
             gsap.ticker.lagSmoothing(500, 33)
             lenis.destroy()
@@ -587,9 +666,16 @@ function IntroExperience() {
         media.add('(prefers-reduced-motion: reduce)', () => {
           const hero = heroRef.current
           const review = galleryReviewRef.current
+          const tutorialStudio = review?.querySelector('[data-workspace-studio]')
           const lastComment = review?.querySelector<HTMLElement>('[data-review-comment]:last-child')
-          const syncStaticAnalysis = ({ progress }: { progress: number }) => {
-            syncScene(progress)
+          const syncStaticAnalysis = ({ progress: scrollProgress }: { progress: number }) => {
+            syncScene(scrollProgress)
+            const tutorialProgress = scrollProgress / 0.88
+            const covered = tutorialProgress >= 1.1
+            const approaching = tutorialProgress >= 0.95 && tutorialProgress < 0.97
+            syncReviewTutorial(tutorialProgress >= 0.97 && !covered ? 'active' : approaching ? 'approaching' : 'inactive')
+            tutorialStudio?.toggleAttribute('data-tutorial-zoom', tutorialProgress >= 1.04 && !covered)
+            const progress = Math.min(tutorialProgress / 0.78, 1)
             const active = progress >= 0.39
             const galleryVisible = progress >= 0.68
             const reviewStage =
@@ -606,6 +692,9 @@ function IntroExperience() {
             hero?.toggleAttribute('data-static-timeline-preview', progress >= 0.95 && progress < 0.975)
             hero?.toggleAttribute('data-static-review-ai', progress >= 0.975)
             hero?.toggleAttribute('data-static-review-ai-focus', progress >= 0.985 && progress < 0.995)
+            hero?.toggleAttribute('data-static-review-preview-expanded', tutorialProgress >= 0.85)
+            hero?.toggleAttribute('data-static-review-monitor-close', tutorialProgress >= 0.95)
+            hero?.toggleAttribute('data-static-review-window', covered)
             if (reviewStage) hero?.setAttribute('data-static-review-stage', reviewStage)
             else hero?.removeAttribute('data-static-review-stage')
             if (galleryVisible && !reviewStage && review && lastComment) {
@@ -617,6 +706,7 @@ function IntroExperience() {
               hero?.style.removeProperty('--intro-review-pan')
             }
             navigation?.toggleAttribute('data-analysis-theme', active && !galleryVisible)
+            pricing?.toggleAttribute('data-visible', covered)
           }
           const trigger = ScrollTrigger.create({
             trigger: sceneRef.current,
@@ -629,15 +719,21 @@ function IntroExperience() {
 
           return () => {
             trigger.kill()
+            syncReviewTutorial('inactive')
             hero?.removeAttribute('data-static-analysis')
             hero?.removeAttribute('data-static-final-frame')
             hero?.removeAttribute('data-static-gallery')
             hero?.removeAttribute('data-static-timeline-preview')
             hero?.removeAttribute('data-static-review-ai')
             hero?.removeAttribute('data-static-review-ai-focus')
+            hero?.removeAttribute('data-static-review-preview-expanded')
+            hero?.removeAttribute('data-static-review-monitor-close')
+            hero?.removeAttribute('data-static-review-window')
             hero?.removeAttribute('data-static-review-stage')
+            tutorialStudio?.removeAttribute('data-tutorial-zoom')
             hero?.style.removeProperty('--intro-review-pan')
             navigation?.removeAttribute('data-analysis-theme')
+            pricing?.removeAttribute('data-visible')
           }
         })
       },
@@ -653,154 +749,151 @@ function IntroExperience() {
     <div className="intro-shell min-h-svh bg-white text-[#16181d]">
       <NavigationHeader
         analysisTheme
-        className={`intro-nav ${navHidden ? 'pointer-events-none -translate-y-full focus-within:translate-y-0' : 'translate-y-0'}`}
+        className={`intro-nav ${navHidden ? 'pointer-events-none translate-y-[calc(-100%_-_1px)] focus-within:translate-y-0' : 'translate-y-0'}`}
         auth="guest"
         homeHref="/"
-        links={[
-          { label: '서비스', href: '#service' },
-          { label: '프로젝트 소개', href: '#projects' },
-          { label: '팀 소개', href: '/about/team', showOnMobile: true },
-        ]}
+        links={INTRO_LINKS}
         loginHref="/login"
         signupHref="/signup"
       />
-      <main ref={sceneRef} id="service" aria-label="소개 페이지" className="intro-page">
-        <section ref={heroRef} className="intro-hero" aria-labelledby="intro-hero-title">
-          <div ref={shadeRef} className="intro-hero__shade" aria-hidden="true" />
-          <div className="intro-hero__frame-word" aria-hidden="true">
-            <span className="intro-hero__frame-glyph">
-              <span>어</span>
-            </span>
-            <span className="intro-hero__frame-glyph">
-              <span>떤</span>
-            </span>
-            <span className="intro-hero__frame-caption">
-              <span>영상이든</span>
-            </span>
-          </div>
-          <div ref={frameLayerRef} className="intro-hero__frames" aria-hidden="true">
-            {FRAME_PATHS.map((path) => (
-              <div
-                key={path.frames}
-                className="intro-hero__frame"
-                style={
-                  {
-                    '--intro-frame-scale': path.scale,
-                    '--intro-frame-ratio': path.ratio,
-                  } as CSSProperties
-                }
-              >
-                <canvas className="intro-hero__frame-image" width={0} height={0} />
-              </div>
-            ))}
-          </div>
-          <div ref={galleryRef} className="intro-hero__gallery" aria-hidden="true">
-            <div className="intro-hero__gallery-layout">
-              <div className="intro-hero__gallery-column">
-                <div className="intro-hero__gallery-card">
-                  <img src={galleryForest} alt="" loading="lazy" decoding="async" />
-                </div>
-                <div className="intro-hero__gallery-card">
-                  <img
-                    src={galleryPath}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    style={{ objectPosition: 'center 72%' }}
-                  />
-                </div>
-              </div>
-              <div className="intro-hero__gallery-column">
-                <div className="intro-hero__gallery-card">
-                  <img
-                    src={galleryPortrait}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    style={{ objectPosition: 'center 38%' }}
-                  />
-                </div>
-                <div className="intro-hero__gallery-card">
-                  <img src={galleryCloseup} alt="" loading="lazy" decoding="async" />
-                </div>
-              </div>
+      <main aria-label="소개 페이지">
+        <div ref={sceneRef} id="service" className="intro-page">
+          <section ref={heroRef} className="intro-hero" aria-labelledby="intro-hero-title">
+            <div ref={shadeRef} className="intro-hero__shade" aria-hidden="true" />
+            <div className="intro-hero__frame-word" aria-hidden="true">
+              <span className="intro-hero__frame-glyph">
+                <span>어</span>
+              </span>
+              <span className="intro-hero__frame-glyph">
+                <span>떤</span>
+              </span>
+              <span className="intro-hero__frame-caption">
+                <span>영상이든</span>
+              </span>
             </div>
-          </div>
-          <div ref={finalFrameRef} className="intro-hero__final-frame" aria-hidden="true">
-            <div className="intro-hero__final-crop">
-              <video
-                className="intro-hero__final-video"
-                src={bigVideo}
-                poster={bigVideoPoster}
-                preload="none"
-                muted
-                playsInline
-              />
-            </div>
-          </div>
-          <GalleryReviewComments ref={galleryReviewRef} />
-          <canvas ref={analysisEdgeRef} className="intro-hero__analysis-edge" aria-hidden="true" />
-          <div ref={analysisCopyRef} className="intro-hero__analysis-copy">
-            <h2>
-              수많은 장면 속,
-              <br />
-              주목해야 할 순간.
-            </h2>
-            <p>
-              AI가 사용자가 설정한 심의 기준에 따라 영상을 분석하고, 검토가 필요한 구간을
-              표시합니다.
-            </p>
-          </div>
-
-          <div className="intro-hero__layout">
-            <div ref={copyRef} className="intro-hero__copy">
-              <h1 id="intro-hero-title">
-                한 장면이
-                <br />
-                영상을 바꾼다
-              </h1>
-            </div>
-
-            <div ref={modelRef} className="intro-hero__model" aria-hidden="true">
-              <div ref={modelZoomRef} className="intro-hero__model-zoom">
-                <Suspense
-                  fallback={
-                    <div className="intro-hero__model-fallback">
-                      <BrandLogo variant="symbol" width={248} decorative />
-                    </div>
+            <div ref={frameLayerRef} className="intro-hero__frames" aria-hidden="true">
+              {FRAME_PATHS.map((path) => (
+                <div
+                  key={path.frames}
+                  className="intro-hero__frame"
+                  style={
+                    {
+                      '--intro-frame-scale': path.scale,
+                      '--intro-frame-ratio': path.ratio,
+                    } as CSSProperties
                   }
                 >
-                  <ThreeLogoModel paused={modelPaused} scrollTurnRef={scrollTurnRef} />
-                </Suspense>
+                  <canvas className="intro-hero__frame-image" width={0} height={0} />
+                </div>
+              ))}
+            </div>
+            <div ref={galleryRef} className="intro-hero__gallery" aria-hidden="true">
+              <div className="intro-hero__gallery-layout">
+                <div className="intro-hero__gallery-column">
+                  <div className="intro-hero__gallery-card">
+                    <img src={galleryForest} alt="" loading="lazy" decoding="async" />
+                  </div>
+                  <div className="intro-hero__gallery-card">
+                    <img
+                      src={galleryPath}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      style={{ objectPosition: 'center 72%' }}
+                    />
+                  </div>
+                </div>
+                <div className="intro-hero__gallery-column">
+                  <div className="intro-hero__gallery-card">
+                    <img
+                      src={galleryPortrait}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      style={{ objectPosition: 'center 38%' }}
+                    />
+                  </div>
+                  <div className="intro-hero__gallery-card">
+                    <img src={galleryCloseup} alt="" loading="lazy" decoding="async" />
+                  </div>
+                </div>
               </div>
             </div>
-
-            <div ref={brandRef} className="intro-hero__brand">
-              <BrandLogo variant="wordmark" width={430} />
-              <CommonButtonLink variant="ctaDark" href="/login" className="intro-hero__login">
-                로그인 하러가기
-              </CommonButtonLink>
+            <div ref={finalFrameRef} className="intro-hero__final-frame" aria-hidden="true">
+              <div className="intro-hero__final-crop">
+                <video
+                  className="intro-hero__final-video"
+                  src={bigVideo}
+                  poster={bigVideoPoster}
+                  preload="none"
+                  muted
+                  playsInline
+                />
+              </div>
             </div>
-
-            <div ref={darkCopyRef} className="intro-hero__dark-copy">
-              <h2>
-                <span className="sr-only">{DARK_HEADLINE.join(' ')}</span>
-                <span aria-hidden="true">
-                  <RevealText text={DARK_HEADLINE[0]} />
-                  <br />
-                  <RevealText text={DARK_HEADLINE[1]} />
-                </span>
-              </h2>
+            <GalleryReviewComments ref={galleryReviewRef} tutorialStage={reviewTutorialStage} />
+            <canvas ref={analysisEdgeRef} className="intro-hero__analysis-edge" aria-hidden="true" />
+            <div ref={analysisCopyRef} className="intro-hero__analysis-copy">
+              <h2>AI가 분석해 주니까</h2>
               <p>
-                <span className="sr-only">{DARK_DESCRIPTION}</span>
-                <span aria-hidden="true">
-                  <RevealText text={DARK_DESCRIPTION} />
-                </span>
+                설정한 심의 기준에 따라
+                <br />
+                검토가 필요한 장면을 타임라인에 표시합니다
               </p>
             </div>
-          </div>
-        </section>
+
+            <div className="intro-hero__layout">
+              <div ref={copyRef} className="intro-hero__copy">
+                <h1 id="intro-hero-title">
+                  한 장면이
+                  <br />
+                  영상을 바꾼다
+                </h1>
+              </div>
+
+              <div ref={modelRef} className="intro-hero__model" aria-hidden="true">
+                <div ref={modelZoomRef} className="intro-hero__model-zoom">
+                  <Suspense
+                    fallback={
+                      <div className="intro-hero__model-fallback">
+                        <BrandLogo variant="symbol" width={248} decorative />
+                      </div>
+                    }
+                  >
+                    <ThreeLogoModel paused={modelPaused} scrollTurnRef={scrollTurnRef} />
+                  </Suspense>
+                </div>
+              </div>
+
+              <div ref={brandRef} className="intro-hero__brand">
+                <BrandLogo variant="wordmark" width={430} />
+                <CommonButtonLink variant="ctaDark" href="/login" className="intro-hero__login">
+                  로그인 하러가기
+                </CommonButtonLink>
+              </div>
+
+              <div ref={darkCopyRef} className="intro-hero__dark-copy">
+                <h2>
+                  <span className="sr-only">{DARK_HEADLINE.join(' ')}</span>
+                  <span aria-hidden="true">
+                    <RevealText text={DARK_HEADLINE[0]} />
+                    <br />
+                    <RevealText text={DARK_HEADLINE[1]} />
+                  </span>
+                </h2>
+                <p>
+                  <span className="sr-only">{DARK_DESCRIPTION}</span>
+                  <span aria-hidden="true">
+                    <RevealText text={DARK_DESCRIPTION} />
+                  </span>
+                </p>
+              </div>
+            </div>
+          </section>
+        </div>
+        <IntroPricing ref={pricingRef} />
       </main>
+      <IntroFooter />
     </div>
   )
 }

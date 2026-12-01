@@ -1,10 +1,17 @@
+import { getFullscreenGenieShape } from './genieFrame'
+
 export function getGalleryReviewPan(review: HTMLElement, comment: HTMLElement) {
   const layout = comment.closest<HTMLElement>('.intro-review__layout')
   const bottom = (layout?.offsetTop ?? 0) + comment.offsetTop + comment.offsetHeight
   return `${Math.min(0, review.clientHeight - bottom - 16)}px`
 }
 
-export function addGalleryReviewMotion(timeline: GSAPTimeline, review: HTMLElement, hero: HTMLElement) {
+export function addGalleryReviewMotion(
+  timeline: GSAPTimeline,
+  review: HTMLElement,
+  hero: HTMLElement,
+  pricingSection: HTMLElement | null,
+) {
   const comments = review.querySelectorAll<HTMLElement>('[data-review-comment]')
   const lastComment = comments[comments.length - 1]
   const emphasis = review.querySelector<HTMLElement>('[data-review-emphasis]')
@@ -63,8 +70,9 @@ export function addGalleryReviewMotion(timeline: GSAPTimeline, review: HTMLEleme
     timeline
       .to(tagline, { autoAlpha: 0, duration: 0.24, ease: 'sine.inOut' })
       .addLabel('review-workspace-reveal', '>+=0.05')
-      .fromTo(workspace, { autoAlpha: 0, y: 14 }, {
-        autoAlpha: 1, y: 0, duration: 0.28, ease: 'power2.out', immediateRender: false,
+      .fromTo(workspace, { autoAlpha: 0, '--intro-review-workspace-offset': '14px' }, {
+        autoAlpha: 1, '--intro-review-workspace-offset': '0px',
+        duration: 0.28, ease: 'power2.out', immediateRender: false,
       }, 'review-workspace-reveal')
       .fromTo(workspaceComments, { autoAlpha: 0, y: 10 }, {
         autoAlpha: 1, y: 0, duration: 0.22, stagger: 0.22, ease: 'power2.out', immediateRender: false,
@@ -128,6 +136,137 @@ export function addGalleryReviewMotion(timeline: GSAPTimeline, review: HTMLEleme
         .to(aiReview, { scale: 1, duration: 0.4, ease: 'sine.inOut' }, 'review-ai-settle')
         .to(backdrop, { autoAlpha: 0, duration: 0.4, ease: 'sine.inOut' }, 'review-ai-settle')
         .to({}, { duration: 0.4 })
+    }
+
+    const playerPreview = workspace.querySelector<HTMLElement>('[data-workspace-player-preview]')
+    const studio = workspace.querySelector<HTMLElement>('[data-workspace-studio]')
+    const reviewDetails = workspace.querySelectorAll('[data-workspace-player-timeline], [data-workspace-panel]')
+    if (playerPreview && studio) {
+      // Extend past the viewport clip to cover subpixel seams during the transform.
+      const studioBleed = 1
+      timeline
+        .addLabel('review-player-expand')
+        .to(reviewDetails, {
+          autoAlpha: 0, duration: 0.32, ease: 'sine.inOut',
+        }, 'review-player-expand')
+        .set(studio, { zIndex: 3 }, 'review-player-expand')
+        .to(studio, {
+          width: () => workspace.clientWidth + studioBleed * 2,
+          height: () => workspace.clientHeight + studioBleed * 2,
+          x: () => workspace.getBoundingClientRect().left - playerPreview.getBoundingClientRect().left - studioBleed,
+          y: () => workspace.getBoundingClientRect().top - playerPreview.getBoundingClientRect().top - studioBleed,
+          borderRadius: 0,
+          '--intro-review-studio-expanded': 1,
+          duration: 0.65, ease: 'sine.inOut',
+        }, 'review-player-expand')
+        .to({}, { duration: 0.2 })
+        .addLabel('review-monitor-approach')
+        .to(studio, {
+          '--intro-review-monitor-approach': 1, duration: 0.66, ease: 'sine.inOut',
+        }, 'review-monitor-approach')
+        .addLabel('review-tutorial-dock')
+        .to({}, { duration: 0.24 })
+
+      const display = studio.querySelector<HTMLElement>('.intro-review__workspace-display')
+      const dock = display?.querySelector<HTMLElement>('.intro-review__tutorial-dock')
+      const pricing = dock?.querySelector<HTMLElement>('[data-tutorial-pricing]')
+      const panel = display?.querySelector<HTMLElement>('[data-workspace-window]')
+      if (!display || !dock || !pricing || !panel) return
+
+      const windowHeading = panel.querySelector<HTMLElement>('.intro-pricing__header--window')
+      const pricingHeading = pricingSection?.querySelector<HTMLElement>('.intro-pricing__header')
+      const renderHeading = () => {
+        if (!windowHeading || !pricingHeading) return
+
+        const screen = display.getBoundingClientRect()
+        if (!screen.width || !display.offsetWidth) return
+
+        // Match the page heading's position and cancel the monitor's scale to avoid a jump at the handoff.
+        const heading = pricingHeading.getBoundingClientRect()
+        const inverseScale = display.offsetWidth / screen.width
+        const x = (heading.left - screen.left) * inverseScale
+        const y = (heading.top - screen.top) * inverseScale
+        windowHeading.style.width = `${heading.width}px`
+        windowHeading.style.transform = `translate(${x}px, ${y}px) scale(${inverseScale})`
+      }
+
+      const windowMotion = { progress: 0 }
+      const resetWindow = () => panel.style.removeProperty('clip-path')
+      const renderWindow = () => {
+        const { progress } = windowMotion
+        if (progress === 0) {
+          resetWindow()
+          return
+        }
+        if (progress === 1) {
+          panel.style.clipPath = 'none'
+          return
+        }
+
+        const { clientWidth: width, clientHeight: height } = display
+        if (!width || !height) return
+
+        // The window starts at the coin icon in the display's coordinate system.
+        const origin = {
+          x: dock.offsetLeft + dock.clientLeft + pricing.offsetLeft + pricing.offsetWidth / 2,
+          y: dock.offsetTop + dock.clientTop + pricing.offsetTop + pricing.offsetHeight / 2,
+        }
+        panel.style.clipPath = getFullscreenGenieShape(width, height, progress, origin).clipPath
+      }
+
+      const approachScale = 1.28
+      const coverScale = () => Math.max(
+        approachScale,
+        workspace.clientWidth / display.clientWidth,
+        workspace.clientHeight / display.clientHeight,
+      ) * 1.025 // Leave room for the bezel around the screen opening.
+
+      timeline
+        .to({}, { duration: 0.34 })
+        .addLabel('review-tutorial-zoom')
+        .to(studio, {
+          '--intro-review-monitor-zoom': approachScale, duration: 0.78, ease: 'sine.inOut',
+        }, 'review-tutorial-zoom')
+        .to(pricing, {
+          '--intro-review-pricing-reveal': 1, duration: 0.14, ease: 'power2.out',
+        }, 'review-tutorial-zoom')
+        .addLabel('review-tutorial-window', 'review-tutorial-zoom+=0.17')
+        .addLabel('review-tutorial-dock-exit', 'review-tutorial-window+=0.80')
+        .set(panel, { visibility: 'visible' }, 'review-tutorial-window')
+        .to(studio, {
+          '--intro-review-window-shade': 0.2, duration: 0.46, ease: 'sine.inOut',
+        }, 'review-tutorial-window')
+        .to(windowMotion, {
+          progress: 1, duration: 0.94, ease: 'none', onUpdate: renderWindow,
+        }, 'review-tutorial-window')
+        .to(studio, {
+          '--intro-review-monitor-zoom': coverScale, duration: 0.6, ease: 'sine.inOut',
+        }, 'review-tutorial-zoom+=0.78')
+        .addLabel('review-tutorial-cover')
+        .to({}, { duration: 0.18 })
+
+      if (windowHeading && pricingHeading) {
+        timeline
+          .addLabel('review-tutorial-heading', 'review-tutorial-window+=0.82')
+          .fromTo(windowHeading.querySelectorAll('.intro-pricing__preview-word'), { opacity: 0, y: 8, filter: 'blur(5px)' }, {
+            opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.16, stagger: 0.045,
+            ease: 'sine.out', immediateRender: false,
+          }, 'review-tutorial-heading')
+          .fromTo(windowHeading.querySelector('p'), { opacity: 0, y: 7 }, {
+            opacity: 1, y: 0, duration: 0.20,
+            ease: 'sine.out', immediateRender: false,
+          }, 'review-tutorial-heading+=0.17')
+      }
+
+      return {
+        render: renderWindow,
+        renderHeading,
+        dispose: () => {
+          resetWindow()
+          windowHeading?.style.removeProperty('width')
+          windowHeading?.style.removeProperty('transform')
+        },
+      }
     }
   }
 }

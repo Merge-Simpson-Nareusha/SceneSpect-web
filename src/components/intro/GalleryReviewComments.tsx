@@ -1,6 +1,6 @@
 import type { CSSProperties, Ref } from 'react'
-import workspacePreview from '../../assets/intro/review-workspace-preview.png'
 import AIReviewCard from '../project-work/AIReviewCard'
+import ReviewTutorialPlayer, { type ReviewTutorialStage } from './ReviewTutorialPlayer'
 import './GalleryReviewComments.css'
 
 const REVIEW_DIALOGUE = [
@@ -20,7 +20,13 @@ const TIMELINE_PREVIEW_SECONDS = WORKSPACE_COMMENTS[0].seconds
 const AI_REVIEW_SECONDS = 3
 const timelinePosition = (seconds: number) => `${seconds / WORKSPACE_DURATION * 100}%`
 
-export default function GalleryReviewComments({ ref }: { ref: Ref<HTMLDivElement> }) {
+export default function GalleryReviewComments({
+  ref,
+  tutorialStage,
+}: {
+  ref: Ref<HTMLDivElement>
+  tutorialStage: ReviewTutorialStage
+}) {
   return (
     <div ref={ref} className="intro-review">
       <div className="intro-review__layout">
@@ -52,9 +58,14 @@ export default function GalleryReviewComments({ ref }: { ref: Ref<HTMLDivElement
         <div className="intro-review__workspace-backdrop" data-timeline-backdrop aria-hidden="true" />
         <div className="intro-review__workspace-layout">
           <div className="intro-review__workspace-player">
-            <img className="intro-review__workspace-preview" src={workspacePreview} alt="SceneSpect 인트로 화면" width={1600} height={1004} loading="lazy" />
+            <div className="intro-review__workspace-preview" data-workspace-player-preview>
+              <div className="intro-review__workspace-studio" data-workspace-studio>
+                <ReviewTutorialPlayer stage={tutorialStage} />
+              </div>
+            </div>
             <div
               className="intro-review__workspace-timeline"
+              data-workspace-player-timeline
               style={{ '--intro-timeline-preview-position': timelinePosition(TIMELINE_PREVIEW_SECONDS) } as CSSProperties}
             >
               {WORKSPACE_COMMENTS.map(({ seconds }) => (
@@ -82,7 +93,7 @@ export default function GalleryReviewComments({ ref }: { ref: Ref<HTMLDivElement
               </svg>
             </div>
           </div>
-          <section className="intro-review__workspace-panel" aria-labelledby="intro-review-workspace-title">
+          <section className="intro-review__workspace-panel" data-workspace-panel aria-labelledby="intro-review-workspace-title">
             <h2 id="intro-review-workspace-title">검토할 구간</h2>
             <div className="intro-review__workspace-ai" data-workspace-ai>
               <div>
