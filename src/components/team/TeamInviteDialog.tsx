@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { ApiError, getApiErrorMessage } from '../../services/api'
 import { commonStyles } from '../common/styles'
 import TeamCreateButton from './TeamCreateButton'
 
@@ -6,7 +7,7 @@ export type TeamInviteDialogProps = {
   teamName: string
   teamCode: string
   onClose: () => void
-  onInviteEmail?: (email: string) => boolean | Promise<boolean>
+  onInviteEmail?: (email: string) => Promise<void>
 }
 
 export default function TeamInviteDialog({
@@ -19,6 +20,7 @@ export default function TeamInviteDialog({
   const emailInputId = useId()
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
+  const [sending, setSending] = useState(false)
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -34,23 +36,22 @@ export default function TeamInviteDialog({
   const handleInvite = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const normalizedEmail = email.trim().toLowerCase()
-    if (!normalizedEmail) return
+    if (!normalizedEmail || !onInviteEmail || sending) return
 
-    if (!onInviteEmail) {
-      console.warn('[API] 이메일 초대 엔드포인트가 제공된 명세에 없어 요청을 보내지 않았습니다.')
-      return
-    }
-
+    setSending(true)
+    setMessage('')
     try {
-      const sent = await onInviteEmail(normalizedEmail)
-      if (!sent) {
-        setMessage('이 이메일은 이미 팀에 있거나 초대 대기 중입니다.')
-        return
-      }
+      await onInviteEmail(normalizedEmail)
       setEmail('')
       setMessage('초대 메일을 보냈습니다.')
-    } catch {
-      setMessage('초대 메일을 보내지 못했습니다.')
+    } catch (error) {
+      setMessage(
+        error instanceof ApiError && error.status === 409
+          ? '이미 팀에 가입된 이메일입니다.'
+          : getApiErrorMessage(error, '초대 메일을 보내지 못했습니다.'),
+      )
+    } finally {
+      setSending(false)
     }
   }
 
@@ -123,7 +124,7 @@ export default function TeamInviteDialog({
                 setMessage('')
               }}
               placeholder="example@email.com"
-              disabled={!onInviteEmail}
+              disabled={!onInviteEmail || sending}
               className={`h-12 w-full rounded-lg border border-[#e3e6eb] px-3 text-base font-normal outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20 sm:px-4 sm:text-lg ${commonStyles.focus}`}
             />
             <div className="h-[28px] overflow-hidden" aria-live="polite">
@@ -150,11 +151,11 @@ export default function TeamInviteDialog({
           </button>
           <TeamCreateButton
             type="submit"
-            disabled={!onInviteEmail}
-            title={onInviteEmail ? undefined : '이메일 초대 API가 아직 제공되지 않았습니다'}
+            disabled={!onInviteEmail || sending}
+            title={onInviteEmail ? undefined : '팀장과 부팀장이 이메일로 초대할 수 있습니다'}
             className="w-full sm:w-auto"
           >
-            이메일로 초대
+            {sending ? '발송 중…' : '이메일로 초대'}
           </TeamCreateButton>
         </footer>
       </form>

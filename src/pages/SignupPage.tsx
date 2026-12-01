@@ -30,6 +30,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import type { AuthUser } from '../services/auth'
 import { getApiErrorMessage } from '../services/api'
+import { getPendingTeamInvitation, teamInvitationPath } from '../services/pendingTeamInvitation'
 import {
   createTeam as createTeamRequest,
   getTeams,
@@ -293,6 +294,10 @@ const SignupPage = ({ error = null }: SignupPageProps) => {
 
   const handleOpenTeams = async () => {
     if (!completedUser || isPreparingTeam) return
+    if (getPendingTeamInvitation()) {
+      navigate(teamInvitationPath, { replace: true })
+      return
+    }
 
     setIsPreparingTeam(true)
     setTeamSetupError('')
