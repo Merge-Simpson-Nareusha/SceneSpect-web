@@ -7,6 +7,8 @@ import SignupPage from './pages/SignupPage'
 import TeamListPage from './pages/TeamListPage'
 import ProjectWorkPage from './pages/ProjectWorkPage'
 import ProjectListPage from './pages/ProjectListPage'
+import TeamInvitationPage from './pages/TeamInvitationPage'
+import { teamInvitationPath } from './services/pendingTeamInvitation'
 
 const ProjectSettingsFlowPreview = import.meta.env.DEV
   ? lazy(() => import('./dev/ProjectSettingsFlowPreview'))
@@ -23,6 +25,7 @@ function App() {
           <Route path="/password/forgot" element={<PasswordResetPage />} />
           <Route path="/password/reset" element={<PasswordChangePage />} />
           <Route path="/teams" element={<TeamListPage />} />
+          <Route path={teamInvitationPath} element={<TeamInvitationPage />} />
           <Route path="/teams/:teamId/projects" element={<ProjectListPage />} />
           <Route path="/projects/work" element={<ProjectWorkPage />} />
           {ProjectSettingsFlowPreview && (

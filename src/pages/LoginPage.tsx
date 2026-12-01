@@ -10,6 +10,7 @@ import scenespectLogoLight from '../assets/logos/scenespect-logo-light.svg'
 import scenespectLogoSymbol from '../assets/logos/scenespect-logo-symbol.svg'
 import { ApiError, getApiErrorMessage } from '../services/api'
 import { login } from '../services/auth'
+import { getPendingTeamInvitation, teamInvitationPath } from '../services/pendingTeamInvitation'
 
 function LoginPage() {
   const navigate = useNavigate()
@@ -29,7 +30,10 @@ function LoginPage() {
     setLoginError('')
     try {
       const user = await login(email.trim(), password)
-      navigate('/teams', { replace: true, state: { accountName: user.nickname } })
+      navigate(getPendingTeamInvitation() ? teamInvitationPath : '/teams', {
+        replace: true,
+        state: { accountName: user.nickname },
+      })
     } catch (error) {
       setLoginError(
         error instanceof ApiError && error.status === 401

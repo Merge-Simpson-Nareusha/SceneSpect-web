@@ -23,6 +23,7 @@ import {
   getTeamJoinRequests,
   getTeamMembers,
   getTeams,
+  inviteTeamMember,
   joinTeam as joinTeamRequest,
   removeTeamMember,
   reviewTeamJoinRequest,
@@ -760,6 +761,11 @@ export default function TeamListPage() {
           teamName={inviteTeam.name}
           teamCode={inviteTarget.code}
           onClose={() => setInviteTarget(null)}
+          onInviteEmail={
+            inviteTeam.role === '팀장' || inviteTeam.role === '부팀장'
+              ? (email) => inviteTeamMember(inviteTeam.id, email)
+              : undefined
+          }
         />
       )}
     </div>

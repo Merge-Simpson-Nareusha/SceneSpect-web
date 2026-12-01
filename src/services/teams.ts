@@ -77,6 +77,20 @@ export function joinTeam(joinCode: string, nickname: string) {
   )
 }
 
+export function inviteTeamMember(teamId: string, email: string) {
+  return apiRequest<void>(`/api/v1/teams/${encodeURIComponent(teamId)}/invitations`, {
+    method: 'POST',
+    body: { email },
+  })
+}
+
+export function acceptTeamInvitation(token: string) {
+  return apiRequest<{ teamId: string }>('/api/v1/teams/invitations/accept', {
+    method: 'POST',
+    body: { token },
+  })
+}
+
 export function getTeam(teamId: string) {
   return apiRequest<{ team: ApiTeam }>(`/api/v1/teams/${encodeURIComponent(teamId)}`)
 }
