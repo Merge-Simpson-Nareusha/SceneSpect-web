@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
+import { SIGNED_IN_NAVIGATION_LINKS } from '../components/layout/navigationLinks'
 import uploadIcon from '../assets/icons/project-work/upload.svg'
 import { commonStyles } from '../components/common/styles'
 import { AIReviewCard, SceneRow, ThumbnailDropzone, VersionRow } from '../components/project-work'
@@ -559,7 +560,7 @@ export default function ProjectWorkPage() {
           onLogout={handleLogout}
           homeHref={listPath}
           onHomeClick={() => navigate(listPath)}
-          links={[{ label: '내 팀', href: '/teams' }]}
+          links={SIGNED_IN_NAVIGATION_LINKS}
         />
       ) : (
         <NavigationHeader

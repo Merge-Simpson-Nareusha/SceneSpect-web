@@ -26,9 +26,10 @@ export type NavigationHeaderProps = HeaderAuthProps & {
   className?: string
 }
 
-/** 데스크톱 공통 헤더. API 대신 props로 사용자 정보와 동작을 전달합니다. */
+/** 공통 헤더. API 대신 props로 사용자 정보와 동작을 전달합니다. */
 export default function NavigationHeader(props: NavigationHeaderProps) {
   const { homeHref, links, activeHref, sticky = false, className = '' } = props
+  const mobileLinks = links.filter(({ showOnMobile }) => showOnMobile)
   const focusClasses = commonStyles.focus
   const logoSize = 'max-lg:w-[clamp(104px,22vw,164px)]'
   const accountState =
@@ -39,7 +40,9 @@ export default function NavigationHeader(props: NavigationHeaderProps) {
     <header
       className={`${sticky ? 'sticky top-0 z-50' : 'relative z-10'} w-full bg-white/80 text-[#16181d] backdrop-blur-[20px] ${className}`}
     >
-      <div className="mx-auto grid h-[80px] max-w-[1512px] grid-cols-[minmax(0,1fr)_minmax(0,160px)] items-center gap-x-[16px] px-5 py-[12px] lg:grid-cols-[minmax(164px,1fr)_auto_minmax(164px,1fr)] lg:gap-x-[24px] lg:px-[clamp(24px,3.97vw,60px)]">
+      <div
+        className={`mx-auto grid min-h-[80px] max-w-[1512px] grid-cols-[minmax(0,1fr)_minmax(0,160px)] grid-rows-[56px_auto] items-center gap-x-[16px] gap-y-1 px-5 py-[12px] lg:h-[80px] lg:grid-cols-[minmax(164px,1fr)_auto_minmax(164px,1fr)] lg:grid-rows-1 lg:gap-x-[24px] lg:gap-y-0 lg:px-[clamp(24px,3.97vw,60px)] ${mobileLinks.length ? '' : 'max-lg:grid-rows-[56px]'}`}
+      >
         <a
           href={homeHref}
           onClick={(event) => {
@@ -82,16 +85,6 @@ export default function NavigationHeader(props: NavigationHeaderProps) {
           ))}
         </nav>
         <div className="flex min-w-0 items-center justify-end gap-[8px]">
-          {links.filter(({ showOnMobile }) => showOnMobile).map(({ label, href }) => (
-            <a
-              key={href}
-              href={href}
-              aria-current={activeHref === href ? 'page' : undefined}
-              className={`flex min-h-[44px] items-center rounded-[5px] text-[13px] whitespace-nowrap hover:text-[#2962ff] lg:hidden ${focusClasses}`}
-            >
-              {label}
-            </a>
-          ))}
           {props.auth === 'guest' ? (
             <div className="flex items-center gap-2">
               <CommonButtonLink className={props.analysisTheme ? 'intro-nav__action' : ''} href={props.loginHref}>
@@ -119,6 +112,23 @@ export default function NavigationHeader(props: NavigationHeaderProps) {
             />
           )}
         </div>
+        {mobileLinks.length > 0 && (
+          <nav
+            aria-label="모바일 주 메뉴"
+            className="col-span-2 flex min-w-0 items-center gap-6 overflow-x-auto whitespace-nowrap text-[13px] leading-[20px] lg:hidden"
+          >
+            {mobileLinks.map(({ label, href }) => (
+              <a
+                key={href}
+                href={href}
+                aria-current={activeHref === href ? 'page' : undefined}
+                className={`flex min-h-[28px] shrink-0 items-center ${commonStyles.controlRadius} transition-colors duration-150 hover:text-[#2962ff] motion-reduce:transition-none ${activeHref === href ? 'text-[#2962ff]' : ''} ${focusClasses}`}
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
+        )}
       </div>
     </header>
   )

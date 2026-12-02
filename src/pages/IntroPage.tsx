@@ -8,8 +8,8 @@ import {
   useState,
   type CSSProperties,
 } from 'react'
-import { Navigate } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
+import { SIGNED_IN_NAVIGATION_LINKS } from '../components/layout/navigationLinks'
 import { SITE_SCROLL_REQUEST } from '../components/layout/siteScroll'
 import BrandLogo from '../components/common/BrandLogo'
 import { CommonButtonLink } from '../components/common/CommonButton'
@@ -23,7 +23,7 @@ import {
   getGalleryReviewPan,
 } from '../components/intro/galleryReviewMotion'
 import { createFullscreenGenieFrame, createGenieFrame } from '../components/intro/genieFrame'
-import { getCurrentUser, type AuthUser } from '../services/auth'
+import { useNavigationAuth } from '../hooks/useNavigationAuth'
 import overwatchFrames from '../assets/intro/overwatch-frames.webp'
 import lolFrames from '../assets/intro/lol-frames.webp'
 import koreaFrames from '../assets/intro/korea-frames.webp'
@@ -43,9 +43,9 @@ import './IntroPage.css'
 
 const ThreeLogoModel = lazy(() => import('../components/intro/ThreeLogoModel'))
 const INTRO_LINKS = [
-  { label: '서비스', href: '#service' },
+  { label: '서비스 소개', href: '#service' },
   { label: '가격안내', href: '#projects' },
-  { label: '팀 소개', href: '/about/team', showOnMobile: true },
+  { label: '팀소개', href: '/about/team', showOnMobile: true },
 ]
 const DARK_HEADLINE = ['모든 영상에,', '같은 기준은 없으니까.']
 const DARK_DESCRIPTION =
@@ -84,31 +84,19 @@ function RevealText({ text }: { text: string }) {
 }
 
 export default function IntroPage() {
-  const [user, setUser] = useState<AuthUser | null | undefined>(undefined)
+  const { user, ready, signOut } = useNavigationAuth()
 
-  useEffect(() => {
-    let active = true
-
-    void getCurrentUser().then(
-      (currentUser) => {
-        if (active) setUser(currentUser)
-      },
-      () => {
-        if (active) setUser(null)
-      },
-    )
-
-    return () => {
-      active = false
-    }
-  }, [])
-
-  if (user === undefined) return null
-  if (user) return <Navigate to="/teams" replace state={{ user }} />
-  return <IntroExperience />
+  if (!ready) return null
+  return <IntroExperience user={user} onLogout={signOut} />
 }
 
-function IntroExperience() {
+function IntroExperience({
+  user,
+  onLogout,
+}: {
+  user: ReturnType<typeof useNavigationAuth>['user']
+  onLogout: () => Promise<void>
+}) {
   const sceneRef = useRef<HTMLDivElement>(null)
   const heroRef = useRef<HTMLElement>(null)
   const copyRef = useRef<HTMLDivElement>(null)
@@ -757,11 +745,16 @@ function IntroExperience() {
       <NavigationHeader
         analysisTheme
         className={`intro-nav ${navHidden ? 'pointer-events-none translate-y-[calc(-100%_-_1px)] focus-within:translate-y-0' : 'translate-y-0'}`}
-        auth="guest"
+        {...(user
+          ? {
+              auth: 'signedIn' as const,
+              userName: user.nickname,
+              email: user.email,
+              onLogout,
+            }
+          : { auth: 'guest' as const, loginHref: '/login', signupHref: '/signup' })}
         homeHref="/"
-        links={INTRO_LINKS}
-        loginHref="/login"
-        signupHref="/signup"
+        links={user ? SIGNED_IN_NAVIGATION_LINKS : INTRO_LINKS}
       />
       <main aria-label="소개 페이지">
         <div ref={sceneRef} id="service" className="intro-page">
