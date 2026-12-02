@@ -48,7 +48,7 @@ function TermsAgreement(props: TermsAgreementProps) {
       src={props.checked ? radioCheckedIcon : radioUncheckedIcon}
       alt=""
       aria-hidden="true"
-      className="h-[1.1875rem] w-[1.1875rem] shrink-0"
+      className="h-[1.1875rem] w-[1.1875rem] shrink-0 rounded-full peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#2563eb]"
     />
   )
 
@@ -123,7 +123,7 @@ function TermsAgreement(props: TermsAgreementProps) {
               ×
             </button>
           </div>
-          <p className="text-[1rem] leading-7 text-[#555]">{term.content}</p>
+          <p className="text-[1rem] leading-7 whitespace-pre-wrap text-[#555]">{term.content}</p>
         </div>
       </dialog>
     </>
