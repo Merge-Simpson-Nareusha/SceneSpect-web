@@ -21,10 +21,27 @@ type TokenResponse = { accessToken: string }
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
 export const API_ROOT = import.meta.env.DEV ? '/api' : `${API_BASE_URL}/api`
 const SIGNED_OUT_KEY = 'scenespect.signedOut'
-const SESSION_PATHS = new Set(['/v1/auth/login', '/v1/auth/token/refresh', '/v1/auth/logout'])
+const SESSION_PATHS = new Set([
+  '/v1/auth/login',
+  '/v1/auth/signup/terms',
+  '/v1/auth/token/refresh',
+  '/v1/auth/logout',
+  '/v1/auth/oauth/complete',
+  '/v1/auth/oauth/complete/email/send',
+  '/v1/auth/oauth/complete/email/verify',
+])
 let accessToken: string | null = null
 let refreshRequest: Promise<string | null> | null = null
 let sessionVersion = 0
+
+export function resolveApiResourceUrl(url: string) {
+  if (!url) return url
+  try {
+    return new URL(url, API_BASE_URL || window.location.origin).toString()
+  } catch {
+    return url
+  }
+}
 
 function getApiUrl(path: string) {
   const suffix = path.startsWith('/api/') ? path.slice(4) : path.startsWith('/') ? path : `/${path}`
@@ -45,19 +62,26 @@ async function refreshAccessToken(): Promise<string | null> {
 
   const version = sessionVersion
   refreshRequest = (async () => {
-    if (!API_BASE_URL) throw new ApiError('API 주소가 설정되지 않았습니다.', 0)
+    if (!API_BASE_URL && !import.meta.env.DEV) {
+      throw new ApiError('API 주소가 설정되지 않았습니다.', 0)
+    }
 
-    const response = await fetch(getApiUrl('/api/v1/auth/token/refresh'), {
-      method: 'POST',
-      credentials: 'include',
-      headers: { Accept: 'application/json' },
-    })
+    let response: Response
+    try {
+      response = await fetch(getApiUrl('/api/v1/auth/token/refresh'), {
+        method: 'POST',
+        credentials: 'include',
+        headers: { Accept: 'application/json' },
+      })
+    } catch {
+      throw new ApiError('서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.', 0)
+    }
 
-    if (!response.ok) {
+    if (response.status === 401) {
       if (version === sessionVersion) accessToken = null
-      console.error(`[API] POST /api/v1/auth/token/refresh 요청 실패 (${response.status})`)
       return null
     }
+    if (!response.ok) throw new ApiError(await parseError(response), response.status)
 
     const body = (await response.json()) as TokenResponse
     if (version !== sessionVersion) return null
@@ -67,10 +91,6 @@ async function refreshAccessToken(): Promise<string | null> {
 
   try {
     return await refreshRequest
-  } catch (error) {
-    if (version === sessionVersion) accessToken = null
-    console.error('[API] 액세스 토큰 갱신에 실패했습니다.', error)
-    return null
   } finally {
     refreshRequest = null
   }
@@ -110,7 +130,9 @@ async function sendRequest(path: string, options: FetchOptions, token?: string |
 
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const { authenticated = true, retryAuthentication = true, ...fetchOptions } = options
-  if (!API_BASE_URL) throw new ApiError('API 주소가 설정되지 않았습니다.', 0)
+  if (!API_BASE_URL && !import.meta.env.DEV) {
+    throw new ApiError('API 주소가 설정되지 않았습니다.', 0)
+  }
 
   const version = sessionVersion
   const ensureSession = () => {
@@ -121,6 +143,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   ensureSession()
   const token = authenticated ? (accessToken ?? (await refreshAccessToken())) : null
   ensureSession()
+  if (authenticated && !token) throw new ApiError('로그인이 필요합니다.', 401)
 
   try {
     let response = await sendRequest(path, fetchOptions, token)
@@ -145,7 +168,8 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
 }
 
 export function getApiErrorMessage(error: unknown, fallback: string) {
-  if (!(error instanceof ApiError)) return error instanceof Error ? error.message || fallback : fallback
+  if (!(error instanceof ApiError))
+    return error instanceof Error ? error.message || fallback : fallback
   if (error.status === 401) return '로그인이 만료되었습니다. 다시 로그인해 주세요.'
   if (error.status === 403) return '이 작업을 수행할 권한이 없습니다.'
   if (error.status === 409) return '이미 사용 중인 팀 이름입니다.'

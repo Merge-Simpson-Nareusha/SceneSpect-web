@@ -1,5 +1,13 @@
-import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+} from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import uploadIcon from '../assets/icons/project-work/upload.svg'
 import { commonStyles } from '../components/common/styles'
@@ -8,6 +16,14 @@ import { ProjectSettingsDialog, type ProjectSettingsValue } from '../components/
 import { projectStatusLabels } from '../components/project/projectStatuses'
 import { getCachedUser, logout } from '../services/auth'
 import { getLocalProject, updateLocalProject } from '../services/localProjects'
+import { ApiError, getApiErrorMessage, resolveApiResourceUrl } from '../services/api'
+import {
+  getProject,
+  updateProject,
+  uploadProjectImage,
+  type ApiProject,
+} from '../services/projects'
+import { getTeam } from '../services/teams'
 
 type LocalVideo = { name: string; url: string; shared?: boolean }
 type WorkRouteState = {
@@ -36,7 +52,9 @@ const formatTime = (seconds: number) => {
 export default function ProjectWorkPage() {
   const location = useLocation()
   const navigate = useNavigate()
+  const { projectId: pathProjectId } = useParams()
   const routeState = location.state as WorkRouteState | null
+  const projectId = pathProjectId ?? routeState?.projectId
   const initialVideo = routeState?.draftVideo
   const initialProject =
     routeState?.teamKey && routeState.projectId
@@ -51,8 +69,14 @@ export default function ProjectWorkPage() {
   const tabId = useId()
   const [video, setVideo] = useState<LocalVideo | null>(initialVideo ?? null)
   const [project, setProject] = useState(initialProject)
+  const [serverProject, setServerProject] = useState<ApiProject | null>(null)
+  const [projectLoading, setProjectLoading] = useState(Boolean(pathProjectId))
+  const [teamName, setTeamName] = useState(routeState?.teamName ?? '')
   const [projectNameOverride, setProjectNameOverride] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsSaving, setSettingsSaving] = useState(false)
+  const [settingsError, setSettingsError] = useState('')
+  const [pendingThumbnailFile, setPendingThumbnailFile] = useState<File | null>(null)
   const [settingsValue, setSettingsValue] = useState<ProjectSettingsValue>({
     name: initialProject?.name ?? initialVideo?.name.replace(/\.[^.]+$/, '') ?? '프로젝트 작업',
     description: initialProject?.description ?? '',
@@ -86,17 +110,24 @@ export default function ProjectWorkPage() {
   const [editingCommentId, setEditingCommentId] = useState<number | null>(null)
   const [commentEditDraft, setCommentEditDraft] = useState('')
   const selectedIssue = issues.find((issue) => issue.id === selectedIssueId)
-  const markerGroups = new Map<number, ReviewIssue[]>()
-  for (const issue of issues) {
-    const second = Math.floor(issue.time)
-    markerGroups.set(second, [...(markerGroups.get(second) ?? []), issue])
-  }
+  const markerGroups = useMemo(() => {
+    const groups = new Map<number, ReviewIssue[]>()
+    for (const issue of issues) {
+      const second = Math.floor(issue.time)
+      groups.set(second, [...(groups.get(second) ?? []), issue])
+    }
+    return groups
+  }, [issues])
   const author = user?.nickname?.trim() || '나'
   const ownerId = user?.id || 'local'
   const playedPercent =
     duration > 0 && Number.isFinite(duration)
       ? Math.min(100, Math.max(0, (currentTime / duration) * 100))
       : 0
+  const listPath =
+    routeState?.listPath ??
+    (serverProject ? `/teams/${encodeURIComponent(serverProject.teamId)}/projects` : '/teams')
+  const currentTeamName = teamName || routeState?.teamName || '팀 목록'
 
   useEffect(
     () => () => {
@@ -104,6 +135,98 @@ export default function ProjectWorkPage() {
     },
     [video],
   )
+
+  useEffect(() => {
+    if (!pathProjectId) return
+    let active = true
+    const loadProject = async () => {
+      setProjectLoading(true)
+      setError('')
+      try {
+        const response = await getProject(pathProjectId)
+        if (!active) return
+        const loadedProject = response.project
+        setServerProject(loadedProject)
+        setVideo({
+          name: loadedProject.videoFileName || loadedProject.name,
+          url: resolveApiResourceUrl(loadedProject.videoUrl),
+          shared: true,
+        })
+        const value = {
+          name: loadedProject.name,
+          description: loadedProject.description ?? '',
+          imageUrl: loadedProject.thumbnailUrl
+            ? resolveApiResourceUrl(loadedProject.thumbnailUrl)
+            : undefined,
+        }
+        setSettingsValue(value)
+        setSettingsDraft(value)
+        try {
+          const teamResponse = await getTeam(loadedProject.teamId)
+          if (active) setTeamName(teamResponse.team.name)
+        } catch {
+          if (active) setTeamName(routeState?.teamName ?? '팀 프로젝트 목록')
+        }
+      } catch (reason) {
+        if (!active) return
+        if (reason instanceof ApiError && reason.status === 401) {
+          navigate('/login', { replace: true })
+          return
+        }
+        setError(getApiErrorMessage(reason, '프로젝트 정보를 불러오지 못했습니다.'))
+      } finally {
+        if (active) setProjectLoading(false)
+      }
+    }
+    void loadProject()
+    return () => {
+      active = false
+    }
+  }, [navigate, pathProjectId, routeState?.teamName])
+
+  useEffect(() => {
+    if (!pathProjectId) return
+    let active = true
+    let fetching = false
+    const refreshProject = async () => {
+      if (fetching || document.visibilityState !== 'visible' || settingsOpen) return
+      fetching = true
+      try {
+        const response = await getProject(pathProjectId)
+        if (!active) return
+        const latest = response.project
+        setServerProject(latest)
+        setProjectNameOverride((current) =>
+          current === null || current === serverProject?.name ? latest.name : current,
+        )
+        setSettingsValue({
+          name: latest.name,
+          description: latest.description ?? '',
+          imageUrl: latest.thumbnailUrl
+            ? resolveApiResourceUrl(latest.thumbnailUrl)
+            : undefined,
+        })
+      } catch (reason) {
+        if (!active) return
+        if (reason instanceof ApiError && reason.status === 401) {
+          navigate('/login', { replace: true })
+          return
+        }
+        console.error('[API] 프로젝트 정보를 자동 새로고침하지 못했습니다.', reason)
+      } finally {
+        fetching = false
+      }
+    }
+    const intervalId = window.setInterval(() => void refreshProject(), 5000)
+    window.addEventListener('focus', refreshProject)
+    document.addEventListener('visibilitychange', refreshProject)
+    return () => {
+      active = false
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', refreshProject)
+      document.removeEventListener('visibilitychange', refreshProject)
+    }
+  }, [navigate, pathProjectId, settingsOpen, serverProject?.name])
 
   useEffect(
     () => () => {
@@ -122,10 +245,59 @@ export default function ProjectWorkPage() {
   const closeSettings = () => {
     if (temporaryImageUrl.current) URL.revokeObjectURL(temporaryImageUrl.current)
     temporaryImageUrl.current = null
+    setPendingThumbnailFile(null)
+    setSettingsDraft(settingsValue)
+    setSettingsError('')
     setSettingsOpen(false)
   }
 
-  const saveSettings = (next: ProjectSettingsValue) => {
+  const saveSettings = async (next: ProjectSettingsValue) => {
+    if (projectId && serverProject) {
+      setSettingsSaving(true)
+      setSettingsError('')
+      try {
+        const uploadedImage = pendingThumbnailFile
+          ? await uploadProjectImage(pendingThumbnailFile)
+          : undefined
+        const response = await updateProject(projectId, {
+          name: next.name.trim(),
+          description: next.description,
+          ...(uploadedImage
+            ? { thumbnailUrl: uploadedImage.url }
+            : serverProject.thumbnailUrl
+              ? { thumbnailUrl: serverProject.thumbnailUrl }
+              : {}),
+          visibility: serverProject.visibility,
+        })
+        const updatedProject = response.project
+        setServerProject(updatedProject)
+        const savedValue = {
+          name: updatedProject.name,
+          description: updatedProject.description ?? '',
+          imageUrl: updatedProject.thumbnailUrl
+            ? resolveApiResourceUrl(updatedProject.thumbnailUrl)
+            : undefined,
+        }
+        setSettingsValue(savedValue)
+        setSettingsDraft(savedValue)
+        setProjectNameOverride(updatedProject.name)
+        if (temporaryImageUrl.current) URL.revokeObjectURL(temporaryImageUrl.current)
+        temporaryImageUrl.current = null
+        setPendingThumbnailFile(null)
+        setSettingsOpen(false)
+        return
+      } catch (reason) {
+        if (reason instanceof ApiError && reason.status === 401) {
+          navigate('/login', { replace: true })
+          return
+        }
+        setSettingsError(getApiErrorMessage(reason, '프로젝트 설정을 저장하지 못했습니다.'))
+      } finally {
+        setSettingsSaving(false)
+      }
+      return
+    }
+
     const saved =
       routeState?.teamKey && routeState.projectId
         ? updateLocalProject(routeState.teamKey, routeState.projectId, {
@@ -137,6 +309,7 @@ export default function ProjectWorkPage() {
     if (saved) setProject(saved)
     setSettingsValue({ ...next, name: next.name.trim() })
     setProjectNameOverride(next.name.trim())
+    setSettingsValue({ ...next, name: next.name.trim() })
     temporaryImageUrl.current = null
     setSettingsOpen(false)
   }
@@ -225,10 +398,11 @@ export default function ProjectWorkPage() {
   const handleLogout = async () => {
     try {
       await logout()
-    } catch {
-      // 로그아웃 요청에 실패해도 저장된 로그인 정보는 제거됩니다.
+    } catch (logoutError) {
+      setError('로그아웃에 실패했습니다. 계정 메뉴에서 다시 시도해 주세요.')
+      throw logoutError
     }
-    navigate('/', { replace: true })
+    navigate('/login', { replace: true })
   }
 
   const seekTo = (time: number) => {
@@ -383,24 +557,24 @@ export default function ProjectWorkPage() {
           userName={user.nickname}
           email={user.email}
           onLogout={handleLogout}
-          homeHref={routeState?.listPath ?? '/teams'}
-          onHomeClick={() => navigate(routeState?.listPath ?? '/teams')}
+          homeHref={listPath}
+          onHomeClick={() => navigate(listPath)}
           links={[{ label: '내 팀', href: '/teams' }]}
         />
       ) : (
         <NavigationHeader
           auth="guest"
           loginHref="/login"
-          homeHref={routeState?.listPath ?? '/teams'}
-          onHomeClick={() => navigate(routeState?.listPath ?? '/teams')}
+          homeHref={listPath}
+          onHomeClick={() => navigate(listPath)}
           links={[{ label: '내 팀', href: '/teams' }]}
         />
       )}
 
       <main className="mx-auto max-w-[1512px] px-5 py-[28px] lg:px-[60px]">
         <nav aria-label="현재 위치" className="mb-[12px] text-[12px] text-[#6b7280]">
-          <Link to={routeState?.listPath ?? '/teams'} className="hover:underline">
-            {routeState?.teamName ?? '팀 목록'}
+          <Link to={listPath} className="hover:underline">
+            {currentTeamName}
           </Link>{' '}
           / 프로젝트 작업
         </nav>
@@ -409,11 +583,12 @@ export default function ProjectWorkPage() {
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-[28px] font-semibold lg:text-[32px]">
                 {projectNameOverride ??
+                  serverProject?.name ??
                   project?.name ??
                   video?.name.replace(/\.[^.]+$/, '') ??
                   '프로젝트 작업'}
               </h1>
-              {video && (
+              {video && !serverProject && (
                 <span className="rounded-[6px] bg-[#eff5ff] px-3 py-1 text-[12px] font-medium text-[#2563eb]">
                   로컬 작업
                 </span>
@@ -424,7 +599,10 @@ export default function ProjectWorkPage() {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
+              disabled={projectLoading || settingsSaving || (!project && !serverProject)}
               onClick={() => {
+                setSettingsError('')
+                setPendingThumbnailFile(null)
                 setSettingsDraft(settingsValue)
                 setSettingsOpen(true)
               }}
@@ -460,15 +638,33 @@ export default function ProjectWorkPage() {
             onChange={setSettingsDraft}
             onClose={closeSettings}
             onSave={saveSettings}
+            saving={settingsSaving}
+            saveError={settingsError}
             onImageChange={(file) => {
+              const validImage =
+                file.type === 'image/jpeg' ||
+                file.type === 'image/png' ||
+                /\.(jpe?g|png)$/i.test(file.name)
+              if (!validImage) {
+                setSettingsError('JPEG 또는 PNG 이미지를 선택해 주세요.')
+                return
+              }
               if (temporaryImageUrl.current) URL.revokeObjectURL(temporaryImageUrl.current)
               const url = URL.createObjectURL(file)
               temporaryImageUrl.current = url
+              setPendingThumbnailFile(file)
+              setSettingsError('')
               setSettingsDraft((previous) => ({ ...previous, imageUrl: url }))
             }}
-            teamName={routeState?.teamName ?? '소속 팀 없음'}
+            teamName={currentTeamName === '팀 목록' ? '소속 팀 없음' : currentTeamName}
             avatarLabel="P"
-            statusLabel={project ? projectStatusLabels[project.status] : '로컬 작업'}
+            statusLabel={
+              serverProject
+                ? '진행 중'
+                : project
+                  ? projectStatusLabels[project.status]
+                  : '로컬 작업'
+            }
             approvalRequests={[]}
           />
         )}
@@ -495,6 +691,14 @@ export default function ProjectWorkPage() {
         />
         <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(300px,414px)]">
           <div className="min-w-0">
+            {projectLoading && (
+              <p
+                role="status"
+                className="mb-4 rounded-[8px] border border-[#e3e6eb] px-4 py-3 text-[14px] text-[#6b7280]"
+              >
+                프로젝트를 불러오는 중입니다.
+              </p>
+            )}
             <section
               ref={playerRef}
               aria-label="영상 플레이어"

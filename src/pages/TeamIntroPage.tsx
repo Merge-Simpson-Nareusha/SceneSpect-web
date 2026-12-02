@@ -5,12 +5,33 @@ import NavigationHeader from '../components/layout/NavigationHeader'
 const organization = 'https://github.com/Merge-Simpson-Nareusha'
 
 const teamMembers = [
-  { name: 'OPTION0179', username: 'options0179', avatarId: 269641404, role: '팀장 · AI · PM' },
-  { name: 'injisung', username: 'injisung0818-spec', avatarId: 259349831, role: '디자인 · 프론트엔드' },
+  { name: 'OPTION0179', username: 'options0179', avatarId: 269641404, role: '팀장 · PM' },
+  {
+    name: 'injisung',
+    username: 'injisung0818-spec',
+    avatarId: 259349831,
+    role: '디자인 · 프론트엔드',
+  },
   { name: '희린', username: 'linnnn-8', avatarId: 271139781, role: '디자인 · 프론트엔드' },
-  { name: 'kimjaeyun124', username: 'kimjaeyun124', avatarId: 270632943, role: '백엔드' },
+  {
+    name: 'cjsgodls',
+    username: 'cjsgodls',
+    avatarUrl: 'https://github.com/cjsgodls.png',
+    role: '프론트엔드',
+  },
+  { name: 'Jaeyun Kim', username: 'kimjaeyun124', avatarId: 270632943, role: '백엔드 · DevOps' },
   { name: '김정진', username: 'powerGumdam', avatarId: 272492210, role: 'AI' },
   { name: '한경인', username: 'ahzzzwze', avatarId: 200037334, role: 'AI' },
+]
+
+const teamMemberGroups = [
+  { title: '팀장', members: teamMembers.filter((member) => member.role.includes('팀장')) },
+  {
+    title: '프론트엔드',
+    members: teamMembers.filter((member) => member.role.includes('프론트엔드')),
+  },
+  { title: '백엔드', members: teamMembers.filter((member) => member.role.includes('백엔드')) },
+  { title: 'AI', members: teamMembers.filter((member) => member.role.includes('AI')) },
 ]
 
 export default function TeamIntroPage() {
@@ -31,7 +52,10 @@ export default function TeamIntroPage() {
         activeHref="/about/team"
       />
 
-      <section aria-labelledby="team-intro-title" className="mx-auto w-full max-w-[1220px] px-5 py-[clamp(48px,8vh,96px)] sm:px-[40px]">
+      <section
+        aria-labelledby="team-intro-title"
+        className="mx-auto w-full max-w-[1220px] px-5 py-[clamp(48px,8vh,96px)] sm:px-[40px]"
+      >
         <div className="mb-[36px] flex flex-wrap items-end justify-between gap-5 sm:mb-[48px]">
           <div className="flex min-w-0 items-center gap-4 sm:gap-6">
             <img
@@ -42,7 +66,10 @@ export default function TeamIntroPage() {
               className="size-[88px] shrink-0 rounded-full object-cover sm:size-[120px] lg:size-[136px]"
             />
             <div className="min-w-0">
-              <h1 id="team-intro-title" className="text-[clamp(36px,5vw,60px)] leading-[1.08] font-bold tracking-[-0.055em]">
+              <h1
+                id="team-intro-title"
+                className="text-[clamp(36px,5vw,60px)] leading-[1.08] font-bold tracking-[-0.055em]"
+              >
                 팀 소개
               </h1>
               <p className="mt-3 text-[16px] leading-relaxed text-[#525e71] sm:text-[18px]">
@@ -60,35 +87,59 @@ export default function TeamIntroPage() {
           </a>
         </div>
 
-        <ul aria-label="SceneSpect 팀원" className="grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
-          {teamMembers.map(({ name, username, avatarId, role }) => (
-            <li key={username}>
-              <a
-                href={`https://github.com/${username}`}
-                target="_blank"
-                rel="noreferrer"
-                className={`group flex items-center gap-4 sm:gap-5 ${commonStyles.focus}`}
+        <div className="space-y-12">
+          {teamMemberGroups.map(({ title, members }) => (
+            <section key={title} aria-labelledby={`team-group-${title}`}>
+              <h2
+                id={`team-group-${title}`}
+                className="mb-5 text-[22px] font-semibold tracking-[-0.03em]"
               >
-                <img
-                  src={`https://avatars.githubusercontent.com/u/${avatarId}?s=160&v=4`}
-                  alt=""
-                  width={104}
-                  height={104}
-                  className="size-[80px] shrink-0 rounded-full object-cover sm:size-[104px]"
-                  referrerPolicy="no-referrer"
-                />
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-[19px] leading-snug font-semibold group-hover:underline [overflow-wrap:anywhere]">{name}</h2>
-                  {name !== username && (
-                    <p className="mt-1 text-[14px] font-medium text-[#1d4ed8] [overflow-wrap:anywhere]">@{username}</p>
-                  )}
-                  <p className="mt-2 text-[13px] font-medium text-[#64748b]">{role}</p>
-                </div>
-                <span aria-hidden="true" className="shrink-0 text-[17px] text-[#64748b]">↗</span>
-              </a>
-            </li>
+                {title}
+              </h2>
+              <ul
+                aria-label={`${title} 팀원`}
+                className="grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-3"
+              >
+                {members.map(({ name, username, avatarId, avatarUrl, role }) => (
+                  <li key={username}>
+                    <a
+                      href={`https://github.com/${username}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={`group flex items-center gap-4 sm:gap-5 ${commonStyles.focus}`}
+                    >
+                      <img
+                        src={
+                          avatarUrl ??
+                          `https://avatars.githubusercontent.com/u/${avatarId}?s=160&v=4`
+                        }
+                        alt=""
+                        width={104}
+                        height={104}
+                        className="size-[80px] shrink-0 rounded-full object-cover sm:size-[104px]"
+                        referrerPolicy="no-referrer"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <h2 className="text-[19px] leading-snug font-semibold [overflow-wrap:anywhere] group-hover:underline">
+                          {name}
+                        </h2>
+                        {name !== username && (
+                          <p className="mt-1 text-[14px] font-medium [overflow-wrap:anywhere] text-[#1d4ed8]">
+                            @{username}
+                          </p>
+                        )}
+                        <p className="mt-2 text-[13px] font-medium text-[#64748b]">{role}</p>
+                      </div>
+                      <span aria-hidden="true" className="shrink-0 text-[17px] text-[#64748b]">
+                        ↗
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       </section>
     </div>
   )

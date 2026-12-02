@@ -142,7 +142,7 @@ export function reviewTeamJoinRequest(teamId: string, requestId: string, accept:
 export async function updateTeamMemberRole(
   teamId: string,
   userId: string,
-  role: 'DEPUTY' | 'MEMBER',
+  role: 'LEADER' | 'DEPUTY' | 'MEMBER',
   canCreateProjects?: boolean,
 ) {
   const memberPath = `/api/v1/teams/${encodeURIComponent(teamId)}/members/${encodeURIComponent(userId)}`

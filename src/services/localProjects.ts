@@ -33,6 +33,9 @@ export const updateLocalProject = (
 ) => {
   const project = getLocalProject(teamKey, projectId)
   if (!project) return undefined
+  if (project.coverSrc?.startsWith('blob:') && project.coverSrc !== changes.coverSrc) {
+    URL.revokeObjectURL(project.coverSrc)
+  }
   const updated = {
     ...project,
     ...changes,

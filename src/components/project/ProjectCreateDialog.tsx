@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { commonStyles } from '../common/styles'
 import uploadIcon from '../../assets/icons/project-work/upload.svg'
+import { getApiErrorMessage } from '../../services/api'
 
 type ProjectCreateDialogProps = {
   open: boolean
   teamName: string
   onClose: () => void
-  onCreate?: (input: ProjectCreateInput) => void
+  onCreate?: (input: ProjectCreateInput) => void | Promise<void>
 }
 
 export type ProjectCreateInput = {
@@ -31,6 +32,8 @@ export default function ProjectCreateDialog({
   const [video, setVideo] = useState<File | null>(null)
   const [thumbnail, setThumbnail] = useState<File | null>(null)
   const [visibility, setVisibility] = useState<'team' | 'members'>('team')
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -48,21 +51,36 @@ export default function ProjectCreateDialog({
       ref={dialogRef}
       aria-labelledby={titleId}
       onClose={onClose}
+      onCancel={(event) => {
+        if (saving) event.preventDefault()
+        else onClose()
+      }}
       className="m-auto max-h-[calc(100svh-32px)] w-[min(850px,calc(100%-32px))] overflow-y-auto rounded-[10px] border-0 bg-white p-0 text-[#16181d] shadow-xl backdrop:bg-[#16181d]/45"
     >
       <form
         className="p-6 sm:p-8"
-        onSubmit={(event) => {
+        aria-busy={saving}
+        onSubmit={async (event) => {
           event.preventDefault()
-          if (!onCreate || !name.trim() || !video) return
-          onCreate({
-            name: name.trim(),
-            description: description.trim(),
-            video,
-            thumbnail,
-            visibility,
-          })
-          onClose()
+          if (saving || !onCreate || !name.trim() || !video) return
+          setSaving(true)
+          setSaveError('')
+          try {
+            await onCreate({
+              name: name.trim(),
+              description: description.trim(),
+              video,
+              thumbnail,
+              visibility,
+            })
+            onClose()
+          } catch (error) {
+            setSaveError(
+              getApiErrorMessage(error, '프로젝트를 만들지 못했습니다. 다시 시도해 주세요.'),
+            )
+          } finally {
+            setSaving(false)
+          }
         }}
       >
         <div className="flex items-start justify-between gap-4 border-b border-[#e4e7eb] pb-4">
@@ -76,6 +94,7 @@ export default function ProjectCreateDialog({
             type="button"
             aria-label="닫기"
             onClick={onClose}
+            disabled={saving}
             className={`rounded-[5px] px-2 text-[27px] text-[#555f6e] ${commonStyles.focus}`}
           >
             ×
@@ -112,15 +131,15 @@ export default function ProjectCreateDialog({
               label="영상 파일"
               required
               file={video}
-              accept="video/*"
-              hint="영상 형식 · 용량은 검토 중"
+              accept="video/mp4,.mp4"
+              hint="MP4 영상 · 서버 용량 제한 적용"
               onChange={setVideo}
             />
             <FileField
               label="썸네일 이미지"
               file={thumbnail}
-              accept="image/*"
-              hint="16:9 이미지 권장"
+              accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+              hint="JPEG 또는 PNG · 16:9 권장"
               onChange={setThumbnail}
             />
           </div>
@@ -157,20 +176,29 @@ export default function ProjectCreateDialog({
             공개 범위 및 멤버별 접근 권한은 팀 정책 확정 후 적용됩니다.
           </p>
         </div>
+        {saveError && (
+          <p
+            role="alert"
+            className="mt-4 rounded-[7px] border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-[13px] text-[#b42318]"
+          >
+            {saveError}
+          </p>
+        )}
         <div className="mt-8 flex flex-wrap items-center justify-end gap-2 border-t border-[#e4e7eb] pt-4">
           <button
             type="button"
             onClick={onClose}
+            disabled={saving}
             className={`h-[45px] rounded-[7px] border border-[#e4e7eb] px-6 text-[14px] font-semibold ${commonStyles.focus}`}
           >
             취소
           </button>
           <button
             type="submit"
-            disabled={!onCreate || !name.trim() || !video}
+            disabled={saving || !onCreate || !name.trim() || !video}
             className="h-[45px] rounded-[7px] bg-[#2563eb] px-6 text-[14px] font-semibold text-white enabled:cursor-pointer enabled:hover:bg-[#3d7af2] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            프로젝트 만들기
+            {saving ? '프로젝트 저장 중…' : '프로젝트 만들기'}
           </button>
         </div>
       </form>
@@ -191,8 +219,16 @@ function FileField({ label, file, accept, hint, required, onChange }: FileFieldP
   const id = useId()
   const [error, setError] = useState('')
   const handleFile = (next: File | null) => {
-    if (next && !next.type.startsWith(accept === 'video/*' ? 'video/' : 'image/')) {
-      setError(accept === 'video/*' ? '영상 파일을 선택해 주세요.' : '이미지 파일을 선택해 주세요.')
+    const normalizedName = next?.name.toLowerCase() ?? ''
+    const isVideo = accept.startsWith('video/')
+    const validVideo = next && (next.type === 'video/mp4' || normalizedName.endsWith('.mp4'))
+    const validImage =
+      next &&
+      (next.type === 'image/jpeg' ||
+        next.type === 'image/png' ||
+        /\.(jpe?g|png)$/.test(normalizedName))
+    if (next && !(isVideo ? validVideo : validImage)) {
+      setError(isVideo ? 'MP4 영상 파일을 선택해 주세요.' : 'JPEG 또는 PNG 이미지를 선택해 주세요.')
       return
     }
     setError('')
