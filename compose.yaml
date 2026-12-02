@@ -7,6 +7,9 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_API_BASE_URL: "${VITE_API_BASE_URL:?Set the GitHub Actions variable VITE_API_BASE_URL}"
+    networks:
+      - default
+      - api
     ports:
       - "${SCENESPECT_WEB_PORT:-8081}:80"
     restart: unless-stopped
@@ -16,3 +19,8 @@ services:
       timeout: 3s
       retries: 3
       start_period: 5s
+
+networks:
+  api:
+    external: true
+    name: scenespect-server_default

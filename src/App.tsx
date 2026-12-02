@@ -4,12 +4,15 @@ import LoginPage from './pages/LoginPage'
 import PasswordResetPage from './pages/PasswordResetPage'
 import PasswordChangePage from './pages/PasswordChangePage'
 import SignupPage from './pages/SignupPage'
+import SignupCodePage from './pages/SignupCodePage'
 import TeamListPage from './pages/TeamListPage'
 import ProjectWorkPage from './pages/ProjectWorkPage'
 import IntroPage from './pages/IntroPage'
 import ProjectListPage from './pages/ProjectListPage'
 import TeamIntroPage from './pages/TeamIntroPage'
+import TeamInvitationPage from './pages/TeamInvitationPage'
 import SiteScrollbar from './components/layout/SiteScrollbar'
+import { teamInvitationPath } from './services/pendingTeamInvitation'
 
 const FpsFistsPage = lazy(() => import('./pages/FpsFistsPage'))
 const ProjectSettingsFlowPreview = import.meta.env.DEV
@@ -24,10 +27,12 @@ function App() {
           <Route path="/" element={<IntroPage />} />
           <Route path="/about/team" element={<TeamIntroPage />} />
           <Route path="/signup" element={<SignupPage />} />
+          <Route path="/signup/code" element={<SignupCodePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/password/forgot" element={<PasswordResetPage />} />
           <Route path="/password/reset" element={<PasswordChangePage />} />
           <Route path="/teams" element={<TeamListPage />} />
+          <Route path={teamInvitationPath} element={<TeamInvitationPage />} />
           <Route path="/teams/:teamId/projects" element={<ProjectListPage />} />
           <Route path="/projects/work" element={<ProjectWorkPage />} />
           <Route

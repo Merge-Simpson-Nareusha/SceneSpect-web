@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import AuthActionText from '../components/auth/AuthActionText'
 import AuthFormField from '../components/auth/AuthFormField'
 import AuthHomeLink from '../components/auth/AuthHomeLink'
@@ -10,9 +10,14 @@ import authImage from '../assets/images/auth/auth-side-visual.png'
 import scenespectLogoLight from '../assets/logos/scenespect-logo-light.svg'
 import { ApiError, getApiErrorMessage } from '../services/api'
 import { login } from '../services/auth'
+import { passwordResetWindowName } from '../services/passwordResetPopup'
+import { getPendingTeamInvitation, teamInvitationPath } from '../services/pendingTeamInvitation'
 
 function LoginPage() {
   const navigate = useNavigate()
+  const { state } = useLocation()
+  const passwordResetComplete = (state as { passwordResetComplete?: boolean } | null)
+    ?.passwordResetComplete
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
@@ -29,7 +34,10 @@ function LoginPage() {
     setLoginError('')
     try {
       const user = await login(email.trim(), password)
-      navigate('/teams', { replace: true, state: { accountName: user.nickname } })
+      navigate(getPendingTeamInvitation() ? teamInvitationPath : '/teams', {
+        replace: true,
+        state: { accountName: user.nickname },
+      })
     } catch (error) {
       setLoginError(
         error instanceof ApiError && error.status === 401
@@ -45,7 +53,7 @@ function LoginPage() {
     const passwordResetUrl = new URL('/password/forgot', window.location.origin)
     const popup = window.open(
       passwordResetUrl.toString(),
-      'scenespect-password-reset',
+      passwordResetWindowName,
       'popup,width=480,height=600,resizable=yes,scrollbars=yes',
     )
 
@@ -113,6 +121,11 @@ function LoginPage() {
             </div>
 
             <div className="login-page-actions flex flex-col">
+              {passwordResetComplete && (
+                <p role="status" className="text-sm text-[#15803D]">
+                  비밀번호를 변경했습니다. 새 비밀번호로 로그인해 주세요.
+                </p>
+              )}
               <div className="flex flex-col gap-[10px]">
                 <p
                   aria-live="polite"

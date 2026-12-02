@@ -5,9 +5,6 @@ import ProjectCreateDialog, {
   type ProjectCreateInput,
 } from '../components/project/ProjectCreateDialog'
 import { ProjectCard, type ProjectCardProps } from '../components/project'
-import ProjectStatusFilter from '../components/project/ProjectStatusFilter'
-import { projectStatuses } from '../components/project/projectStatuses'
-import type { ProjectStatus } from '../components/project'
 import TeamCreateButton from '../components/team/TeamCreateButton'
 import TeamSortButton from '../components/team/TeamSortButton'
 import type { TeamSort } from '../components/team/types'
@@ -19,7 +16,7 @@ import styles from './ProjectListPage.module.css'
 
 export type ProjectListItem = Pick<
   ProjectCardProps,
-  'name' | 'description' | 'status' | 'updatedLabel' | 'coverSrc'
+  'name' | 'description' | 'updatedLabel' | 'coverSrc'
 > & { id: string } & { createdAt: string; updatedAt: string }
 
 const gridClassName =
@@ -39,37 +36,31 @@ export function ProjectListView({
   onCreateProject,
 }: ProjectListViewProps) {
   const [sort, setSort] = useState<TeamSort>('recent')
-  const [statuses, setStatuses] = useState<ProjectStatus[]>(projectStatuses)
-  const [previousView, setPreviousView] = useState<{
-    sort: TeamSort
-    statuses: ProjectStatus[]
-  } | null>(null)
+  const [previousSort, setPreviousSort] = useState<TeamSort | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
   const sortTimer = useRef<number | undefined>(undefined)
-  const visibleProjects = (order: TeamSort, selectedStatuses: ProjectStatus[]) =>
-    projects
-      .filter((project) => selectedStatuses.includes(project.status))
-      .sort((left, right) => {
-        if (order === 'recent') return 0
-        if (order === 'name') return left.name.localeCompare(right.name, 'ko')
-        if (order === 'created') return Date.parse(right.createdAt) - Date.parse(left.createdAt)
-        return Date.parse(right.updatedAt) - Date.parse(left.updatedAt)
-      })
-  const currentProjects = visibleProjects(sort, statuses)
+  const sortedProjects = (order: TeamSort) =>
+    order === 'recent'
+      ? projects
+      : [...projects].sort((left, right) => {
+          if (order === 'name') return left.name.localeCompare(right.name, 'ko')
+          if (order === 'created') return Date.parse(right.createdAt) - Date.parse(left.createdAt)
+          return Date.parse(right.updatedAt) - Date.parse(left.updatedAt)
+        })
+  const currentProjects = sortedProjects(sort)
 
   useEffect(() => () => window.clearTimeout(sortTimer.current), [])
 
-  const changeView = (nextSort: TeamSort, nextStatuses: ProjectStatus[]) => {
-    if (nextSort === sort && nextStatuses === statuses) return
+  const changeSort = (nextSort: TeamSort) => {
+    if (nextSort === sort) return
     window.clearTimeout(sortTimer.current)
     if (projects.length > 0 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setPreviousView({ sort, statuses })
-      sortTimer.current = window.setTimeout(() => setPreviousView(null), 280)
+      setPreviousSort(sort)
+      sortTimer.current = window.setTimeout(() => setPreviousSort(null), 280)
     } else {
-      setPreviousView(null)
+      setPreviousSort(null)
     }
     setSort(nextSort)
-    setStatuses(nextStatuses)
   }
 
   return (
@@ -80,10 +71,9 @@ export function ProjectListView({
             {teamName}
           </h1>
           <div className="flex flex-wrap items-center justify-end gap-3 sm:gap-4">
-            <ProjectStatusFilter value={statuses} onChange={(next) => changeView(sort, next)} />
             <TeamSortButton
               value={sort}
-              onChange={(next) => changeView(next, statuses)}
+              onChange={changeSort}
               label="프로젝트"
               showSelectedLabel
               showModified
@@ -94,9 +84,9 @@ export function ProjectListView({
 
         {projects.length > 0 ? (
           <div className="grid">
-            {previousView && (
+            {previousSort && (
               <div inert className={`${gridClassName} ${styles.fadeOut} col-start-1 row-start-1`}>
-                {visibleProjects(previousView.sort, previousView.statuses).map((project) => (
+                {sortedProjects(previousSort).map((project) => (
                   <ProjectCard
                     key={project.id}
                     {...project}
@@ -106,7 +96,7 @@ export function ProjectListView({
               </div>
             )}
             <div
-              className={`${gridClassName} ${previousView ? styles.fadeIn : ''} col-start-1 row-start-1`}
+              className={`${gridClassName} ${previousSort ? styles.fadeIn : ''} col-start-1 row-start-1`}
             >
               {currentProjects.map((project) => (
                 <ProjectCard
@@ -115,18 +105,6 @@ export function ProjectListView({
                   onOpen={() => onOpenProject(project.id)}
                 />
               ))}
-              {currentProjects.length === 0 && (
-                <div className="col-span-full w-full rounded-[12px] border border-[#e4e7eb] px-5 py-16 text-center">
-                  <p className="text-[18px] font-semibold">선택한 상태의 프로젝트가 없습니다.</p>
-                  <button
-                    type="button"
-                    onClick={() => changeView(sort, projectStatuses)}
-                    className="mt-3 cursor-pointer text-[15px] font-medium text-[#2563eb] underline underline-offset-2"
-                  >
-                    전체 보기
-                  </button>
-                </div>
-              )}
             </div>
           </div>
         ) : (
@@ -143,20 +121,7 @@ export function ProjectListView({
           open
           teamName={teamName}
           onClose={() => setCreateOpen(false)}
-          onCreate={
-            onCreateProject
-              ? (input) => {
-                  onCreateProject(input)
-                  if (!statuses.includes('inProgress')) {
-                    setStatuses(
-                      projectStatuses.filter(
-                        (status) => status === 'inProgress' || statuses.includes(status),
-                      ),
-                    )
-                  }
-                }
-              : undefined
-          }
+          onCreate={onCreateProject}
         />
       )}
     </>

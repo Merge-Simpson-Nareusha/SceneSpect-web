@@ -1,16 +1,36 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
 import AuthFormField from '../components/auth/AuthFormField'
 import Button from '../components/auth/Button'
 import scenespectLogoLight from '../assets/logos/scenespect-logo-light.svg'
 import scenespectLogoSymbol from '../assets/logos/scenespect-logo-symbol.svg'
 import { getApiErrorMessage } from '../services/api'
 import { requestPasswordReset } from '../services/auth'
+import {
+  passwordResetCompletionChannel,
+  passwordResetWindowName,
+} from '../services/passwordResetPopup'
 
 function PasswordResetPage() {
+  const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (
+      !notice ||
+      window.name !== passwordResetWindowName ||
+      typeof BroadcastChannel === 'undefined'
+    )
+      return
+    const channel = new BroadcastChannel(passwordResetCompletionChannel)
+    channel.onmessage = (event) => {
+      if (event.data === 'completed') window.close()
+    }
+    return () => channel.close()
+  }, [notice])
 
   const handleRequest = async () => {
     if (submitting) return
@@ -81,7 +101,10 @@ function PasswordResetPage() {
 
           <button
             type="button"
-            onClick={() => window.close()}
+            onClick={() => {
+              if (window.opener) window.close()
+              navigate('/login', { replace: true })
+            }}
             className="w-full cursor-pointer py-2 text-sm text-[#6B7280] hover:text-[#16181D]"
           >
             창 닫기
