@@ -52,8 +52,12 @@ function getApiUrl(path: string) {
 export function setAccessToken(token: string | null) {
   sessionVersion += 1
   accessToken = token
-  if (token) sessionStorage.removeItem(SIGNED_OUT_KEY)
+  if (token) clearSignedOutState()
   else sessionStorage.setItem(SIGNED_OUT_KEY, '1')
+}
+
+export function clearSignedOutState() {
+  sessionStorage.removeItem(SIGNED_OUT_KEY)
 }
 
 async function refreshAccessToken(): Promise<string | null> {

@@ -1,4 +1,4 @@
-import { apiRequest } from './api'
+import { apiRequest, clearSignedOutState } from './api'
 import { persistAuthenticatedUser, type AuthUser, type SignupTerm } from './auth'
 
 export type OAuthProvider = 'google' | 'kakao' | 'x' | 'apple'
@@ -11,6 +11,7 @@ type OAuthSignupCompleteResponse = {
 }
 
 export function startOAuth(provider: OAuthProvider) {
+  clearSignedOutState()
   window.location.assign(`/api/v1/auth/oauth/${provider}/start`)
 }
 
