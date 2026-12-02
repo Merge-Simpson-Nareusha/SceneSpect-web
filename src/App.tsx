@@ -7,10 +7,14 @@ import SignupPage from './pages/SignupPage'
 import SignupCodePage from './pages/SignupCodePage'
 import TeamListPage from './pages/TeamListPage'
 import ProjectWorkPage from './pages/ProjectWorkPage'
+import IntroPage from './pages/IntroPage'
 import ProjectListPage from './pages/ProjectListPage'
+import TeamIntroPage from './pages/TeamIntroPage'
 import TeamInvitationPage from './pages/TeamInvitationPage'
+import SiteScrollbar from './components/layout/SiteScrollbar'
 import { teamInvitationPath } from './services/pendingTeamInvitation'
 
+const FpsFistsPage = lazy(() => import('./pages/FpsFistsPage'))
 const ProjectSettingsFlowPreview = import.meta.env.DEV
   ? lazy(() => import('./dev/ProjectSettingsFlowPreview'))
   : null
@@ -18,9 +22,10 @@ const ProjectSettingsFlowPreview = import.meta.env.DEV
 function App() {
   return (
     <BrowserRouter>
-      <main className="min-h-svh">
+      <main id="site-page-content" className="min-h-svh">
         <Routes>
-          <Route path="/" element={<SignupPage />} />
+          <Route path="/" element={<IntroPage />} />
+          <Route path="/about/team" element={<TeamIntroPage />} />
           <Route path="/signup" element={<SignupPage />} />
           <Route path="/signup/code" element={<SignupCodePage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -30,6 +35,10 @@ function App() {
           <Route path={teamInvitationPath} element={<TeamInvitationPage />} />
           <Route path="/teams/:teamId/projects" element={<ProjectListPage />} />
           <Route path="/projects/work" element={<ProjectWorkPage />} />
+          <Route
+            path="/preview/fps-fists"
+            element={<Suspense fallback={null}><FpsFistsPage /></Suspense>}
+          />
           {ProjectSettingsFlowPreview && (
             <Route
               path="/preview/projects"
@@ -43,6 +52,7 @@ function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      <SiteScrollbar />
     </BrowserRouter>
   )
 }

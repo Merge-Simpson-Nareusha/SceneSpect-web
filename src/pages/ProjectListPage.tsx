@@ -183,7 +183,7 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
     } catch {
       /* 로컬 로그아웃은 계속 진행합니다. */
     }
-    navigate('/login', { replace: true })
+    navigate('/', { replace: true })
   }
 
   return (
@@ -200,7 +200,7 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
         links={[
           { label: '내 팀', href: '/teams' },
           { label: '프로젝트 소개', href: '#projects' },
-          { label: '팀 소개', href: '#team' },
+          { label: '팀 소개', href: '/about/team' },
         ]}
       />
       {error && (

@@ -20,9 +20,11 @@ type TokenResponse = { accessToken: string }
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
 export const API_ROOT = import.meta.env.DEV ? '/api' : `${API_BASE_URL}/api`
+const SIGNED_OUT_KEY = 'scenespect.signedOut'
 const SESSION_PATHS = new Set(['/v1/auth/login', '/v1/auth/token/refresh', '/v1/auth/logout'])
 let accessToken: string | null = null
 let refreshRequest: Promise<string | null> | null = null
+let sessionVersion = 0
 
 function getApiUrl(path: string) {
   const suffix = path.startsWith('/api/') ? path.slice(4) : path.startsWith('/') ? path : `/${path}`
@@ -31,12 +33,17 @@ function getApiUrl(path: string) {
 }
 
 export function setAccessToken(token: string | null) {
+  sessionVersion += 1
   accessToken = token
+  if (token) sessionStorage.removeItem(SIGNED_OUT_KEY)
+  else sessionStorage.setItem(SIGNED_OUT_KEY, '1')
 }
 
 async function refreshAccessToken(): Promise<string | null> {
+  if (sessionStorage.getItem(SIGNED_OUT_KEY)) return null
   if (refreshRequest) return refreshRequest
 
+  const version = sessionVersion
   refreshRequest = (async () => {
     if (!API_BASE_URL) throw new ApiError('API 주소가 설정되지 않았습니다.', 0)
 
@@ -47,12 +54,13 @@ async function refreshAccessToken(): Promise<string | null> {
     })
 
     if (!response.ok) {
-      accessToken = null
+      if (version === sessionVersion) accessToken = null
       console.error(`[API] POST /api/v1/auth/token/refresh 요청 실패 (${response.status})`)
       return null
     }
 
     const body = (await response.json()) as TokenResponse
+    if (version !== sessionVersion) return null
     accessToken = body.accessToken
     return accessToken
   })()
@@ -60,7 +68,7 @@ async function refreshAccessToken(): Promise<string | null> {
   try {
     return await refreshRequest
   } catch (error) {
-    accessToken = null
+    if (version === sessionVersion) accessToken = null
     console.error('[API] 액세스 토큰 갱신에 실패했습니다.', error)
     return null
   } finally {
@@ -104,18 +112,31 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   const { authenticated = true, retryAuthentication = true, ...fetchOptions } = options
   if (!API_BASE_URL) throw new ApiError('API 주소가 설정되지 않았습니다.', 0)
 
-  let token = authenticated ? (accessToken ?? (await refreshAccessToken())) : null
+  const version = sessionVersion
+  const ensureSession = () => {
+    if (authenticated && (version !== sessionVersion || sessionStorage.getItem(SIGNED_OUT_KEY))) {
+      throw new ApiError('로그인이 필요합니다.', 401)
+    }
+  }
+  ensureSession()
+  const token = authenticated ? (accessToken ?? (await refreshAccessToken())) : null
+  ensureSession()
 
   try {
     let response = await sendRequest(path, fetchOptions, token)
     if (response.status === 401 && authenticated && retryAuthentication) {
-      token = await refreshAccessToken()
-      if (token) response = await sendRequest(path, fetchOptions, token)
+      ensureSession()
+      const refreshedToken = await refreshAccessToken()
+      ensureSession()
+      if (refreshedToken) response = await sendRequest(path, fetchOptions, refreshedToken)
     }
 
     if (!response.ok) throw new ApiError(await parseError(response), response.status)
+    ensureSession()
     if (response.status === 204) return undefined as T
-    return (await response.json()) as T
+    const result = (await response.json()) as T
+    ensureSession()
+    return result
   } catch (error) {
     console.error(`[API] ${options.method ?? 'GET'} ${path} 요청 실패`, error)
     if (error instanceof ApiError) throw error

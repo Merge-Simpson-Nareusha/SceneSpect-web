@@ -1,0 +1,169 @@
+@font-face {
+  font-family: 'Anton';
+  src: url('/fonts/anton-wordmark.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+20, U+43, U+45, U+4E, U+50, U+53, U+54;
+}
+
+.intro-footer {
+  --footer-bottom-padding: clamp(12px, 3dvh, 36px);
+  --footer-gutter: clamp(10px, 2.2vw, 36px);
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: clamp(22px, 4dvh, 42px);
+  min-height: 100dvh;
+  padding-block: clamp(40px, 8dvh, 96px) var(--footer-bottom-padding);
+  overflow: clip;
+  background: #16181d;
+  color: #fff;
+}
+
+.intro-footer__top {
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 24%);
+  align-items: start;
+  align-self: start;
+  gap: 16px clamp(24px, 5vw, 80px);
+  padding-block-start: clamp(8px, 1.8dvh, 16px);
+  padding-inline: var(--footer-gutter);
+}
+
+.intro-footer__summary {
+  max-width: 35ch;
+  margin: clamp(18px, 3dvh, 30px) 0 clamp(32px, 5dvh, 44px);
+  font-size: 14px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.intro-footer__links,
+.intro-footer__legal {
+  color: #cdd2db;
+}
+
+.intro-footer__links {
+  display: grid;
+  justify-items: start;
+  font-size: 14px;
+}
+
+.intro-footer__legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 24px;
+  font-size: 13px;
+}
+
+.intro-footer__links :is(a, button) {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.intro-footer__links :is(a, button):hover {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.intro-footer__legal small {
+  font-size: inherit;
+}
+
+.intro-footer__legal address {
+  font-style: normal;
+  word-break: keep-all;
+}
+
+.intro-footer__wordmark {
+  position: relative;
+  container-type: inline-size;
+  margin-inline: var(--footer-gutter);
+}
+
+.intro-footer__wordmark-text {
+  display: grid;
+}
+
+.intro-footer__wordmark[data-dissolving] .intro-footer__wordmark-text {
+  opacity: 0;
+}
+
+.intro-footer__wordmark-particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.intro-footer__wordmark p {
+  --wordmark-stretch: 1.08;
+  margin: calc(0.96em * (var(--wordmark-stretch) - 1)) 0 0;
+  font-family: 'Anton', Impact, sans-serif;
+  font-size: 22.4cqw;
+  font-weight: 400;
+  font-kerning: none;
+  letter-spacing: -0.02em;
+  word-spacing: -0.04em;
+  line-height: 0.96;
+  white-space: nowrap;
+  scale: 1 var(--wordmark-stretch);
+  transform-origin: center bottom;
+}
+
+.intro-footer__dialog {
+  width: min(calc(100% - 32px), 660px);
+  max-height: 80dvh;
+  margin: auto;
+  padding: clamp(20px, 4vw, 36px);
+  border-radius: 12px;
+  background: #fff;
+  color: #16181d;
+  line-height: 1.65;
+  overscroll-behavior: contain;
+}
+
+.intro-footer__dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.intro-footer__dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-block-end: 16px;
+}
+
+.intro-footer__dialog-header h2 {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.intro-footer__dialog-header button {
+  min-height: 44px;
+  padding-inline: 8px;
+  cursor: pointer;
+}
+
+.intro-footer__dialog a {
+  color: #2860f5;
+  text-decoration: underline;
+}
+
+.intro-footer__document {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 639px) {
+  .intro-footer__top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

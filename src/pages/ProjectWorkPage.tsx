@@ -228,7 +228,7 @@ export default function ProjectWorkPage() {
     } catch {
       // 로그아웃 요청에 실패해도 저장된 로그인 정보는 제거됩니다.
     }
-    navigate('/login', { replace: true })
+    navigate('/', { replace: true })
   }
 
   const seekTo = (time: number) => {
