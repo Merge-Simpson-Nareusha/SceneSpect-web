@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { apiRequest, API_ROOT, setAccessToken } from './api'
+import { apiRequest, API_ROOT, getApiErrorMessage, setAccessToken } from './api'
 
 // 모든 인증 요청은 같은 Axios 설정을 사용합니다.
 // 개발 환경에서는 Vite가 /api 요청을 백엔드 주소로 전달합니다.
@@ -250,10 +250,9 @@ export async function sendSignupVerificationCode(
   signupSessionId: string,
 ): Promise<SignupEmailSendResponse> {
   try {
-    const response = await api.post<SignupEmailSendResponse>(
-      '/v1/auth/signup/email/send',
-      { signupSessionId },
-    )
+    const response = await api.post<SignupEmailSendResponse>('/v1/auth/signup/email/send', {
+      signupSessionId,
+    })
     return response.data
   } catch (error) {
     throw new Error(getServerErrorMessage(error, '인증 메일을 보내지 못했습니다.'), {
@@ -268,10 +267,10 @@ export async function verifySignupEmail(
   code: string,
 ): Promise<SignupEmailVerifyResponse> {
   try {
-    const response = await api.post<SignupEmailVerifyResponse>(
-      '/v1/auth/signup/email/verify',
-      { signupSessionId, code },
-    )
+    const response = await api.post<SignupEmailVerifyResponse>('/v1/auth/signup/email/verify', {
+      signupSessionId,
+      code,
+    })
     return response.data
   } catch (error) {
     throw new Error(getServerErrorMessage(error, '인증 코드를 확인하지 못했습니다.'), {
@@ -286,15 +285,16 @@ export async function completeSignup(
   consents: SignupConsent[],
 ): Promise<SignupCompleteResponse> {
   try {
-    const response = await api.post<SignupCompleteResponse>('/v1/auth/signup/terms', {
-      signupSessionId,
-      consents,
+    const response = await apiRequest<SignupCompleteResponse>('/api/v1/auth/signup/terms', {
+      method: 'POST',
+      authenticated: false,
+      body: { signupSessionId, consents },
     })
-    setAccessToken(response.data.accessToken)
-    sessionStorage.setItem(USER_CACHE_KEY, JSON.stringify(response.data.user))
-    return response.data
+    setAccessToken(response.accessToken)
+    sessionStorage.setItem(USER_CACHE_KEY, JSON.stringify(response.user))
+    return response
   } catch (error) {
-    throw new Error(getServerErrorMessage(error, '회원가입을 완료하지 못했습니다.'), {
+    throw new Error(getApiErrorMessage(error, '회원가입을 완료하지 못했습니다.'), {
       cause: error,
     })
   }
@@ -320,11 +320,7 @@ export async function requestPasswordReset(email: string) {
   })
 }
 
-export async function resetPassword(
-  token: string,
-  password: string,
-  passwordConfirmation: string,
-) {
+export async function resetPassword(token: string, password: string, passwordConfirmation: string) {
   return apiRequest<PasswordResetResponse>('/api/v1/auth/password/reset', {
     method: 'POST',
     authenticated: false,
@@ -336,6 +332,11 @@ export async function getCurrentUser() {
   const response = await apiRequest<CurrentUserResponse>('/api/v1/auth/me')
   sessionStorage.setItem(USER_CACHE_KEY, JSON.stringify(response.user))
   return response.user
+}
+
+export function persistAuthenticatedUser(accessToken: string, user: AuthUser) {
+  setAccessToken(accessToken)
+  sessionStorage.setItem(USER_CACHE_KEY, JSON.stringify(user))
 }
 
 export function getCachedUser(): AuthUser | null {
@@ -350,14 +351,11 @@ export function getCachedUser(): AuthUser | null {
 }
 
 export async function logout() {
-  try {
-    await apiRequest<void>('/api/v1/auth/logout', {
-      method: 'POST',
-      authenticated: false,
-      retryAuthentication: false,
-    })
-  } finally {
-    setAccessToken(null)
-    sessionStorage.removeItem(USER_CACHE_KEY)
-  }
+  await apiRequest<void>('/api/v1/auth/logout', {
+    method: 'POST',
+    authenticated: false,
+    retryAuthentication: false,
+  })
+  setAccessToken(null)
+  sessionStorage.removeItem(USER_CACHE_KEY)
 }

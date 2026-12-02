@@ -104,7 +104,13 @@ function PasswordChangePage() {
         합니다.
       </p>
 
-      <div className="mt-8 flex flex-col gap-5">
+      <form
+        className="mt-8 flex flex-col gap-5"
+        onSubmit={(event) => {
+          event.preventDefault()
+          void handleReset()
+        }}
+      >
         <AuthFormField
           name="password"
           type="password"
@@ -150,7 +156,7 @@ function PasswordChangePage() {
           {error || '\u00a0'}
         </p>
 
-        <Button onClick={handleReset} disabled={submitting || !token}>
+        <Button type="submit" disabled={submitting || !token}>
           {submitting ? '변경 중...' : '비밀번호 변경'}
         </Button>
 
@@ -162,7 +168,7 @@ function PasswordChangePage() {
         >
           로그인으로 돌아가기
         </button>
-      </div>
+      </form>
     </dialog>
   )
 }

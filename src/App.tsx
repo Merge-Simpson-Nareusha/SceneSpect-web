@@ -11,6 +11,9 @@ import IntroPage from './pages/IntroPage'
 import ProjectListPage from './pages/ProjectListPage'
 import TeamIntroPage from './pages/TeamIntroPage'
 import TeamInvitationPage from './pages/TeamInvitationPage'
+import OAuthCallbackPage from './pages/OAuthCallbackPage'
+import OAuthSignupPage from './pages/OAuthSignupPage'
+import OAuthErrorPage from './pages/OAuthErrorPage'
 import SiteScrollbar from './components/layout/SiteScrollbar'
 import { teamInvitationPath } from './services/pendingTeamInvitation'
 
@@ -29,15 +32,23 @@ function App() {
           <Route path="/signup" element={<SignupPage />} />
           <Route path="/signup/code" element={<SignupCodePage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/oauth/callback" element={<OAuthCallbackPage />} />
+          <Route path="/oauth/complete" element={<OAuthSignupPage />} />
+          <Route path="/oauth/error" element={<OAuthErrorPage />} />
           <Route path="/password/forgot" element={<PasswordResetPage />} />
           <Route path="/password/reset" element={<PasswordChangePage />} />
           <Route path="/teams" element={<TeamListPage />} />
           <Route path={teamInvitationPath} element={<TeamInvitationPage />} />
           <Route path="/teams/:teamId/projects" element={<ProjectListPage />} />
+          <Route path="/projects/:projectId/work" element={<ProjectWorkPage />} />
           <Route path="/projects/work" element={<ProjectWorkPage />} />
           <Route
             path="/preview/fps-fists"
-            element={<Suspense fallback={null}><FpsFistsPage /></Suspense>}
+            element={
+              <Suspense fallback={null}>
+                <FpsFistsPage />
+              </Suspense>
+            }
           />
           {ProjectSettingsFlowPreview && (
             <Route

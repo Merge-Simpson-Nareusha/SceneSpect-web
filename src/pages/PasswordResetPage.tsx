@@ -71,7 +71,13 @@ function PasswordResetPage() {
           가입한 이메일을 입력하면, 계정이 존재하는 경우 비밀번호 재설정 안내를 보내드립니다.
         </p>
 
-        <div className="mt-8 flex flex-col gap-5">
+        <form
+          className="mt-8 flex flex-col gap-5"
+          onSubmit={(event) => {
+            event.preventDefault()
+            void handleRequest()
+          }}
+        >
           <AuthFormField
             name="email"
             type="email"
@@ -95,7 +101,7 @@ function PasswordResetPage() {
             {error || notice || '\u00a0'}
           </p>
 
-          <Button onClick={handleRequest} disabled={submitting}>
+          <Button type="submit" disabled={submitting}>
             {submitting ? '요청 중...' : '재설정 안내 받기'}
           </Button>
 
@@ -109,7 +115,7 @@ function PasswordResetPage() {
           >
             창 닫기
           </button>
-        </div>
+        </form>
       </section>
     </main>
   )

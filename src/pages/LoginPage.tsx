@@ -66,7 +66,7 @@ function LoginPage() {
   }
 
   return (
-    <div className="@container login-page mx-auto flex h-svh w-full max-w-[2560px]">
+    <div className="login-page @container mx-auto flex h-svh w-full max-w-[2560px]">
       <div className="login-page-layout flex h-full w-full gap-[2.78cqw] px-[2.78cqw] py-[4.44svh] max-md:flex-col max-md:gap-0 max-md:px-5 max-md:py-6">
         <div className="login-page-visual flex w-[45%] shrink-0 items-center justify-center max-md:hidden">
           <img src={authImage} alt="" className="h-full w-full object-contain" />
@@ -82,62 +82,72 @@ function LoginPage() {
                   alt="SceneSpect"
                   className="h-[clamp(2rem,4.44cqw,4rem)] w-auto object-contain"
                 />
-                <h1 className="whitespace-nowrap text-[clamp(1.5rem,3.47cqw,3.125rem)] font-semibold text-[#16181D]">
+                <h1 className="text-[clamp(1.5rem,3.47cqw,3.125rem)] font-semibold whitespace-nowrap text-[#16181D]">
                   다시하기
                 </h1>
               </div>
             </header>
 
-            <div className="login-page-fields flex flex-col">
-              <AuthFormField
-                name="email"
-                type="email"
-                label="이메일"
-                placeholder="example@email.com"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.currentTarget.value)
-                  setLoginError('')
-                }}
-              />
-              <AuthFormField
-                name="password"
-                label="비밀번호"
-                labelActionText="비밀번호 찾기"
-                onLabelActionClick={handlePasswordResetRequest}
-                type="password"
-                placeholder="비밀번호를 입력해주세요"
-                required
-                autoComplete="current-password"
-                showPasswordToggle
-                value={password}
-                onChange={(event) => {
-                  setPassword(event.currentTarget.value)
-                  setLoginError('')
-                }}
-              />
-            </div>
-
-            <div className="login-page-actions flex flex-col">
-              {passwordResetComplete && (
-                <p role="status" className="text-sm text-[#15803D]">
-                  비밀번호를 변경했습니다. 새 비밀번호로 로그인해 주세요.
-                </p>
-              )}
-              <div className="flex flex-col gap-[10px]">
-                <p
-                  aria-live="polite"
-                  aria-atomic="true"
-                  className={`min-h-[1.2em] max-md:min-h-[2.4em] text-[16px] leading-[1.2] text-[#EF4444] ${loginError ? 'visible' : 'invisible'}`}
-                >
-                  {loginError || '\u00a0'}
-                </p>
-                <Button onClick={handleLogin} disabled={submitting}>
-                  {submitting ? '로그인 중...' : '로그인하기'}
-                </Button>
+            <form
+              className="w-full"
+              onSubmit={(event) => {
+                event.preventDefault()
+                void handleLogin()
+              }}
+            >
+              <div className="login-page-fields flex flex-col">
+                <AuthFormField
+                  name="email"
+                  type="email"
+                  label="이메일"
+                  placeholder="example@email.com"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.currentTarget.value)
+                    setLoginError('')
+                  }}
+                />
+                <AuthFormField
+                  name="password"
+                  label="비밀번호"
+                  labelActionText="비밀번호 찾기"
+                  onLabelActionClick={handlePasswordResetRequest}
+                  type="password"
+                  placeholder="비밀번호를 입력해주세요"
+                  required
+                  autoComplete="current-password"
+                  showPasswordToggle
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.currentTarget.value)
+                    setLoginError('')
+                  }}
+                />
               </div>
+
+              <div className="login-page-actions flex flex-col">
+                {passwordResetComplete && (
+                  <p role="status" className="text-sm text-[#15803D]">
+                    비밀번호를 변경했습니다. 새 비밀번호로 로그인해 주세요.
+                  </p>
+                )}
+                <div className="flex flex-col gap-[10px]">
+                  <p
+                    aria-live="polite"
+                    aria-atomic="true"
+                    className={`min-h-[1.2em] text-[16px] leading-[1.2] text-[#EF4444] max-md:min-h-[2.4em] ${loginError ? 'visible' : 'invisible'}`}
+                  >
+                    {loginError || '\u00a0'}
+                  </p>
+                  <Button type="submit" disabled={submitting}>
+                    {submitting ? '로그인 중...' : '로그인하기'}
+                  </Button>
+                </div>
+              </div>
+            </form>
+            <div className="login-page-actions flex flex-col">
               <FormDivider label="소셜계정으로 로그인" />
               <div className="grid grid-cols-2 gap-[clamp(0.5rem,0.69cqw,0.625rem)] max-md:gap-3">
                 <SocialLoginButton name="google" />

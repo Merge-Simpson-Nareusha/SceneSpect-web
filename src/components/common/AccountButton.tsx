@@ -16,7 +16,7 @@ export type AccountButtonProps = AccountStateProps & {
   email: string
   profileHref?: string
   settingsHref?: string
-  onLogout: () => void
+  onLogout: () => void | Promise<void>
   size?: 'default' | 'design'
   align?: 'start' | 'end'
   previewState?: 'default' | 'hover'
@@ -36,6 +36,8 @@ export default function AccountButton({
   previewState = 'default',
 }: AccountButtonProps) {
   const [localOpen, setLocalOpen] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
   const expanded = open ?? localOpen
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -44,6 +46,21 @@ export default function AccountButton({
   const setOpen = (value: boolean) => {
     if (open === undefined) setLocalOpen(value)
     onOpenChange?.(value)
+  }
+
+  const handleLogout = async () => {
+    if (loggingOut) return
+    setLoggingOut(true)
+    setLogoutError('')
+    try {
+      await onLogout()
+      setOpen(false)
+    } catch {
+      setLogoutError('로그아웃에 실패했습니다. 연결을 확인한 뒤 다시 시도해 주세요.')
+      setOpen(true)
+    } finally {
+      setLoggingOut(false)
+    }
   }
 
   useEffect(() => {
@@ -141,15 +158,18 @@ export default function AccountButton({
         {(profileHref || settingsHref) && <img src={divider} alt="" className="h-px w-full" />}
         <button
           type="button"
-          className={`${rowClasses} cursor-pointer text-[#ef4444]`}
-          onClick={() => {
-            setOpen(false)
-            onLogout()
-          }}
+          disabled={loggingOut}
+          className={`${rowClasses} cursor-pointer text-[#ef4444] disabled:cursor-wait disabled:opacity-60`}
+          onClick={() => void handleLogout()}
         >
           <img src={logoutIcon} alt="" className="size-[17.5px] shrink-0" />
-          로그아웃
+          {loggingOut ? '로그아웃 중...' : '로그아웃'}
         </button>
+        {logoutError && (
+          <p role="alert" className="max-w-[260px] text-[13px] leading-5 text-[#b42318]">
+            {logoutError}
+          </p>
+        )}
       </div>
     </div>
   )
