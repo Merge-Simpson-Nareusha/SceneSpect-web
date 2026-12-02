@@ -350,6 +350,10 @@ export function getCachedUser(): AuthUser | null {
   }
 }
 
+export function clearCachedUser() {
+  sessionStorage.removeItem(USER_CACHE_KEY)
+}
+
 export async function logout() {
   await apiRequest<void>('/api/v1/auth/logout', {
     method: 'POST',
@@ -357,5 +361,5 @@ export async function logout() {
     retryAuthentication: false,
   })
   setAccessToken(null)
-  sessionStorage.removeItem(USER_CACHE_KEY)
+  clearCachedUser()
 }
