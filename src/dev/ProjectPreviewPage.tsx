@@ -36,6 +36,7 @@ export default function ProjectPreviewPage() {
             <ProjectCard
               name="프로젝트 이름"
               description="프로젝트 설명프로젝트 설명프로젝트 설명..."
+              status="inProgress"
               updatedLabel="1일 전 수정됨"
               coverSrc={previewCover}
               previewState={state}

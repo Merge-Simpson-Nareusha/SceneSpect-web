@@ -6,6 +6,7 @@ export type ThumbnailDropzoneProps = {
   onFileSelect: (file: File) => void
   imageUrl?: string
   className?: string
+  disabled?: boolean
 }
 
 const isSupportedImage = (file: File) => file.type === 'image/jpeg' || file.type === 'image/png'
@@ -14,6 +15,7 @@ export default function ThumbnailDropzone({
   onFileSelect,
   imageUrl,
   className = '',
+  disabled = false,
 }: ThumbnailDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const errorId = useId()
@@ -35,6 +37,7 @@ export default function ThumbnailDropzone({
       className={`flex w-[402px] max-w-full flex-col gap-[13px] rounded-[10px] border border-[#e3e6eb] bg-white px-[18px] py-[16px] ${className}`}
       onDragOver={(event) => {
         event.preventDefault()
+        if (disabled) return
         setDragging(true)
       }}
       onDragLeave={(event) => {
@@ -43,12 +46,13 @@ export default function ThumbnailDropzone({
       onDrop={(event) => {
         event.preventDefault()
         setDragging(false)
-        chooseFile(event.dataTransfer.files[0])
+        if (!disabled) chooseFile(event.dataTransfer.files[0])
       }}
     >
       <input
         ref={inputRef}
         type="file"
+        disabled={disabled}
         accept="image/jpeg,image/png"
         aria-label="썸네일 이미지 선택"
         aria-describedby={error ? errorId : undefined}
@@ -61,8 +65,9 @@ export default function ThumbnailDropzone({
       />
       <button
         type="button"
+        disabled={disabled}
         onClick={() => inputRef.current?.click()}
-        className={`flex h-[140px] w-full cursor-pointer flex-col items-center justify-center gap-[8px] overflow-hidden rounded-[8px] border border-[#cad5e4] bg-[#f8fafc] text-center ${dragging ? 'border-[#2563eb] bg-[#eff5ff]' : 'hover:border-[#9bb9f0]'} ${commonStyles.focus}`}
+        className={`flex h-[140px] w-full cursor-pointer flex-col items-center justify-center gap-[8px] overflow-hidden rounded-[8px] border border-[#cad5e4] bg-[#f8fafc] text-center disabled:cursor-wait disabled:opacity-60 ${dragging ? 'border-[#2563eb] bg-[#eff5ff]' : 'hover:border-[#9bb9f0]'} ${commonStyles.focus}`}
       >
         {imageUrl ? (
           <img src={imageUrl} alt="현재 썸네일" className="h-full w-full object-contain" />
@@ -80,8 +85,9 @@ export default function ThumbnailDropzone({
         <span className="text-[12px] text-[#6b7280]">권장 비율 16:9 · JPG, PNG</span>
         <button
           type="button"
+          disabled={disabled}
           onClick={() => inputRef.current?.click()}
-          className={`h-[43px] w-[105px] shrink-0 cursor-pointer rounded-[8px] bg-[#2563eb] text-[14px] font-semibold text-white hover:bg-[#1d4ed8] ${commonStyles.focus}`}
+          className={`h-[43px] w-[105px] shrink-0 cursor-pointer rounded-[8px] bg-[#2563eb] text-[14px] font-semibold text-white hover:bg-[#1d4ed8] disabled:cursor-wait disabled:opacity-60 ${commonStyles.focus}`}
         >
           파일 선택
         </button>

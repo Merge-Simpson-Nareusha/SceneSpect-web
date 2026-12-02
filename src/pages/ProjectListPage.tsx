@@ -6,39 +6,41 @@ import ProjectCreateDialog, {
   type ProjectCreateInput,
 } from '../components/project/ProjectCreateDialog'
 import { ProjectCard, type ProjectCardProps } from '../components/project'
+import type { ProjectStatus } from '../components/project/projectStatuses'
 import TeamCreateButton from '../components/team/TeamCreateButton'
 import TeamSortButton from '../components/team/TeamSortButton'
 import type { TeamSort } from '../components/team/types'
 import { commonStyles } from '../components/common/styles'
 import { getCachedUser, logout } from '../services/auth'
-import { getTeam } from '../services/teams'
-import { ApiError, getApiErrorMessage, resolveApiResourceUrl } from '../services/api'
+import { getTeam, type ApiTeamMember, type ApiTeamRole } from '../services/teams'
+import { ApiError, getApiErrorMessage } from '../services/api'
+import { getLocalProject, setLocalProject, type LocalProject } from '../services/localProjects'
 import {
   createTeamProject,
+  grantProjectPermission,
   getTeamProjects,
+  resolveProjectMediaUrl,
   uploadProjectImage,
   uploadProjectVideo,
   type ApiProject,
+  type ApiProjectStatus,
 } from '../services/projects'
 import styles from './ProjectListPage.module.css'
 
 export type ProjectListItem = Pick<
   ProjectCardProps,
-  'name' | 'description' | 'updatedLabel' | 'coverSrc'
-> & {
-  id: string
-  createdAt: string
-  updatedAt: string
-  videoUrl?: string
-  videoFileName?: string
-  visibility?: ApiProject['visibility']
-}
+  'name' | 'description' | 'status' | 'updatedLabel' | 'coverSrc' | 'videoSrc'
+> & { id: string } & { createdAt: string; updatedAt: string }
 
 const gridClassName =
   'grid grid-cols-1 justify-items-center gap-x-[30px] gap-y-[40px] min-[1010px]:grid-cols-2 min-[1280px]:grid-cols-3'
 
 type ProjectListViewProps = {
   teamName: string
+  teamId?: string
+  teamRole?: ApiTeamRole
+  currentUserId?: string
+  previewMembers?: ApiTeamMember[]
   projects: ProjectListItem[]
   onOpenProject: (id: string) => void
   onCreateProject?: (input: ProjectCreateInput) => void | Promise<void>
@@ -49,6 +51,10 @@ type ProjectListViewProps = {
 
 export function ProjectListView({
   teamName,
+  teamId,
+  teamRole,
+  currentUserId,
+  previewMembers,
   projects,
   onOpenProject,
   onCreateProject,
@@ -162,7 +168,10 @@ export function ProjectListView({
       {createOpen && (
         <ProjectCreateDialog
           open
-          teamName={teamName}
+          teamId={teamId}
+          teamRole={teamRole}
+          currentUserId={currentUserId}
+          previewMembers={previewMembers}
           onClose={() => setCreateOpen(false)}
           onCreate={onCreateProject}
         />
@@ -184,81 +193,175 @@ function formatUpdatedLabel(updatedAt: string) {
   return new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium' }).format(updatedTime)
 }
 
-function mapApiProject(project: ApiProject): ProjectListItem {
-  return {
-    id: project.id,
-    name: project.name,
-    description: project.description ?? '',
-    updatedLabel: formatUpdatedLabel(project.updatedAt),
-    coverSrc: project.thumbnailUrl ? resolveApiResourceUrl(project.thumbnailUrl) : undefined,
-    createdAt: project.createdAt,
-    updatedAt: project.updatedAt,
-    videoUrl: resolveApiResourceUrl(project.videoUrl),
-    videoFileName: project.videoFileName || project.name,
-    visibility: project.visibility,
-  }
-}
-
 function ProjectListPageContent({ teamId }: { teamId?: string }) {
   const location = useLocation()
   const navigate = useNavigate()
   const [teamName, setTeamName] = useState(
     () => (location.state as { teamName?: string } | null)?.teamName ?? '프로젝트 목록',
   )
+  const [teamRole, setTeamRole] = useState<ApiTeamRole>()
+  const [failedGrants, setFailedGrants] = useState<
+    Array<{
+      projectId: string
+      projectName: string
+      memberIds: string[]
+    }>
+  >([])
+  const [retryingProjectId, setRetryingProjectId] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [listError, setListError] = useState('')
   const [loading, setLoading] = useState(Boolean(teamId))
-  const [reloadCount, setReloadCount] = useState(0)
+  const [reloadKey, setReloadKey] = useState(0)
   const user = getCachedUser()
-  const [projects, setProjects] = useState<ProjectListItem[]>([])
+  const draftKey = `${user?.id ?? 'guest'}:${teamId ?? ''}`
+  const [projects, setProjects] = useState<ApiProject[]>([])
 
-  const loadProjects = async (
-    isActive: () => boolean = () => true,
-    quiet = false,
-  ) => {
-    if (!teamId) {
-      if (isActive()) {
-        setLoading(false)
-        setError('프로젝트를 불러올 팀을 찾을 수 없습니다.')
-      }
-      return
+  const projectCards: ProjectListItem[] = projects.map((project) => ({
+    id: project.id,
+    name: project.name,
+    description: project.description,
+    status: toProjectStatus(project.status),
+    coverSrc: project.thumbnailUrl ? resolveProjectMediaUrl(project.thumbnailUrl) : undefined,
+    videoSrc: project.thumbnailUrl ? undefined : resolveProjectMediaUrl(project.videoUrl),
+    updatedLabel: formatUpdatedLabel(project.updatedAt),
+    createdAt: project.createdAt,
+    updatedAt: project.updatedAt,
+  }))
+
+  const createProject = async ({
+    name,
+    description,
+    video,
+    thumbnail,
+    visibility,
+    selectedMemberIds,
+  }: ProjectCreateInput) => {
+    if (!teamId) throw new Error('팀 정보를 찾을 수 없습니다.')
+    if (visibility === 'members' && teamRole !== 'LEADER' && teamRole !== 'DEPUTY') {
+      throw new Error('선택한 멤버 공개는 팀장과 부팀장만 설정할 수 있습니다.')
     }
-    if (!quiet) {
-      setLoading(true)
-      setError('')
-    }
+    let uploadedVideo: Awaited<ReturnType<typeof uploadProjectVideo>>
     try {
-      const [teamResponse, projectResponse] = await Promise.all([
-        getTeam(teamId),
-        getTeamProjects(teamId),
-      ])
-      if (!isActive()) return
-      setTeamName(teamResponse.team.name)
-      setProjects(
-        projectResponse.projects
-          .map(mapApiProject)
-          .sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt)),
-      )
+      uploadedVideo = await uploadProjectVideo(video)
     } catch (reason) {
-      if (!isActive()) return
-      if (reason instanceof ApiError && reason.status === 401) {
-        navigate('/login', { replace: true })
-        return
+      throw new Error(`영상 업로드 실패: ${getApiErrorMessage(reason, '다시 시도해 주세요.')}`, {
+        cause: reason,
+      })
+    }
+    let uploadedImage: Awaited<ReturnType<typeof uploadProjectImage>> | undefined
+    if (thumbnail) {
+      try {
+        uploadedImage = await uploadProjectImage(thumbnail)
+      } catch (reason) {
+        throw new Error(
+          `썸네일 업로드 실패: ${getApiErrorMessage(reason, '다시 시도해 주세요.')}`,
+          {
+            cause: reason,
+          },
+        )
       }
-      if (!quiet) setError(getApiErrorMessage(reason, '프로젝트를 불러오지 못했습니다.'))
+    }
+    let project: ApiProject
+    try {
+      const response = await createTeamProject(teamId, {
+        name,
+        description,
+        videoUrl: uploadedVideo.url,
+        videoFileName: uploadedVideo.fileName || video.name,
+        thumbnailUrl: uploadedImage?.url,
+        visibility: visibility === 'members' ? 'SELECTED' : 'TEAM',
+      })
+      project = response.project
+    } catch (reason) {
+      throw new Error(`프로젝트 생성 실패: ${getApiErrorMessage(reason, '다시 시도해 주세요.')}`, {
+        cause: reason,
+      })
+    }
+    setProjects((current) => [project, ...current])
+    rememberProject(project, draftKey, video.name)
+    if (visibility === 'members') {
+      const results = await Promise.allSettled(
+        selectedMemberIds.map((userId) => grantProjectPermission(project.id, userId)),
+      )
+      const memberIds = selectedMemberIds.filter((_, index) => results[index].status === 'rejected')
+      if (memberIds.length) {
+        setFailedGrants((current) => [
+          ...current,
+          { projectId: project.id, projectName: project.name, memberIds },
+        ])
+      }
+    }
+  }
+
+  const retryFailedGrants = async (entry: (typeof failedGrants)[number]) => {
+    setRetryingProjectId(entry.projectId)
+    try {
+      const results = await Promise.allSettled(
+        entry.memberIds.map((userId) => grantProjectPermission(entry.projectId, userId)),
+      )
+      const memberIds = entry.memberIds.filter((_, index) => results[index].status === 'rejected')
+      setFailedGrants((current) =>
+        current.flatMap((item) =>
+          item.projectId !== entry.projectId
+            ? [item]
+            : memberIds.length
+              ? [{ ...item, memberIds }]
+              : [],
+        ),
+      )
     } finally {
-      if (isActive() && !quiet) setLoading(false)
+      setRetryingProjectId(null)
     }
   }
 
   useEffect(() => {
+    if (!teamId) return
     let active = true
-    void Promise.resolve().then(() => loadProjects(() => active))
+    getTeamProjects(teamId)
+      .then(
+        ({ projects: loaded }) => {
+          if (active) setProjects(loaded)
+        },
+        (reason: unknown) => {
+          if (!active) return
+          if (reason instanceof ApiError && reason.status === 401) {
+            navigate('/login', { replace: true })
+            return
+          }
+          setListError(getApiErrorMessage(reason, '프로젝트 목록을 불러오지 못했습니다.'))
+        },
+      )
+      .finally(() => {
+        if (active) setLoading(false)
+      })
     return () => {
       active = false
     }
-    // loadProjects is intentionally keyed by the team and explicit retry counter.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [teamId, reloadCount])
+  }, [navigate, reloadKey, teamId])
+
+  useEffect(() => {
+    let active = true
+    if (!teamId) return
+    getTeam(teamId).then(
+      ({ team }) => {
+        if (active) {
+          setTeamName(team.name)
+          setTeamRole(team.role)
+        }
+      },
+      (reason: unknown) => {
+        if (!active) return
+        if (reason instanceof ApiError && reason.status === 401) {
+          navigate('/login', { replace: true })
+          return
+        }
+        setError(getApiErrorMessage(reason, '팀 정보를 불러오지 못했습니다.'))
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [navigate, teamId])
 
   useEffect(() => {
     let active = true
@@ -266,7 +369,14 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
     const refresh = async () => {
       if (fetching || document.visibilityState !== 'visible') return
       fetching = true
-      await loadProjects(() => active, true)
+      if (teamId) {
+        try {
+          const { projects: loaded } = await getTeamProjects(teamId)
+          if (active) setProjects(loaded)
+        } catch (reason) {
+          if (active) console.error('[API] 프로젝트 목록을 새로고침하지 못했습니다.', reason)
+        }
+      }
       fetching = false
     }
     const intervalId = window.setInterval(() => void refresh(), 5000)
@@ -278,34 +388,7 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
       window.removeEventListener('focus', refresh)
       document.removeEventListener('visibilitychange', refresh)
     }
-    // loadProjects is intentionally shared with the explicit initial load.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [teamId])
-
-  const createProject = async ({
-    name,
-    description,
-    video,
-    thumbnail,
-    visibility,
-  }: ProjectCreateInput) => {
-    if (!teamId) throw new Error('프로젝트를 만들 팀을 찾을 수 없습니다.')
-    const thumbnailResponse = thumbnail ? await uploadProjectImage(thumbnail) : undefined
-    const videoResponse = await uploadProjectVideo(video)
-    const response = await createTeamProject(teamId, {
-      name,
-      description,
-      ...(thumbnailResponse ? { thumbnailUrl: thumbnailResponse.url } : {}),
-      videoUrl: videoResponse.url,
-      videoFileName: videoResponse.fileName || video.name,
-      visibility: visibility === 'team' ? 'TEAM' : 'SELECTED',
-    })
-    const createdProject = mapApiProject(response.project)
-    setProjects((current) => [
-      createdProject,
-      ...current.filter((project) => project.id !== createdProject.id),
-    ])
-  }
 
   const handleLogout = async () => {
     try {
@@ -335,25 +418,73 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
           {error}
         </p>
       )}
-      <ProjectListView
-        teamName={teamName}
-        projects={projects}
-        onCreateProject={createProject}
-        loading={loading}
-        error={error}
-        onRetry={() => setReloadCount((count) => count + 1)}
-        onOpenProject={(id) => {
-          const project = projects.find((item) => item.id === id)
-          if (project) {
+      {failedGrants.map((entry) => (
+        <div
+          key={entry.projectId}
+          role="alert"
+          className="mx-auto flex max-w-[1372px] flex-wrap items-center gap-3 px-5 py-4 text-[14px] text-[#b42318]"
+        >
+          <span>
+            {entry.projectName} 프로젝트는 생성됐지만 {entry.memberIds.length}명의 접근 권한을
+            저장하지 못했습니다.
+          </span>
+          <button
+            type="button"
+            disabled={retryingProjectId === entry.projectId}
+            onClick={() => retryFailedGrants(entry)}
+            className="rounded-[7px] border border-current px-3 py-1 font-semibold disabled:opacity-50"
+          >
+            {retryingProjectId === entry.projectId ? '다시 시도 중...' : '권한 다시 저장'}
+          </button>
+        </div>
+      ))}
+      {listError ? (
+        <main className="mx-auto max-w-[1372px] px-5 py-16 text-center text-[#16181d]">
+          <p role="alert">{listError}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setListError('')
+              setLoading(true)
+              setReloadKey((key) => key + 1)
+            }}
+            className="mt-4 cursor-pointer rounded-[7px] border border-[#e3e6eb] px-5 py-2.5 text-[14px] font-semibold"
+          >
+            다시 시도
+          </button>
+        </main>
+      ) : loading ? (
+        <main
+          className="mx-auto max-w-[1372px] px-5 py-16 text-center text-[#6b7280]"
+          role="status"
+        >
+          프로젝트 목록을 불러오는 중입니다.
+        </main>
+      ) : (
+        <ProjectListView
+          teamName={teamName}
+          teamId={teamId}
+          teamRole={teamRole}
+          currentUserId={user?.id}
+          projects={projectCards}
+          onCreateProject={createProject}
+          onOpenProject={(id) => {
+            const project = projects.find((item) => item.id === id)
+            if (!project) return
+            const local = rememberProject(project, draftKey)
             navigate(`/projects/${encodeURIComponent(project.id)}/work`, {
               state: {
+                draftVideo: { name: local.videoName, url: local.videoUrl, shared: true },
+                projectId: project.id,
+                serverBacked: true,
+                teamKey: draftKey,
                 teamName,
                 listPath: teamId ? `/teams/${teamId}/projects` : '/teams',
               },
             })
-          }
-        }}
-      />
+          }}
+        />
+      )}
     </div>
   )
 }
@@ -361,4 +492,28 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
 export default function ProjectListPage() {
   const { teamId } = useParams()
   return <ProjectListPageContent key={teamId} teamId={teamId} />
+}
+
+function rememberProject(project: ApiProject, teamKey: string, videoName = project.name) {
+  const cached = getLocalProject(teamKey, project.id)
+  const local: LocalProject = {
+    id: project.id,
+    name: project.name,
+    description: project.description,
+    videoName: cached?.videoName ?? videoName,
+    videoUrl: resolveProjectMediaUrl(project.videoUrl),
+    status: toProjectStatus(project.status),
+    updatedLabel: formatUpdatedLabel(project.updatedAt),
+    createdAt: project.createdAt,
+    updatedAt: project.updatedAt,
+    coverSrc: project.thumbnailUrl ? resolveProjectMediaUrl(project.thumbnailUrl) : undefined,
+  }
+  setLocalProject(teamKey, local)
+  return local
+}
+
+function toProjectStatus(status: ApiProjectStatus): ProjectStatus {
+  if (status === 'PAUSED') return 'paused'
+  if (status === 'COMPLETED') return 'completed'
+  return 'inProgress'
 }

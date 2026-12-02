@@ -1,6 +1,21 @@
-import { apiRequest } from './api'
+import { apiRequest, resolveApiResourceUrl } from './api'
 
 export type ProjectVisibility = 'TEAM' | 'SELECTED'
+export type ApiProjectStatus = 'IN_PROGRESS' | 'PAUSED' | 'COMPLETED'
+
+export type ApiProjectVersion = {
+  id: string
+  projectId: string
+  versionNumber: number
+  fileName: string
+  videoUrl: string
+  isCurrent: boolean
+  analysisStatus: string
+  createdBy: string
+  createdAt: string
+}
+
+export type ApiChecklistItem = { id: string; label: string; checked: boolean }
 
 export type ApiProject = {
   id: string
@@ -11,26 +26,24 @@ export type ApiProject = {
   videoUrl: string
   videoFileName?: string
   visibility: ProjectVisibility
+  status: ApiProjectStatus
   createdBy?: string
-  accessLevel?: string
+  accessLevel?: 'VIEWER' | 'EDITOR' | 'MANAGER'
   createdAt: string
   updatedAt: string
 }
 
-export type ProjectCreatePayload = {
-  name: string
-  description: string
-  thumbnailUrl?: string
-  videoUrl: string
-  videoFileName: string
-  visibility: ProjectVisibility
-}
+export type ProjectCreatePayload = Pick<
+  ApiProject,
+  'name' | 'description' | 'videoUrl' | 'visibility'
+> & { thumbnailUrl?: string; videoFileName?: string }
 
 export type ProjectUpdatePayload = {
   name: string
   description: string
   thumbnailUrl?: string
-  visibility: ProjectVisibility
+  visibility?: ProjectVisibility
+  status?: ApiProjectStatus
 }
 
 export function getTeamProjects(teamId: string) {
@@ -50,6 +63,13 @@ export function getProject(projectId: string) {
   return apiRequest<{ project: ApiProject }>(`/api/v1/projects/${encodeURIComponent(projectId)}`)
 }
 
+export function grantProjectPermission(projectId: string, userId: string) {
+  return apiRequest<void>(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/permissions/${encodeURIComponent(userId)}`,
+    { method: 'PUT', body: { accessLevel: 'VIEWER' } },
+  )
+}
+
 export function updateProject(projectId: string, payload: ProjectUpdatePayload) {
   return apiRequest<{ project: ApiProject }>(`/api/v1/projects/${encodeURIComponent(projectId)}`, {
     method: 'PATCH',
@@ -57,12 +77,48 @@ export function updateProject(projectId: string, payload: ProjectUpdatePayload) 
   })
 }
 
+export function getProjectVersions(projectId: string) {
+  return apiRequest<{ versions: ApiProjectVersion[] }>(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/versions`,
+  )
+}
+
+export function createProjectVersion(
+  projectId: string,
+  payload: { videoUrl: string; fileName: string },
+) {
+  return apiRequest<{ version: ApiProjectVersion }>(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/versions`,
+    { method: 'POST', body: payload },
+  )
+}
+
+export function getVersionChecklist(projectId: string, versionId: string) {
+  return apiRequest<{ items: ApiChecklistItem[] }>(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/versions/${encodeURIComponent(versionId)}/checklist`,
+  )
+}
+
+export function saveVersionChecklist(
+  projectId: string,
+  versionId: string,
+  items: ApiChecklistItem[],
+) {
+  return apiRequest<{ items: ApiChecklistItem[] }>(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/versions/${encodeURIComponent(versionId)}/checklist`,
+    { method: 'PUT', body: { items } },
+  )
+}
+
 export function uploadProjectVideo(file: File) {
   const body = new FormData()
   body.append('file', file)
-  return apiRequest<{ url: string; fileName: string; sizeBytes: number; contentType: string }>(
+  return apiRequest<{ url: string; fileName: string; sizeBytes?: number; contentType?: string }>(
     '/api/v1/media/videos',
-    { method: 'POST', body },
+    {
+      method: 'POST',
+      body,
+    },
   )
 }
 
@@ -70,4 +126,8 @@ export function uploadProjectImage(file: File) {
   const body = new FormData()
   body.append('file', file)
   return apiRequest<{ url: string }>('/api/v1/media/images', { method: 'POST', body })
+}
+
+export function resolveProjectMediaUrl(url: string) {
+  return resolveApiResourceUrl(url)
 }
