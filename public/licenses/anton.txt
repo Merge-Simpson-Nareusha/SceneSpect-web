@@ -1,12 +1,8 @@
-SceneSpect Footer Heavy is a webfont subset of NanumSquare Neo Heavy.
-Copyright © 2022 NAVER Corp. All rights reserved. Font Designed by Sandoll Inc.
-NanumSquareNeo is a Reserved Font Name.
-Original font: https://campaign.naver.com/nanumsquare_neo/
-License notice: https://help.naver.com/service/30048/contents/25663
+Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
-https://openfontlicense.org
+http://scripts.sil.org/OFL
 
 
 -----------------------------------------------------------

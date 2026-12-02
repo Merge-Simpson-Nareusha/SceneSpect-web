@@ -9,6 +9,7 @@ import ProjectWorkPage from './pages/ProjectWorkPage'
 import IntroPage from './pages/IntroPage'
 import ProjectListPage from './pages/ProjectListPage'
 import TeamIntroPage from './pages/TeamIntroPage'
+import SiteScrollbar from './components/layout/SiteScrollbar'
 
 const FpsFistsPage = lazy(() => import('./pages/FpsFistsPage'))
 const ProjectSettingsFlowPreview = import.meta.env.DEV
@@ -18,7 +19,7 @@ const ProjectSettingsFlowPreview = import.meta.env.DEV
 function App() {
   return (
     <BrowserRouter>
-      <main className="min-h-svh">
+      <main id="site-page-content" className="min-h-svh">
         <Routes>
           <Route path="/" element={<IntroPage />} />
           <Route path="/about/team" element={<TeamIntroPage />} />
@@ -46,6 +47,7 @@ function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      <SiteScrollbar />
     </BrowserRouter>
   )
 }

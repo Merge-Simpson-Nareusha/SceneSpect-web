@@ -1,0 +1,46 @@
+html[data-site-scrollbar] {
+  scrollbar-width: none;
+}
+
+html[data-site-scrollbar]::-webkit-scrollbar {
+  display: none;
+}
+
+.site-scrollbar {
+  position: fixed;
+  z-index: 60;
+  inset-block: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom));
+  inset-inline-end: 2px;
+  width: 14px;
+  border-radius: 999px;
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+}
+
+.site-scrollbar:focus-visible {
+  outline: none;
+  --scrollbar-thumb-color: #15399b;
+}
+
+.site-scrollbar__thumb {
+  position: absolute;
+  inset-block-start: var(--scrollbar-thumb-offset, 0);
+  inset-inline: 4px;
+  height: var(--scrollbar-thumb-size, 0);
+  min-height: 34px;
+  border-radius: inherit;
+  background: var(--scrollbar-thumb-color, #2860f5);
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .site-scrollbar__thumb {
+    forced-color-adjust: none;
+    background: var(--scrollbar-thumb-color, ButtonText);
+  }
+
+  .site-scrollbar:focus-visible {
+    --scrollbar-thumb-color: Highlight;
+  }
+}

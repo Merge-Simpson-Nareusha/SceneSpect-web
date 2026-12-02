@@ -44,10 +44,20 @@ export default function IntroFooter() {
 
   return (
     <footer className="intro-footer" aria-label="SceneSpect">
-      <div className="intro-footer__info">
-        <BrandLogo variant="fullOnDark" width={147} />
-        <p className="intro-footer__summary">AI로 영상의 검토 구간을 찾고, 팀 의견을 타임라인에 남기는 영상 검토 도구입니다.</p>
-        <div className="intro-footer__links">
+      <div className="intro-footer__top">
+        <div className="intro-footer__info">
+          <BrandLogo variant="fullOnDark" width={200} />
+          <p className="intro-footer__summary">
+            AI로 영상 검토를 더 효율적으로.
+            <br />
+            팀의 의견을 타임라인에 기록하고 공유하세요.
+          </p>
+          <div className="intro-footer__legal">
+            <small>© 2026 SceneSpect</small>
+            <address>대구광역시 달성군 구지읍 창리로 11길 93</address>
+          </div>
+        </div>
+        <nav className="intro-footer__links" aria-label="문의 및 정책">
           <a href={`mailto:${SUPPORT_EMAIL}`} className={commonStyles.focus}>문의 {SUPPORT_EMAIL}</a>
           <a href={GITHUB_URL} target="_blank" rel="noreferrer" className={commonStyles.focus}>
             GitHub <span aria-hidden="true">↗</span>
@@ -66,11 +76,7 @@ export default function IntroFooter() {
               {POLICY_TITLES[key]}
             </button>
           ))}
-        </div>
-      </div>
-      <div className="intro-footer__legal">
-        <small>© 2026 SceneSpect</small>
-        <address>대구광역시 달성군 구지읍 창리로 11길 93</address>
+        </nav>
       </div>
       <div ref={wordmarkRef} className="intro-footer__wordmark" aria-hidden="true">
         <div className="intro-footer__wordmark-text"><p>SCENE SPECT</p></div>

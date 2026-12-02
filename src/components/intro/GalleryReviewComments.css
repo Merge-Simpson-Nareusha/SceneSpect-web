@@ -494,16 +494,6 @@
   margin: 0;
 }
 
-@media (min-width: 1512px) and (min-height: 808px) {
-  .intro-review {
-    --intro-review-width-unit: calc(15.12 * var(--intro-unit));
-  }
-
-  .intro-review__workspace-layout {
-    width: calc(0.96 * var(--intro-content-width));
-  }
-}
-
 @media (max-height: 550px), (max-width: 960px) {
   .intro-review__layout {
     inset-block-start: calc(var(--intro-gallery-video-top) + var(--intro-gallery-video-height) + var(--intro-gallery-gap));

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import full from '../../assets/logos/scenespect-logo-full.svg'
 import fullOnDark from '../../assets/logos/scenespect-logo-full-dark.svg'
 import symbol from '../../assets/logos/scenespect-logo-symbol.svg'
@@ -31,7 +32,8 @@ export default function BrandLogo({
       alt={decorative ? '' : 'SceneSpect'}
       width={renderedWidth}
       height={(renderedWidth * logo.height) / logo.width}
-      className={`block shrink-0 object-contain ${className}`}
+      style={{ '--brand-logo-width': renderedWidth } as CSSProperties}
+      className={`brand-logo block shrink-0 object-contain ${className}`}
     />
   )
 }

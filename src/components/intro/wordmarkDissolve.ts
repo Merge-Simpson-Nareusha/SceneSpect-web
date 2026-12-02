@@ -61,13 +61,12 @@ export function attachWordmarkDissolve(wordmark: HTMLDivElement) {
   const allowMotion = window.matchMedia('(any-hover: hover) and (prefers-reduced-motion: no-preference)')
   let pointer: Point | null = null
   let center: Point | null = null
-  let trailingCenter: Point | null = null
   let strength = 0
   let frame = 0
   let lastTime = 0
   const grains: number[] = []
 
-  const measure = (bounds: DOMRect) => {
+  const measure = () => {
     const textBounds = text.getBoundingClientRect()
     const canvasBounds = canvas.getBoundingClientRect()
     if (!canvasBounds.width || !canvasBounds.height) return
@@ -79,12 +78,9 @@ export function attachWordmarkDissolve(wordmark: HTMLDivElement) {
     return {
       raster,
       image: context.createImageData(canvas.width, canvas.height),
-      canvasX: bounds.left - canvasBounds.left,
-      canvasY: bounds.top - canvasBounds.top,
       scaleX: canvas.width / canvasBounds.width,
       scaleY: canvas.height / canvasBounds.height,
       radius: Math.min(224, Math.max(57, textBounds.height * 0.78)),
-      spread: Math.min(112, Math.max(27, textBounds.height * 0.38)),
     }
   }
   let geometry: ReturnType<typeof measure> | undefined
@@ -94,7 +90,7 @@ export function attachWordmarkDissolve(wordmark: HTMLDivElement) {
     frame = 0
     lastTime = 0
     strength = 0
-    pointer = center = trailingCenter = null
+    pointer = center = null
     wordmark.removeAttribute('data-dissolving')
     context.clearRect(0, 0, canvas.width, canvas.height)
   }
@@ -113,7 +109,7 @@ export function attachWordmarkDissolve(wordmark: HTMLDivElement) {
     const bounds = wordmark.getBoundingClientRect()
     if (!geometry) {
       try {
-        geometry = measure(bounds)
+        geometry = measure()
       } catch {
         clear()
         return
@@ -135,27 +131,17 @@ export function attachWordmarkDissolve(wordmark: HTMLDivElement) {
     }
     if (!center) return
 
-    const { image, raster, spread, scaleX, scaleY } = geometry
-    trailingCenter ??= center
-    const trailFollow = 1 - Math.exp(-delta / 175)
-    trailingCenter = {
-      x: trailingCenter.x + (center.x - trailingCenter.x) * trailFollow,
-      y: trailingCenter.y + (center.y - trailingCenter.y) * trailFollow,
-    }
-    const trailX = trailingCenter.x - center.x
-    const trailY = trailingCenter.y - center.y
-    const trailLimit = Math.min(1, spread * 0.6 / Math.max(1, Math.hypot(trailX, trailY)))
-    const dragX = trailX * trailLimit
-    const dragY = trailY * trailLimit
-
+    const { image, raster, scaleX, scaleY } = geometry
     const radius = geometry.radius * Math.sqrt(strength)
-    const centerX = (center.x + geometry.canvasX) * scaleX
-    const centerY = (center.y + geometry.canvasY) * scaleY
+    const centerX = center.x * scaleX
+    const centerY = center.y * scaleY
     const left = Math.max(0, Math.floor(centerX - radius * scaleX))
     const right = Math.min(image.width, Math.ceil(centerX + radius * scaleX))
     const top = Math.max(0, Math.floor(centerY - radius * scaleY))
     const bottom = Math.min(image.height, Math.ceil(centerY + radius * scaleY))
-    const flow = Math.sin(time * 0.0028) * 0.22
+    const flow = Math.sin(time * 0.0028) * 0.15
+    const dustWidth = Math.max(0, Math.min(radius * scaleX * 0.22, centerX, image.width - 1 - centerX))
+    const dustHeight = Math.max(0, Math.min(radius * scaleY * 0.22, centerY, image.height - 1 - centerY))
 
     image.data.set(raster.data)
     grains.length = 0
@@ -172,16 +158,22 @@ export function attachWordmarkDissolve(wordmark: HTMLDivElement) {
         const mixed = Math.imul(pixel ^ (pixel >>> 16), 0x45d9f3b)
         const seed = Math.imul(mixed ^ (mixed >>> 16), 0x45d9f3b)
         const threshold = (seed & 255) / 256
-        const release = clampUnit((1 - distance) / 0.55) * strength
+        const rim = clampUnit((1 - distance) / 0.22)
+        const release = rim * rim * (3 - 2 * rim) * strength
         const displacement = clampUnit((release - threshold) * 2.6)
         if (displacement <= 0.002) continue
 
-        const driftX = ((seed >>> 8) & 255) / 127.5 - 1
-        const driftY = ((seed >>> 16) & 255) / 127.5 - 1
-        const grainX = x + (spread * (driftX + driftY * flow) + dx * 0.24 + dragX) * displacement * scaleX
-        const grainY = y + (spread * (driftY - driftX * flow) + dy * 0.24 + dragY) * displacement * scaleY
-        const topFade = clampUnit(grainY / (26 * scaleY))
-        const opacity = (alpha / 255) * (1 - displacement * 0.4) * topFade
+        const driftX = (((seed >>> 8) & 255) / 127.5 - 1) * (1 - Math.abs(flow))
+        const driftY = (((seed >>> 16) & 255) / 127.5 - 1) * (1 - Math.abs(flow))
+        const dustX = centerX + dustWidth * (driftX + driftY * flow)
+        const dustY = centerY + dustHeight * (driftY - driftX * flow)
+        // Keep newly detached grains near the stroke before drawing them into the center.
+        const interior = clampUnit((1 - distance) / 0.46)
+        const dissolve = displacement * interior * interior * (3 - 2 * interior)
+        const pull = dissolve * 0.68
+        const grainX = x + (dustX - x) * pull
+        const grainY = y + (dustY - y) * pull
+        const opacity = (alpha / 255) * (1 - dissolve * 0.96)
         image.data[index] = 0
         grains.push(grainX, grainY, opacity)
       }

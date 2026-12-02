@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { Navigate } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
+import { SITE_SCROLL_REQUEST } from '../components/layout/siteScroll'
 import BrandLogo from '../components/common/BrandLogo'
 import { CommonButtonLink } from '../components/common/CommonButton'
 import GalleryReviewComments from '../components/intro/GalleryReviewComments'
@@ -195,6 +196,11 @@ function IntroExperience() {
 
         media.add('(prefers-reduced-motion: no-preference)', () => {
           const lenis = new Lenis({ autoRaf: false, anchors: true })
+          const onSiteScroll = (event: WindowEventMap[typeof SITE_SCROLL_REQUEST]) => {
+            event.preventDefault()
+            lenis.scrollTo(event.detail, { immediate: true })
+          }
+          window.addEventListener(SITE_SCROLL_REQUEST, onSiteScroll)
           const gallery = galleryRef.current
           const galleryCards = gallery?.querySelectorAll('.intro-hero__gallery-card') ?? []
           const finalFrame = finalFrameRef.current
@@ -652,6 +658,7 @@ function IntroExperience() {
             tutorialStudio?.removeAttribute('data-tutorial-zoom')
             tutorialStudio?.removeAttribute('data-tutorial-dock-exiting')
             lenis.off('scroll', onScroll)
+            window.removeEventListener(SITE_SCROLL_REQUEST, onSiteScroll)
             gsap.ticker.remove(tick)
             edge?.dispose()
             frames.forEach((frame) => frame.dispose?.())
