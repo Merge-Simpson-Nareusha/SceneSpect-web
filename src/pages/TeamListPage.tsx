@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
+import { SIGNED_IN_NAVIGATION_LINKS } from '../components/layout/navigationLinks'
 import {
   TeamCard,
   TeamCreateDialog,
@@ -783,11 +784,7 @@ export default function TeamListPage() {
         settingsHref="#settings"
         onLogout={handleLogout}
         homeHref="/teams"
-        links={[
-          { label: '내 팀', href: '/teams' },
-          { label: '프로젝트 소개', href: '#projects' },
-          { label: '팀 소개', href: '/about/team' },
-        ]}
+        links={SIGNED_IN_NAVIGATION_LINKS}
         activeHref="/teams"
       />
 
@@ -830,7 +827,7 @@ export default function TeamListPage() {
               </button>
             </div>
           ) : sortedTeams.length > 0 ? (
-            <div className="grid grid-cols-1 justify-items-center gap-x-[64px] gap-y-[40px] px-5 max-md:gap-y-6 min-[1004px]:grid-cols-2 min-[1468px]:grid-cols-3 md:px-[70px]">
+            <div className="grid grid-cols-1 justify-items-center gap-x-[64px] gap-y-[40px] px-5 max-md:gap-y-6 min-[1004px]:grid-cols-2 min-[1280px]:grid-cols-3 md:px-[40px]">
               {sortedTeams.map((team) => (
                 <TeamCard
                   key={team.id}

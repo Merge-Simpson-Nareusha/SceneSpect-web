@@ -1,6 +1,9 @@
 import teamGithubProfile from '../assets/images/team-github-profile.png'
+import { useNavigate } from 'react-router'
 import { commonStyles } from '../components/common/styles'
 import NavigationHeader from '../components/layout/NavigationHeader'
+import { SIGNED_IN_NAVIGATION_LINKS } from '../components/layout/navigationLinks'
+import { useNavigationAuth } from '../hooks/useNavigationAuth'
 
 const organization = 'https://github.com/Merge-Simpson-Nareusha'
 
@@ -35,18 +38,32 @@ const teamMemberGroups = [
 ]
 
 export default function TeamIntroPage() {
-  const links = [
-    { label: '서비스', href: '/#service' },
-    { label: '가격안내', href: '/#projects' },
-    { label: '팀 소개', href: '/about/team', showOnMobile: true },
-  ]
+  const navigate = useNavigate()
+  const { user, ready, signOut } = useNavigationAuth()
+  const links = user
+    ? SIGNED_IN_NAVIGATION_LINKS
+    : [
+        { label: '서비스 소개', href: '/#service' },
+        { label: '가격안내', href: '/#projects' },
+        { label: '팀소개', href: '/about/team', showOnMobile: true },
+      ]
+
+  if (!ready) return null
 
   return (
     <div className="min-h-svh bg-white text-[#16181d]">
       <NavigationHeader
-        auth="guest"
-        loginHref="/login"
-        signupHref="/signup"
+        {...(user
+          ? {
+              auth: 'signedIn' as const,
+              userName: user.nickname,
+              email: user.email,
+              onLogout: async () => {
+                await signOut()
+                navigate('/login', { replace: true })
+              },
+            }
+          : { auth: 'guest' as const, loginHref: '/login', signupHref: '/signup' })}
         homeHref="/"
         links={links}
         activeHref="/about/team"

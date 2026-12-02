@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
+import { SIGNED_IN_NAVIGATION_LINKS } from '../components/layout/navigationLinks'
 import ProjectCreateDialog, {
   type ProjectCreateInput,
 } from '../components/project/ProjectCreateDialog'
@@ -34,7 +35,7 @@ export type ProjectListItem = Pick<
 }
 
 const gridClassName =
-  'grid grid-cols-1 justify-items-center gap-x-[30px] gap-y-[40px] min-[1010px]:grid-cols-2 min-[1490px]:grid-cols-3'
+  'grid grid-cols-1 justify-items-center gap-x-[30px] gap-y-[40px] min-[1010px]:grid-cols-2 min-[1280px]:grid-cols-3'
 
 type ProjectListViewProps = {
   teamName: string
@@ -85,7 +86,7 @@ export function ProjectListView({
 
   return (
     <>
-      <main className="mx-auto min-h-[calc(100svh-80px)] w-full max-w-[1512px] px-5 pb-16 text-[#16181d] lg:px-[70px]">
+      <main className="mx-auto min-h-[calc(100svh-80px)] w-full max-w-[1512px] px-5 pb-16 text-[#16181d] lg:px-[40px]">
         <header className="flex flex-wrap items-center justify-between gap-4 py-4 sm:py-6">
           <h1 className="text-[28px] font-semibold tracking-[-0.04em] sm:text-[32px]">
             {teamName}
@@ -327,11 +328,7 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
         settingsHref="#settings"
         onLogout={handleLogout}
         homeHref="/teams"
-        links={[
-          { label: '내 팀', href: '/teams' },
-          { label: '프로젝트 소개', href: '#projects' },
-          { label: '팀 소개', href: '/about/team' },
-        ]}
+        links={SIGNED_IN_NAVIGATION_LINKS}
       />
       {error && (
         <p role="alert" className="mx-auto max-w-[1372px] px-5 py-8 text-[#b42318]">
