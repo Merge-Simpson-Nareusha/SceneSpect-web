@@ -23,13 +23,22 @@ export const addLocalProject = (teamKey: string, project: LocalProject) => {
   return projects
 }
 
+export const setLocalProject = (teamKey: string, project: LocalProject) => {
+  projectsByTeam.set(teamKey, [
+    project,
+    ...getLocalProjects(teamKey).filter((item) => item.id !== project.id),
+  ])
+}
+
 export const getLocalProject = (teamKey: string, projectId: string) =>
   getLocalProjects(teamKey).find((project) => project.id === projectId)
 
 export const updateLocalProject = (
   teamKey: string,
   projectId: string,
-  changes: Pick<LocalProject, 'name' | 'description' | 'coverSrc'>,
+  changes: Partial<
+    Pick<LocalProject, 'name' | 'description' | 'status' | 'coverSrc' | 'videoName' | 'videoUrl'>
+  >,
 ) => {
   const project = getLocalProject(teamKey, projectId)
   if (!project) return undefined

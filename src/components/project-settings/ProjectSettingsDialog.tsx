@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { commonStyles } from '../common/styles'
+import { projectStatusLabels, type ProjectStatus } from '../project/projectStatuses'
 import type { ProjectApprovalRequest, ProjectSettingsValue } from './types'
 
 export type ProjectSettingsDialogProps = {
@@ -10,7 +11,6 @@ export type ProjectSettingsDialogProps = {
   onSave: (value: ProjectSettingsValue) => void
   onImageChange: (file: File) => void
   teamName: string
-  statusLabel: string
   approvalRequests: ProjectApprovalRequest[]
   avatarLabel?: string
   reviewerName?: string
@@ -18,6 +18,7 @@ export type ProjectSettingsDialogProps = {
   initialView?: 'info' | 'approval'
   saving?: boolean
   saveError?: string
+  immediateVersions?: boolean
 }
 
 export default function ProjectSettingsDialog({
@@ -28,7 +29,6 @@ export default function ProjectSettingsDialog({
   onSave,
   onImageChange,
   teamName,
-  statusLabel,
   approvalRequests,
   avatarLabel,
   reviewerName,
@@ -36,6 +36,7 @@ export default function ProjectSettingsDialog({
   initialView = 'info',
   saving = false,
   saveError,
+  immediateVersions = false,
 }: ProjectSettingsDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const imageInputRef = useRef<HTMLInputElement>(null)
@@ -44,6 +45,7 @@ export default function ProjectSettingsDialog({
   const saveErrorRef = useRef<HTMLParagraphElement>(null)
   const [view, setView] = useState(initialView)
   const [nameError, setNameError] = useState('')
+  const [imageError, setImageError] = useState('')
   const id = useId()
 
   useEffect(() => {
@@ -197,13 +199,21 @@ export default function ProjectSettingsDialog({
                   ref={imageInputRef}
                   type="file"
                   disabled={saving}
-                  accept="image/*"
+                  accept="image/jpeg,image/png"
                   aria-label="프로젝트 대표 이미지 선택"
+                  aria-describedby={imageError ? `${id}-image-error` : undefined}
                   tabIndex={-1}
                   className="sr-only"
                   onChange={(event) => {
                     const file = event.target.files?.[0]
-                    if (file && !saving) onImageChange(file)
+                    if (file && !saving) {
+                      if (file.type !== 'image/jpeg' && file.type !== 'image/png') {
+                        setImageError('JPG 또는 PNG 이미지를 선택해 주세요.')
+                      } else {
+                        setImageError('')
+                        onImageChange(file)
+                      }
+                    }
                     event.target.value = ''
                   }}
                 />
@@ -216,6 +226,11 @@ export default function ProjectSettingsDialog({
                   변경
                 </button>
               </div>
+              {imageError && (
+                <p id={`${id}-image-error`} role="alert" className="text-[12px] text-[#e64c50]">
+                  {imageError}
+                </p>
+              )}
               <label className="flex flex-col gap-[7px] text-[15px] font-semibold">
                 프로젝트 이름
                 <input
@@ -256,19 +271,37 @@ export default function ProjectSettingsDialog({
                   </p>
                 </div>
                 <div className="space-y-[8px]">
-                  <p className="text-[15px] font-semibold">프로젝트 상태</p>
-                  <p className="flex min-h-[46px] items-center rounded-[6px] bg-[#f8fafc] px-[14px] text-[14px] text-[#6b7280]">
-                    {statusLabel}
-                  </p>
+                  <label htmlFor={`${id}-status`} className="text-[15px] font-semibold">
+                    프로젝트 상태
+                  </label>
+                  <select
+                    id={`${id}-status`}
+                    value={value.status}
+                    disabled={saving}
+                    onChange={(event) =>
+                      onChange({ ...value, status: event.target.value as ProjectStatus })
+                    }
+                    className={`min-h-[46px] w-full rounded-[6px] border border-[#e3e6eb] bg-white px-[14px] text-[14px] disabled:cursor-wait ${commonStyles.focus}`}
+                  >
+                    {Object.entries(projectStatusLabels).map(([status, label]) => (
+                      <option key={status} value={status}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
             </>
           ) : (
             <>
               <div className="space-y-[7px]">
-                <h3 className="text-[20px] font-semibold">버전 승인</h3>
+                <h3 className="text-[20px] font-semibold">
+                  {immediateVersions ? '버전 관리' : '버전 승인'}
+                </h3>
                 <p className="text-[14px] text-[#6b7280]">
-                  제출된 수정본은 승인 후 버전으로 기록됩니다.
+                  {immediateVersions
+                    ? '새 영상 버전은 등록 즉시 현재 영상으로 지정됩니다.'
+                    : '제출된 수정본은 승인 후 버전으로 기록됩니다.'}
                 </p>
               </div>
               <div className="flex min-h-[73px] items-center justify-between gap-[12px]">
@@ -313,7 +346,9 @@ export default function ProjectSettingsDialog({
               <div className="space-y-[7px]">
                 <h3 className="text-[16px] font-semibold">버전 기록</h3>
                 <p className="text-[13px] text-[#6b7280]">
-                  승인된 수정본만 버전 목록에 추가됩니다.
+                  {immediateVersions
+                    ? '등록된 영상은 버전 목록에 남습니다.'
+                    : '승인된 수정본만 버전 목록에 추가됩니다.'}
                 </p>
               </div>
             </>

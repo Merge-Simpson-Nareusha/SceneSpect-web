@@ -14,15 +14,24 @@ import uploadIcon from '../assets/icons/project-work/upload.svg'
 import { commonStyles } from '../components/common/styles'
 import { AIReviewCard, SceneRow, ThumbnailDropzone, VersionRow } from '../components/project-work'
 import { ProjectSettingsDialog, type ProjectSettingsValue } from '../components/project-settings'
-import { projectStatusLabels } from '../components/project/projectStatuses'
+import type { ProjectStatus } from '../components/project/projectStatuses'
 import { getCachedUser, logout } from '../services/auth'
+import { ApiError, getApiErrorMessage } from '../services/api'
 import { getLocalProject, updateLocalProject } from '../services/localProjects'
-import { ApiError, getApiErrorMessage, resolveApiResourceUrl } from '../services/api'
 import {
+  createProjectVersion,
   getProject,
+  getProjectVersions,
+  getVersionChecklist,
+  resolveProjectMediaUrl,
+  saveVersionChecklist,
   updateProject,
   uploadProjectImage,
+  uploadProjectVideo,
+  type ApiChecklistItem,
   type ApiProject,
+  type ApiProjectStatus,
+  type ApiProjectVersion,
 } from '../services/projects'
 import { getTeam } from '../services/teams'
 
@@ -30,6 +39,7 @@ type LocalVideo = { name: string; url: string; shared?: boolean }
 type WorkRouteState = {
   draftVideo?: LocalVideo
   projectId?: string
+  serverBacked?: boolean
   teamKey?: string
   teamName?: string
   listPath?: string
@@ -44,6 +54,23 @@ type ReviewIssue = {
   comments: ReviewComment[]
 }
 
+const defaultChecklist: ApiChecklistItem[] = [
+  { id: 'review-scene', label: '문제 구간 다시 확인', checked: false },
+  { id: 'review-expression', label: '수정할 표현 검토', checked: false },
+  { id: 'review-final', label: '최종 영상 확인', checked: false },
+]
+
+const statusToApi: Record<ProjectStatus, ApiProjectStatus> = {
+  inProgress: 'IN_PROGRESS',
+  paused: 'PAUSED',
+  completed: 'COMPLETED',
+}
+const statusFromApi: Record<ApiProjectStatus, ProjectStatus> = {
+  IN_PROGRESS: 'inProgress',
+  PAUSED: 'paused',
+  COMPLETED: 'completed',
+}
+
 const formatTime = (seconds: number) => {
   if (!Number.isFinite(seconds)) return '00:00'
   const minutes = Math.floor(seconds / 60)
@@ -56,6 +83,7 @@ export default function ProjectWorkPage() {
   const { projectId: pathProjectId } = useParams()
   const routeState = location.state as WorkRouteState | null
   const projectId = pathProjectId ?? routeState?.projectId
+  const serverBacked = Boolean(pathProjectId || (routeState?.serverBacked && routeState.projectId))
   const initialVideo = routeState?.draftVideo
   const initialProject =
     routeState?.teamKey && routeState.projectId
@@ -67,6 +95,7 @@ export default function ProjectWorkPage() {
   const videoRef = useRef<HTMLVideoElement>(null)
   const playerRef = useRef<HTMLElement>(null)
   const nextId = useRef(0)
+  const localVideoSelected = useRef(false)
   const tabId = useId()
   const [video, setVideo] = useState<LocalVideo | null>(initialVideo ?? null)
   const [project, setProject] = useState(initialProject)
@@ -77,26 +106,35 @@ export default function ProjectWorkPage() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsSaving, setSettingsSaving] = useState(false)
   const [settingsError, setSettingsError] = useState('')
-  const [pendingThumbnailFile, setPendingThumbnailFile] = useState<File | null>(null)
   const [settingsValue, setSettingsValue] = useState<ProjectSettingsValue>({
     name: initialProject?.name ?? initialVideo?.name.replace(/\.[^.]+$/, '') ?? '프로젝트 작업',
     description: initialProject?.description ?? '',
+    status: initialProject?.status ?? 'inProgress',
     imageUrl: initialProject?.coverSrc,
   })
   const [settingsDraft, setSettingsDraft] = useState(settingsValue)
   const temporaryImageUrl = useRef<string | null>(null)
+  const temporaryImageFile = useRef<File | null>(null)
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [duration, setDuration] = useState(0)
   const [currentTime, setCurrentTime] = useState(0)
   const [activeTab, setActiveTab] = useState<'issues' | 'versions'>('issues')
-  const [checks, setChecks] = useState([false, false, false])
+  const [checks, setChecks] = useState<ApiChecklistItem[]>(defaultChecklist)
+  const [currentVersionId, setCurrentVersionId] = useState<string | null>(null)
+  const [versions, setVersions] = useState<ApiProjectVersion[]>([])
+  const currentVersion = versions.find((item) => item.isCurrent)
+  const [checklistSaving, setChecklistSaving] = useState(false)
+  const [checklistError, setChecklistError] = useState('')
   const [revisionFile, setRevisionFile] = useState<File | null>(null)
   const [revisionError, setRevisionError] = useState('')
   const [revisionDragging, setRevisionDragging] = useState(false)
   const [reviewReady, setReviewReady] = useState(false)
+  const [revisionSaving, setRevisionSaving] = useState(false)
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null)
+  const [thumbnailSaving, setThumbnailSaving] = useState(false)
+  const [thumbnailError, setThumbnailError] = useState('')
   const [issues, setIssues] = useState<ReviewIssue[]>([])
   const [selectedIssueId, setSelectedIssueId] = useState<number | null>(null)
   const [issueFormOpen, setIssueFormOpen] = useState(false)
@@ -150,14 +188,15 @@ export default function ProjectWorkPage() {
         setServerProject(loadedProject)
         setVideo({
           name: loadedProject.videoFileName || loadedProject.name,
-          url: resolveApiResourceUrl(loadedProject.videoUrl),
+          url: resolveProjectMediaUrl(loadedProject.videoUrl),
           shared: true,
         })
         const value = {
           name: loadedProject.name,
           description: loadedProject.description ?? '',
+          status: statusFromApi[loadedProject.status],
           imageUrl: loadedProject.thumbnailUrl
-            ? resolveApiResourceUrl(loadedProject.thumbnailUrl)
+            ? resolveProjectMediaUrl(loadedProject.thumbnailUrl)
             : undefined,
         }
         setSettingsValue(value)
@@ -203,9 +242,8 @@ export default function ProjectWorkPage() {
         setSettingsValue({
           name: latest.name,
           description: latest.description ?? '',
-          imageUrl: latest.thumbnailUrl
-            ? resolveApiResourceUrl(latest.thumbnailUrl)
-            : undefined,
+          status: statusFromApi[latest.status],
+          imageUrl: latest.thumbnailUrl ? resolveProjectMediaUrl(latest.thumbnailUrl) : undefined,
         })
       } catch (reason) {
         if (!active) return
@@ -243,76 +281,160 @@ export default function ProjectWorkPage() {
     [],
   )
 
+  useEffect(() => {
+    if (!serverBacked || !projectId) return
+    let active = true
+    getProjectVersions(projectId)
+      .then(({ versions }) => {
+        if (!active || localVideoSelected.current) return
+        setVersions(versions)
+        const current = versions.find((version) => version.isCurrent)
+        if (!current) {
+          setChecklistError('현재 영상 버전을 찾을 수 없습니다.')
+          return
+        }
+        const videoUrl = resolveProjectMediaUrl(current.videoUrl)
+        setVideo({ name: current.fileName, url: videoUrl, shared: true })
+        if (routeState?.teamKey) {
+          const saved = updateLocalProject(routeState.teamKey, projectId, {
+            videoName: current.fileName,
+            videoUrl,
+          })
+          if (saved) setProject(saved)
+        }
+        return getVersionChecklist(projectId, current.id).then(({ items }) => {
+          if (active && !localVideoSelected.current) {
+            setChecks(items.length ? items : defaultChecklist)
+            setCurrentVersionId(current.id)
+          }
+        })
+      })
+      .catch((reason: unknown) => {
+        if (active)
+          setChecklistError(getApiErrorMessage(reason, '체크리스트를 불러오지 못했습니다.'))
+      })
+    return () => {
+      active = false
+    }
+  }, [projectId, serverBacked, routeState?.teamKey])
+
+  const toggleCheck = async (id: string) => {
+    if (checklistSaving) return
+    const next = checks.map((item) => (item.id === id ? { ...item, checked: !item.checked } : item))
+    if (!serverBacked || !projectId) {
+      setChecks(next)
+      return
+    }
+    if (!currentVersionId) {
+      setChecklistError('현재 영상 버전을 확인한 뒤 다시 시도해 주세요.')
+      return
+    }
+    setChecklistError('')
+    setChecklistSaving(true)
+    try {
+      const { items } = await saveVersionChecklist(projectId, currentVersionId, next)
+      setChecks(items)
+    } catch (reason) {
+      setChecklistError(getApiErrorMessage(reason, '체크리스트를 저장하지 못했습니다.'))
+    } finally {
+      setChecklistSaving(false)
+    }
+  }
+
   const closeSettings = () => {
+    if (settingsSaving) return
     if (temporaryImageUrl.current) URL.revokeObjectURL(temporaryImageUrl.current)
     temporaryImageUrl.current = null
-    setPendingThumbnailFile(null)
-    setSettingsDraft(settingsValue)
+    temporaryImageFile.current = null
     setSettingsError('')
     setSettingsOpen(false)
   }
 
   const saveSettings = async (next: ProjectSettingsValue) => {
-    if (projectId && serverProject) {
-      setSettingsSaving(true)
-      setSettingsError('')
-      try {
-        const uploadedImage = pendingThumbnailFile
-          ? await uploadProjectImage(pendingThumbnailFile)
+    if (settingsSaving) return
+    setSettingsError('')
+    setSettingsSaving(true)
+    try {
+      let savedValue = { ...next, name: next.name.trim() }
+      if (serverBacked && projectId) {
+        const uploadedImage = temporaryImageFile.current
+          ? await uploadProjectImage(temporaryImageFile.current)
           : undefined
-        const response = await updateProject(projectId, {
-          name: next.name.trim(),
-          description: next.description,
-          ...(uploadedImage
-            ? { thumbnailUrl: uploadedImage.url }
-            : serverProject.thumbnailUrl
-              ? { thumbnailUrl: serverProject.thumbnailUrl }
-              : {}),
-          visibility: serverProject.visibility,
+        const { project: updated } = await updateProject(projectId, {
+          name: savedValue.name,
+          description: savedValue.description,
+          status: statusToApi[savedValue.status],
+          ...(uploadedImage ? { thumbnailUrl: uploadedImage.url } : {}),
         })
-        const updatedProject = response.project
-        setServerProject(updatedProject)
-        const savedValue = {
-          name: updatedProject.name,
-          description: updatedProject.description ?? '',
-          imageUrl: updatedProject.thumbnailUrl
-            ? resolveApiResourceUrl(updatedProject.thumbnailUrl)
-            : undefined,
+        savedValue = {
+          name: updated.name,
+          description: updated.description,
+          status: statusFromApi[updated.status],
+          imageUrl: updated.thumbnailUrl
+            ? resolveProjectMediaUrl(updated.thumbnailUrl)
+            : uploadedImage
+              ? resolveProjectMediaUrl(uploadedImage.url)
+              : settingsValue.imageUrl,
         }
-        setSettingsValue(savedValue)
-        setSettingsDraft(savedValue)
-        setProjectNameOverride(updatedProject.name)
-        if (temporaryImageUrl.current) URL.revokeObjectURL(temporaryImageUrl.current)
-        temporaryImageUrl.current = null
-        setPendingThumbnailFile(null)
-        setSettingsOpen(false)
-        return
-      } catch (reason) {
-        if (reason instanceof ApiError && reason.status === 401) {
-          navigate('/login', { replace: true })
-          return
-        }
-        setSettingsError(getApiErrorMessage(reason, '프로젝트 설정을 저장하지 못했습니다.'))
-      } finally {
-        setSettingsSaving(false)
+        setServerProject(updated)
       }
-      return
+      const saved =
+        routeState?.teamKey && routeState.projectId
+          ? updateLocalProject(routeState.teamKey, routeState.projectId, {
+              name: savedValue.name,
+              description: savedValue.description,
+              status: savedValue.status,
+              coverSrc: savedValue.imageUrl,
+            })
+          : undefined
+      if (saved) setProject(saved)
+      setSettingsValue(savedValue)
+      setProjectNameOverride(savedValue.name)
+      if (temporaryImageUrl.current) URL.revokeObjectURL(temporaryImageUrl.current)
+      temporaryImageUrl.current = null
+      temporaryImageFile.current = null
+      setSettingsOpen(false)
+    } catch (reason) {
+      setSettingsError(getApiErrorMessage(reason, '프로젝트 설정을 저장하지 못했습니다.'))
+    } finally {
+      setSettingsSaving(false)
     }
+  }
 
-    const saved =
-      routeState?.teamKey && routeState.projectId
-        ? updateLocalProject(routeState.teamKey, routeState.projectId, {
-            name: next.name.trim(),
-            description: next.description,
-            coverSrc: next.imageUrl,
+  const saveThumbnail = async (file: File) => {
+    if (thumbnailSaving) return
+    setThumbnailError('')
+    setThumbnailSaving(true)
+    try {
+      if (serverBacked && projectId) {
+        const uploaded = await uploadProjectImage(file)
+        const { project: updated } = await updateProject(projectId, {
+          name: settingsValue.name,
+          description: settingsValue.description,
+          thumbnailUrl: uploaded.url,
+        })
+        const imageUrl = updated.thumbnailUrl
+          ? resolveProjectMediaUrl(updated.thumbnailUrl)
+          : undefined
+        const saved =
+          routeState?.teamKey &&
+          updateLocalProject(routeState.teamKey, projectId, {
+            name: updated.name,
+            description: updated.description,
+            coverSrc: imageUrl,
           })
-        : undefined
-    if (saved) setProject(saved)
-    setSettingsValue({ ...next, name: next.name.trim() })
-    setProjectNameOverride(next.name.trim())
-    setSettingsValue({ ...next, name: next.name.trim() })
-    temporaryImageUrl.current = null
-    setSettingsOpen(false)
+        if (saved) setProject(saved)
+        setServerProject(updated)
+        setSettingsValue((previous) => ({ ...previous, imageUrl }))
+        setThumbnailUrl(null)
+      } else {
+        setThumbnailUrl(URL.createObjectURL(file))
+      }
+    } catch (reason) {
+      setThumbnailError(getApiErrorMessage(reason, '썸네일을 저장하지 못했습니다.'))
+    } finally {
+      setThumbnailSaving(false)
+    }
   }
 
   const selectFile = (file?: File) => {
@@ -325,7 +447,7 @@ export default function ProjectWorkPage() {
       video &&
       (issues.length > 0 ||
         revisionFile ||
-        checks.some(Boolean) ||
+        checks.some((item) => item.checked) ||
         issueFormOpen ||
         issueTitle.trim() ||
         commentDraft.trim()) &&
@@ -336,6 +458,9 @@ export default function ProjectWorkPage() {
       return
     }
     setError('')
+    localVideoSelected.current = true
+    setCurrentVersionId(null)
+    setChecklistError('')
     setPlaying(false)
     setCurrentTime(0)
     setDuration(0)
@@ -352,7 +477,7 @@ export default function ProjectWorkPage() {
     setEditingIssueId(null)
     setEditingCommentId(null)
     setIssueEditError('')
-    setChecks([false, false, false])
+    setChecks(defaultChecklist)
     setVideo({ name: file.name, url: URL.createObjectURL(file) })
   }
 
@@ -373,13 +498,67 @@ export default function ProjectWorkPage() {
       setRevisionError('기존 영상을 먼저 선택해 주세요.')
       return
     }
-    if (!file.type.startsWith('video/')) {
-      setRevisionError('영상 파일을 선택해 주세요.')
+    if (file.type !== 'video/mp4' && !(file.type === '' && /\.mp4$/i.test(file.name))) {
+      setRevisionError('MP4 영상 파일을 선택해 주세요.')
       return
     }
     setRevisionFile(file)
     setRevisionError('')
     setReviewReady(false)
+  }
+
+  const registerRevision = async () => {
+    if (!revisionFile || revisionSaving || !serverBacked || !projectId) return
+    if (
+      issues.length &&
+      !window.confirm('새 버전을 등록하면 현재 화면의 이슈와 코멘트가 지워집니다. 계속할까요?')
+    )
+      return
+    setRevisionError('')
+    setRevisionSaving(true)
+    try {
+      const uploaded = await uploadProjectVideo(revisionFile)
+      const { version } = await createProjectVersion(projectId, {
+        videoUrl: uploaded.url,
+        fileName: uploaded.fileName,
+      })
+      const videoUrl = resolveProjectMediaUrl(version.videoUrl)
+      setVersions((previous) => [
+        version,
+        ...previous.map((item) => ({ ...item, isCurrent: false })),
+      ])
+      setCurrentVersionId(version.id)
+      setVideo({ name: version.fileName, url: videoUrl, shared: true })
+      setPlaying(false)
+      setCurrentTime(0)
+      setDuration(0)
+      setRevisionFile(null)
+      setReviewReady(false)
+      setIssues([])
+      setSelectedIssueId(null)
+      setIssueFormOpen(false)
+      setIssueDraftTime(null)
+      setIssueTitle('')
+      setIssueError('')
+      setEditingIssueId(null)
+      setIssueEditError('')
+      setEditingCommentId(null)
+      setCommentDraft('')
+      setChecks(defaultChecklist)
+      setChecklistError('')
+      localVideoSelected.current = false
+      if (routeState?.teamKey) {
+        const saved = updateLocalProject(routeState.teamKey, projectId, {
+          videoName: version.fileName,
+          videoUrl,
+        })
+        if (saved) setProject(saved)
+      }
+    } catch (reason) {
+      setRevisionError(getApiErrorMessage(reason, '새 영상 버전을 등록하지 못했습니다.'))
+    } finally {
+      setRevisionSaving(false)
+    }
   }
 
   const togglePlayback = async () => {
@@ -591,7 +770,7 @@ export default function ProjectWorkPage() {
               </h1>
               {video && !serverProject && (
                 <span className="rounded-[6px] bg-[#eff5ff] px-3 py-1 text-[12px] font-medium text-[#2563eb]">
-                  로컬 작업
+                  {serverBacked ? '프로젝트 작업' : '로컬 작업'}
                 </span>
               )}
             </div>
@@ -603,7 +782,6 @@ export default function ProjectWorkPage() {
               disabled={projectLoading || settingsSaving || (!project && !serverProject)}
               onClick={() => {
                 setSettingsError('')
-                setPendingThumbnailFile(null)
                 setSettingsDraft(settingsValue)
                 setSettingsOpen(true)
               }}
@@ -653,20 +831,13 @@ export default function ProjectWorkPage() {
               if (temporaryImageUrl.current) URL.revokeObjectURL(temporaryImageUrl.current)
               const url = URL.createObjectURL(file)
               temporaryImageUrl.current = url
-              setPendingThumbnailFile(file)
-              setSettingsError('')
+              temporaryImageFile.current = file
               setSettingsDraft((previous) => ({ ...previous, imageUrl: url }))
             }}
             teamName={currentTeamName === '팀 목록' ? '소속 팀 없음' : currentTeamName}
             avatarLabel="P"
-            statusLabel={
-              serverProject
-                ? '진행 중'
-                : project
-                  ? projectStatusLabels[project.status]
-                  : '로컬 작업'
-            }
             approvalRequests={[]}
+            immediateVersions={serverBacked}
           />
         )}
 
@@ -681,8 +852,8 @@ export default function ProjectWorkPage() {
         <input
           ref={revisionInputRef}
           type="file"
-          accept="video/*"
-          disabled={!video}
+          accept="video/mp4"
+          disabled={!video || revisionSaving}
           className="sr-only"
           aria-label="수정 영상 파일 선택"
           onChange={(event) => {
@@ -1138,7 +1309,7 @@ export default function ProjectWorkPage() {
                   <h2 className="text-[20px] font-semibold">현재 영상</h2>
                   {video && (
                     <span className="rounded-[6px] bg-[#eff5ff] px-3 py-1 text-[12px] text-[#2563eb]">
-                      Version 01
+                      Version {String(currentVersion?.versionNumber ?? 1).padStart(2, '0')}
                     </span>
                   )}
                 </div>
@@ -1146,7 +1317,7 @@ export default function ProjectWorkPage() {
                   <div className="grid grid-cols-2 gap-5 text-[13px] sm:grid-cols-4">
                     <div>
                       <p className="text-[#6b7280]">업로드 버전</p>
-                      <p className="mt-2 font-medium">v1</p>
+                      <p className="mt-2 font-medium">v{currentVersion?.versionNumber ?? 1}</p>
                     </div>
                     <div>
                       <p className="text-[#6b7280]">영상 길이</p>
@@ -1154,7 +1325,7 @@ export default function ProjectWorkPage() {
                     </div>
                     <div>
                       <p className="text-[#6b7280]">검토 상태</p>
-                      <p className="mt-2 font-medium">로컬 작업</p>
+                      <p className="mt-2 font-medium">{serverBacked ? '현재 버전' : '로컬 작업'}</p>
                     </div>
                   </div>
                 ) : (
@@ -1164,9 +1335,15 @@ export default function ProjectWorkPage() {
                 )}
                 <div className="rounded-[8px] bg-[#f8fafc] p-[18px] text-[13px]">
                   <p className="font-semibold">버전 반영 과정</p>
-                  <p className="mt-3 text-[#6b7280]">수정본 선택 → 검토 요청 → 승인 후 버전 기록</p>
+                  <p className="mt-3 text-[#6b7280]">
+                    {serverBacked
+                      ? '수정본 선택 → 새 버전 등록 → 현재 영상 변경'
+                      : '수정본 선택 → 검토 요청 → 승인 후 버전 기록'}
+                  </p>
                   <p className="mt-2 text-[12px] text-[#6b7280]">
-                    현재는 파일을 브라우저에서만 선택할 수 있습니다.
+                    {serverBacked
+                      ? '수정본을 등록하면 이전 영상은 버전 기록에 남습니다.'
+                      : '현재는 파일을 브라우저에서만 선택할 수 있습니다.'}
                   </p>
                 </div>
               </section>
@@ -1350,10 +1527,12 @@ export default function ProjectWorkPage() {
                   <div>
                     <h2 className="text-[18px] font-semibold">영상 버전</h2>
                     <p className="mt-1 text-[12px] text-[#6b7280]">
-                      기존 영상은 수정본 검토가 끝날 때까지 유지됩니다.
+                      {serverBacked
+                        ? '새 버전을 등록하면 현재 영상으로 지정됩니다.'
+                        : '기존 영상은 수정본 검토가 끝날 때까지 유지됩니다.'}
                     </p>
                   </div>
-                  {reviewReady && revisionFile && (
+                  {reviewReady && revisionFile && !serverBacked && (
                     <div className="rounded-[10px] border border-[#eadcc2] bg-[#fffcf7] p-4 text-[13px]">
                       <p className="font-semibold">변경 제안 준비됨</p>
                       <p className="mt-2 break-all text-[#6b7280]">{revisionFile.name}</p>
@@ -1364,9 +1543,13 @@ export default function ProjectWorkPage() {
                   )}
                   {video ? (
                     <VersionRow
-                      title="Version 01"
+                      title={
+                        serverBacked && !video.shared
+                          ? '선택한 영상'
+                          : `Version ${String(versions.find((item) => item.isCurrent)?.versionNumber ?? 1).padStart(2, '0')}`
+                      }
                       detail={video.name}
-                      isCurrent
+                      isCurrent={!serverBacked || Boolean(video.shared)}
                       onSelect={() =>
                         videoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
                       }
@@ -1377,15 +1560,37 @@ export default function ProjectWorkPage() {
                       기존 영상을 먼저 선택해 주세요.
                     </p>
                   )}
+                  {versions
+                    .filter((item) => !item.isCurrent)
+                    .map((version) => (
+                      <div
+                        key={version.id}
+                        className="flex min-h-[72px] items-center rounded-[9px] border border-[#e3e6eb] px-4"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-[14px] font-semibold">
+                            Version {String(version.versionNumber).padStart(2, '0')}
+                          </p>
+                          <p
+                            className="truncate text-[12px] text-[#6b7280]"
+                            title={version.fileName}
+                          >
+                            {version.fileName}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
                   <section className="space-y-2 border-t border-[#e3e6eb] pt-5">
                     <h3 className="text-[18px] font-semibold">수정 영상 파일</h3>
                     <p className="text-[12px] text-[#6b7280]">
-                      검토받을 새 영상 파일을 등록하세요.
+                      {serverBacked
+                        ? '등록하면 새 영상이 바로 현재 버전이 됩니다.'
+                        : '검토받을 새 영상 파일을 등록하세요.'}
                     </p>
                     <div
                       onDragOver={(event) => {
                         event.preventDefault()
-                        if (video) setRevisionDragging(true)
+                        if (video && !revisionSaving) setRevisionDragging(true)
                       }}
                       onDragLeave={(event) => {
                         if (!event.currentTarget.contains(event.relatedTarget as Node))
@@ -1394,13 +1599,13 @@ export default function ProjectWorkPage() {
                       onDrop={(event) => {
                         event.preventDefault()
                         setRevisionDragging(false)
-                        selectRevision(event.dataTransfer.files[0])
+                        if (!revisionSaving) selectRevision(event.dataTransfer.files[0])
                       }}
                       className={`rounded-[10px] border border-[#e3e6eb] bg-white p-4 ${revisionDragging ? 'ring-2 ring-[#2563eb]' : ''}`}
                     >
                       <button
                         type="button"
-                        disabled={!video}
+                        disabled={!video || revisionSaving}
                         onClick={() => revisionInputRef.current?.click()}
                         className={`flex h-[140px] w-full flex-col items-center justify-center gap-2 rounded-[8px] border border-[#cad5e4] bg-[#f8fafc] px-3 text-center hover:border-[#2563eb] disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
                       >
@@ -1413,12 +1618,10 @@ export default function ProjectWorkPage() {
                         </span>
                       </button>
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[12px] text-[#6b7280]">
-                          지원 파일 형식·크기는 추후 확정
-                        </span>
+                        <span className="text-[12px] text-[#6b7280]">MP4 파일</span>
                         <button
                           type="button"
-                          disabled={!video}
+                          disabled={!video || revisionSaving}
                           onClick={() => revisionInputRef.current?.click()}
                           className={`rounded-[8px] bg-[#2563eb] px-4 py-2.5 text-[14px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
                         >
@@ -1434,11 +1637,20 @@ export default function ProjectWorkPage() {
                     {revisionFile && (
                       <button
                         type="button"
-                        disabled={!video || reviewReady}
-                        onClick={() => setReviewReady(true)}
+                        disabled={!video || reviewReady || revisionSaving}
+                        onClick={() => {
+                          if (serverBacked) void registerRevision()
+                          else setReviewReady(true)
+                        }}
                         className={`w-full rounded-[8px] border border-[#2563eb] px-4 py-3 text-[14px] font-semibold text-[#2563eb] disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
                       >
-                        {reviewReady ? '검토 요청 준비됨' : '수정본 검토 요청 준비'}
+                        {revisionSaving
+                          ? '새 버전 등록 중'
+                          : serverBacked
+                            ? '새 버전 등록'
+                            : reviewReady
+                              ? '검토 요청 준비됨'
+                              : '수정본 검토 요청 준비'}
                       </button>
                     )}
                   </section>
@@ -1448,10 +1660,17 @@ export default function ProjectWorkPage() {
                       프로젝트에 표시할 썸네일 이미지를 등록합니다.
                     </p>
                     <ThumbnailDropzone
-                      onFileSelect={(file) => setThumbnailUrl(URL.createObjectURL(file))}
-                      imageUrl={thumbnailUrl ?? undefined}
+                      onFileSelect={saveThumbnail}
+                      imageUrl={thumbnailUrl ?? settingsValue.imageUrl}
+                      disabled={thumbnailSaving}
                       className="w-full"
                     />
+                    {thumbnailSaving && <p role="status">썸네일 저장 중입니다.</p>}
+                    {thumbnailError && (
+                      <p role="alert" className="text-[#e64c50]">
+                        {thumbnailError}
+                      </p>
+                    )}
                   </section>
                 </div>
               )}
@@ -1461,31 +1680,32 @@ export default function ProjectWorkPage() {
                 <div className="flex items-center justify-between">
                   <h2 className="text-[17px] font-semibold">수정 체크리스트</h2>
                   <span className="text-[12px] text-[#6b7280]">
-                    {checks.filter(Boolean).length} / {checks.length}
+                    {checks.filter((item) => item.checked).length} / {checks.length}
                   </span>
                 </div>
                 <div className="mt-4 space-y-4">
-                  {['문제 구간 다시 확인', '수정할 표현 검토', '최종 영상 확인'].map(
-                    (label, index) => (
-                      <label
-                        key={label}
-                        className="flex cursor-pointer items-center gap-3 text-[13px]"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checks[index]}
-                          onChange={() =>
-                            setChecks((previous) =>
-                              previous.map((checked, i) => (i === index ? !checked : checked)),
-                            )
-                          }
-                          className="size-4 accent-[#2563eb]"
-                        />
-                        {label}
-                      </label>
-                    ),
-                  )}
+                  {checks.map((item) => (
+                    <label
+                      key={item.id}
+                      className="flex cursor-pointer items-center gap-3 text-[13px]"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={item.checked}
+                        disabled={checklistSaving || (serverBacked && !currentVersionId)}
+                        onChange={() => void toggleCheck(item.id)}
+                        className="size-4 accent-[#2563eb]"
+                      />
+                      {item.label}
+                    </label>
+                  ))}
                 </div>
+                {checklistSaving && <p role="status">체크리스트 저장 중입니다.</p>}
+                {checklistError && (
+                  <p role="alert" className="mt-3 text-[12px] text-[#e64c50]">
+                    {checklistError}
+                  </p>
+                )}
               </section>
             )}
           </aside>

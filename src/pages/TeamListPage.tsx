@@ -23,8 +23,8 @@ import {
   getTeam as getTeamRequest,
   getTeamJoinRequests,
   getTeamMembers,
-  getTeams,
   inviteTeamMember,
+  getTeams,
   joinTeam as joinTeamRequest,
   removeTeamMember,
   reviewTeamJoinRequest,
@@ -50,7 +50,7 @@ type TeamPreview = TeamDetails & {
 }
 
 type TeamListNavigationState = { accountName?: string; email?: string; user?: AuthUser }
-type TeamInviteTarget = { teamId: string; code: string }
+type TeamInviteTarget = { teamId: string; code?: string }
 
 function getStoredJoinCode(teamId: string) {
   return sessionStorage.getItem(`scenespect.team.${teamId}.joinCode`) ?? undefined
@@ -886,11 +886,6 @@ export default function TeamListPage() {
           saveError={settingsError}
           onAvatarChange={(file) => handleAvatarChange(settingsTeam, file)}
           onInvite={() => {
-            if (!settingsTeam.joinCode) {
-              console.warn('[API] 조회한 팀 응답에 joinCode가 없어 팀 코드 초대를 열 수 없습니다.')
-              setSettingsMessage('이 팀의 초대 코드를 불러올 수 없습니다.')
-              return
-            }
             setSettingsMessage('')
             setInviteTarget({ teamId: settingsTeam.id, code: settingsTeam.joinCode })
           }}

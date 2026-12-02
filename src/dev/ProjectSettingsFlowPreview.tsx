@@ -56,6 +56,16 @@ export default function ProjectSettingsFlowPreview() {
       />
       <ProjectListView
         teamName="팀 이름"
+        previewMembers={[
+          {
+            userId: 'preview-1',
+            nickname: '팀원 1',
+            role: 'MEMBER',
+            warningCount: 0,
+            canCreateProjects: false,
+            joinedAt: '',
+          },
+        ]}
         projects={projects}
         onCreateProject={createProject}
         onOpenProject={(id) => {

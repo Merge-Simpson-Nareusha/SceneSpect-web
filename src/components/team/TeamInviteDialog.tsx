@@ -5,7 +5,7 @@ import TeamCreateButton from './TeamCreateButton'
 
 export type TeamInviteDialogProps = {
   teamName: string
-  teamCode: string
+  teamCode?: string
   onClose: () => void
   onInviteEmail?: (email: string) => Promise<void>
 }
@@ -25,7 +25,8 @@ export default function TeamInviteDialog({
   useEffect(() => {
     const dialog = dialogRef.current
     if (!dialog) return
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const previousFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
     dialog.showModal()
     return () => {
       dialog.close()
@@ -56,6 +57,7 @@ export default function TeamInviteDialog({
   }
 
   const copyCode = async () => {
+    if (!teamCode) return
     try {
       await navigator.clipboard.writeText(teamCode)
       setMessage('팀 코드를 복사했습니다.')
@@ -94,21 +96,23 @@ export default function TeamInviteDialog({
         </header>
 
         <div className="flex flex-col gap-2">
-          <section className="flex min-w-0 flex-col gap-3 rounded-xl p-3 sm:p-4">
-            <h3 className="text-[16px] font-semibold sm:text-[18px]">팀 코드로 초대</h3>
-            <button
-              type="button"
-              aria-label="팀 코드 복사"
-              title="팀 코드 복사"
-              onClick={copyCode}
-              className={`group relative flex min-h-12 w-full cursor-pointer items-center justify-center rounded-lg bg-[#f1f5f9] px-3 py-3 text-[clamp(1rem,4vw,1.375rem)] font-semibold tracking-[0.08em] text-[#2563eb] ${commonStyles.focus}`}
-            >
-              <span>{teamCode}</span>
-              <span className="absolute right-3 rounded-md bg-white px-2 py-1 text-xs font-medium tracking-normal text-[#2563eb] opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none">
-                복사
-              </span>
-            </button>
-          </section>
+          {teamCode && (
+            <section className="flex min-w-0 flex-col gap-3 rounded-xl p-3 sm:p-4">
+              <h3 className="text-[16px] font-semibold sm:text-[18px]">팀 코드로 초대</h3>
+              <button
+                type="button"
+                aria-label="팀 코드 복사"
+                title="팀 코드 복사"
+                onClick={copyCode}
+                className={`group relative flex min-h-12 w-full cursor-pointer items-center justify-center rounded-lg bg-[#f1f5f9] px-3 py-3 text-[clamp(1rem,4vw,1.375rem)] font-semibold tracking-[0.08em] text-[#2563eb] ${commonStyles.focus}`}
+              >
+                <span>{teamCode}</span>
+                <span className="absolute right-3 rounded-md bg-white px-2 py-1 text-xs font-medium tracking-normal text-[#2563eb] opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none">
+                  복사
+                </span>
+              </button>
+            </section>
+          )}
 
           <section className="flex min-w-0 flex-col gap-3 rounded-xl p-3 pb-0 sm:p-4 sm:pb-0">
             <h3 className="text-[16px] font-semibold sm:text-[18px]">이메일로 초대하기</h3>

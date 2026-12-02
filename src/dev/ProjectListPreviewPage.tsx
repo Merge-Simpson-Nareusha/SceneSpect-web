@@ -3,6 +3,50 @@ import previewCover from '../assets/images/project/preview-cover.jpg'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import type { ProjectCreateInput } from '../components/project/ProjectCreateDialog'
 import { ProjectListView, type ProjectListItem } from '../pages/ProjectListPage'
+import type { ApiTeamMember } from '../services/teams'
+
+const previewMembers: ApiTeamMember[] = [
+  {
+    userId: 'preview-1',
+    nickname: '팀원 1',
+    role: 'LEADER',
+    warningCount: 0,
+    canCreateProjects: true,
+    joinedAt: '',
+  },
+  {
+    userId: 'preview-2',
+    nickname: '팀원 2',
+    role: 'MEMBER',
+    warningCount: 0,
+    canCreateProjects: false,
+    joinedAt: '',
+  },
+  {
+    userId: 'preview-3',
+    nickname: '팀원 3',
+    role: 'MEMBER',
+    warningCount: 0,
+    canCreateProjects: false,
+    joinedAt: '',
+  },
+  {
+    userId: 'preview-4',
+    nickname: '팀원 4',
+    role: 'MEMBER',
+    warningCount: 0,
+    canCreateProjects: false,
+    joinedAt: '',
+  },
+  {
+    userId: 'preview-5',
+    nickname: '팀원 5',
+    role: 'MEMBER',
+    warningCount: 0,
+    canCreateProjects: false,
+    joinedAt: '',
+  },
+]
 
 const recentOrder = [4, 1, 7, 2, 9, 3, 6, 5, 8]
 const projects: ProjectListItem[] = Array.from({ length: 9 }, (_, index): ProjectListItem => {
@@ -11,6 +55,7 @@ const projects: ProjectListItem[] = Array.from({ length: 9 }, (_, index): Projec
     id: String(index + 1),
     name: `프로젝트 이름 ${index + 1}`,
     description: '프로젝트 설명프로젝트 설명프로젝트 설명...',
+    status: index === 2 ? 'paused' : index === 5 ? 'completed' : 'inProgress',
     updatedLabel: `${daysAgo}일 전 수정됨`,
     createdAt: new Date(2026, 0, index + 1).toISOString(),
     updatedAt: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString(),
@@ -38,6 +83,7 @@ export default function ProjectListPreviewPage() {
         id: crypto.randomUUID(),
         name,
         description,
+        status: 'inProgress',
         updatedLabel: '방금 수정됨',
         coverSrc,
         createdAt: now,
@@ -65,6 +111,7 @@ export default function ProjectListPreviewPage() {
       />
       <ProjectListView
         teamName="팀 이름"
+        previewMembers={previewMembers}
         projects={visibleProjects}
         onOpenProject={() => window.location.assign('/projects/work')}
         onCreateProject={createProject}

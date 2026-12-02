@@ -4,6 +4,7 @@ import { ProjectSettingsDialog, type ProjectSettingsValue } from '../components/
 const initialValue: ProjectSettingsValue = {
   name: '프로젝트 이름',
   description: '영상 분석과 피드백을 관리하는 프로젝트입니다.',
+  status: 'inProgress',
 }
 
 export default function ProjectSettingsPreviewPage() {
@@ -38,13 +39,13 @@ export default function ProjectSettingsPreviewPage() {
         value={value}
         onChange={setValue}
         onSave={(next) => {
+          setValue(next)
           setMessage(`${next.name} 설정을 저장했어요.`)
           setOpen(false)
         }}
         onImageChange={(file) => setMessage(`${file.name} 대표 이미지를 선택했어요.`)}
         teamName="팀 이름"
         avatarLabel="P"
-        statusLabel="진행 중"
         approvalRequests={[
           {
             id: '3',
