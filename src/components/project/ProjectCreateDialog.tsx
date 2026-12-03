@@ -412,7 +412,7 @@ function FileField({ label, file, accept, hint, required, disabled, onChange }: 
             </>
           ) : (
             <>
-              <img src={uploadIcon} alt="" width="23" height="23" />
+              <img src={uploadIcon} alt="" className="size-[23px] shrink-0" />
               <span>{`${label} ${required ? '업로드' : '등록'}`}</span>
               <span className="text-[12px] font-normal text-[#555f6e]">
                 {required ? '파일을 끌어놓거나 선택하세요' : '이미지를 끌어놓거나 선택하세요'}
