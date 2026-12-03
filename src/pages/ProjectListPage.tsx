@@ -266,9 +266,9 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
       const response = await createTeamProject(teamId, {
         name,
         description,
-        videoUrl: uploadedVideo.url,
+        videoUrl: resolveProjectMediaUrl(uploadedVideo.url),
         videoFileName: uploadedVideo.fileName || video.name,
-        thumbnailUrl: uploadedImage?.url,
+        thumbnailUrl: uploadedImage ? resolveProjectMediaUrl(uploadedImage.url) : undefined,
         visibility: visibility === 'members' ? 'SELECTED' : 'TEAM',
       })
       project = response.project
