@@ -46,7 +46,7 @@ export default function IntroFooter() {
     <footer className="intro-footer" aria-label="SceneSpect">
       <div className="intro-footer__top">
         <div className="intro-footer__info">
-          <BrandLogo variant="fullOnDark" width={200} />
+          <BrandLogo variant="fullOnDark" width={220} />
           <p className="intro-footer__summary">
             AI로 영상 검토를 더 효율적으로.
             <br />

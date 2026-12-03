@@ -55,7 +55,7 @@ export function IntroPricingHeading({ preview = false }: { preview?: boolean }) 
   )
 }
 
-function IntroPricingClosing() {
+function IntroPricingClosing({ isAuthenticated }: { isAuthenticated: boolean }) {
   const modelRef = useRef<HTMLDivElement>(null)
   const turnRef = useRef({ progress: 0, direction: 1 })
   const [modelNearby, setModelNearby] = useState(false)
@@ -88,8 +88,12 @@ function IntroPricingClosing() {
         <p>
           <PricingWords text="최대 2명까지, 총 1시간의 영상 분석을 무료로 체험할 수 있어요." className="intro-pricing__closing-word" />
         </p>
-        <CommonButtonLink href="/signup" variant="ctaDark" className="intro-pricing__closing-button">
-          무료로 시작하기
+        <CommonButtonLink
+          href={isAuthenticated ? '/teams' : '/signup'}
+          variant="ctaDark"
+          className="intro-pricing__closing-button"
+        >
+          {isAuthenticated ? '내 팀으로 가기' : '무료로 시작하기'}
         </CommonButtonLink>
       </div>
       <div ref={modelRef} className="intro-pricing__closing-model" aria-hidden="true">
@@ -103,7 +107,13 @@ function IntroPricingClosing() {
   )
 }
 
-export default function IntroPricing({ ref }: { ref: Ref<HTMLElement> }) {
+export default function IntroPricing({
+  ref,
+  isAuthenticated = false,
+}: {
+  ref: Ref<HTMLElement>
+  isAuthenticated?: boolean
+}) {
   return (
     <section ref={ref} id="projects" className="intro-pricing" aria-labelledby="intro-pricing-title">
       <div className="intro-pricing__stage">
@@ -183,7 +193,7 @@ export default function IntroPricing({ ref }: { ref: Ref<HTMLElement> }) {
             </section>
           </div>
         </div>
-        <IntroPricingClosing />
+        <IntroPricingClosing isAuthenticated={isAuthenticated} />
       </div>
     </section>
   )
