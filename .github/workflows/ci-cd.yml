@@ -52,6 +52,7 @@ jobs:
         shell: bash
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_MEDIA_BASE_URL: ${{ vars.VITE_MEDIA_BASE_URL }}
         run: |
           set -euo pipefail
           docker --version
@@ -60,10 +61,15 @@ jobs:
             echo "::error title=Missing repository variable::Set VITE_API_BASE_URL in Settings > Secrets and variables > Actions > Variables."
             exit 1
           fi
+          if [[ -z "${VITE_MEDIA_BASE_URL}" ]]; then
+            echo "::error title=Missing repository variable::Set VITE_MEDIA_BASE_URL to the media origin and required path prefix in Settings > Secrets and variables > Actions > Variables."
+            exit 1
+          fi
 
       - name: Build and deploy with Docker Compose
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_MEDIA_BASE_URL: ${{ vars.VITE_MEDIA_BASE_URL }}
           SCENESPECT_WEB_PORT: ${{ vars.SCENESPECT_WEB_PORT }}
         run: |
           set -euo pipefail

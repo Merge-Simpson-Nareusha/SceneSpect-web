@@ -1,3 +1,5 @@
+import { resolveMediaResourceUrl } from './mediaUrl'
+
 export class ApiError extends Error {
   status: number
 
@@ -19,6 +21,7 @@ type FetchOptions = Omit<RequestInit, 'body'> & { body?: unknown }
 type TokenResponse = { accessToken: string }
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
+const MEDIA_BASE_URL = (import.meta.env.VITE_MEDIA_BASE_URL ?? API_BASE_URL).replace(/\/+$/, '')
 export const API_ROOT = import.meta.env.DEV ? '/api' : `${API_BASE_URL}/api`
 const SIGNED_OUT_KEY = 'scenespect.signedOut'
 const SESSION_PATHS = new Set([
@@ -35,12 +38,8 @@ let refreshRequest: Promise<string | null> | null = null
 let sessionVersion = 0
 
 export function resolveApiResourceUrl(url: string) {
-  if (!url) return url
-  try {
-    return new URL(url, API_BASE_URL || window.location.origin).toString()
-  } catch {
-    return url
-  }
+  const baseUrl = MEDIA_BASE_URL || window.location.origin
+  return resolveMediaResourceUrl(url, baseUrl)
 }
 
 function getApiUrl(path: string) {

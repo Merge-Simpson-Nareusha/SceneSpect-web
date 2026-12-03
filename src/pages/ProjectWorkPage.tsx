@@ -364,7 +364,9 @@ export default function ProjectWorkPage() {
           name: savedValue.name,
           description: savedValue.description,
           status: statusToApi[savedValue.status],
-          ...(uploadedImage ? { thumbnailUrl: uploadedImage.url } : {}),
+          ...(uploadedImage
+            ? { thumbnailUrl: resolveProjectMediaUrl(uploadedImage.url) }
+            : {}),
         })
         savedValue = {
           name: updated.name,
@@ -411,7 +413,7 @@ export default function ProjectWorkPage() {
         const { project: updated } = await updateProject(projectId, {
           name: settingsValue.name,
           description: settingsValue.description,
-          thumbnailUrl: uploaded.url,
+          thumbnailUrl: resolveProjectMediaUrl(uploaded.url),
         })
         const imageUrl = updated.thumbnailUrl
           ? resolveProjectMediaUrl(updated.thumbnailUrl)
@@ -519,7 +521,7 @@ export default function ProjectWorkPage() {
     try {
       const uploaded = await uploadProjectVideo(revisionFile)
       const { version } = await createProjectVersion(projectId, {
-        videoUrl: uploaded.url,
+        videoUrl: resolveProjectMediaUrl(uploaded.url),
         fileName: uploaded.fileName,
       })
       const videoUrl = resolveProjectMediaUrl(version.videoUrl)
