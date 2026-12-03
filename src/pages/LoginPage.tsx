@@ -137,7 +137,8 @@ function LoginPage() {
                   <p
                     aria-live="polite"
                     aria-atomic="true"
-                    className={`min-h-[1.2em] text-[16px] leading-[1.2] text-[#EF4444] max-md:min-h-[2.4em] ${loginError ? 'visible' : 'invisible'}`}
+                    title={loginError || undefined}
+                    className={`h-[1.2em] min-h-[1.2em] overflow-hidden text-ellipsis whitespace-nowrap text-[16px] leading-[1.2] text-[#EF4444] max-md:h-[2.4em] max-md:min-h-[2.4em] ${loginError ? 'visible' : 'invisible'}`}
                   >
                     {loginError || '\u00a0'}
                   </p>
