@@ -33,7 +33,7 @@
 .intro-footer__summary {
   max-width: 35ch;
   margin: clamp(18px, 3dvh, 30px) 0 clamp(32px, 5dvh, 44px);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
   word-break: keep-all;
 }
@@ -46,7 +46,7 @@
 .intro-footer__links {
   display: grid;
   justify-items: start;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .intro-footer__legal {
@@ -54,7 +54,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 24px;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .intro-footer__links :is(a, button) {

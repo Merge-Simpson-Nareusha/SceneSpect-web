@@ -8,6 +8,7 @@ import {
   useState,
   type CSSProperties,
 } from 'react'
+import { Navigate } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import { SIGNED_IN_NAVIGATION_LINKS } from '../components/layout/navigationLinks'
 import { SITE_SCROLL_REQUEST } from '../components/layout/siteScroll'
@@ -24,6 +25,7 @@ import {
 } from '../components/intro/galleryReviewMotion'
 import { createFullscreenGenieFrame, createGenieFrame } from '../components/intro/genieFrame'
 import { useNavigationAuth } from '../hooks/useNavigationAuth'
+import { getPendingTeamInvitation, teamInvitationPath } from '../services/pendingTeamInvitation'
 import overwatchFrames from '../assets/intro/overwatch-frames.webp'
 import lolFrames from '../assets/intro/lol-frames.webp'
 import koreaFrames from '../assets/intro/korea-frames.webp'
@@ -87,6 +89,15 @@ export default function IntroPage() {
   const { user, ready, signOut } = useNavigationAuth()
 
   if (!ready) return null
+  if (user) {
+    return (
+      <Navigate
+        to={getPendingTeamInvitation() ? teamInvitationPath : '/teams'}
+        replace
+        state={{ accountName: user.nickname }}
+      />
+    )
+  }
   return <IntroExperience user={user} onLogout={signOut} />
 }
 
@@ -867,8 +878,12 @@ function IntroExperience({
 
               <div ref={brandRef} className="intro-hero__brand">
                 <BrandLogo variant="wordmark" width={430} />
-                <CommonButtonLink variant="ctaDark" href="/login" className="intro-hero__login">
-                  로그인 하러가기
+                <CommonButtonLink
+                  variant="ctaDark"
+                  href={user ? '/teams' : '/login'}
+                  className="intro-hero__login"
+                >
+                  {user ? '내 팀으로 가기' : '로그인 하러가기'}
                 </CommonButtonLink>
               </div>
 
@@ -891,7 +906,7 @@ function IntroExperience({
             </div>
           </section>
         </div>
-        <IntroPricing ref={pricingRef} />
+        <IntroPricing ref={pricingRef} isAuthenticated={Boolean(user)} />
       </main>
       <IntroFooter />
     </div>

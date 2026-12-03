@@ -11,7 +11,7 @@ import {
 /** Keeps public page navigation in sync with the current authenticated session. */
 export function useNavigationAuth() {
   const [user, setUser] = useState<AuthUser | null>(() => getCachedUser())
-  const [ready, setReady] = useState(() => Boolean(getCachedUser()))
+  const [ready, setReady] = useState(false)
 
   useEffect(() => {
     let active = true
