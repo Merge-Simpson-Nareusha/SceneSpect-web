@@ -266,7 +266,7 @@ function SettingsContent({
             onClick={requestClose}
             className={`flex size-[36px] shrink-0 cursor-pointer items-center justify-end rounded-[8px] disabled:cursor-wait max-sm:size-8 ${commonStyles.focus}`}
           >
-            <img src={close} alt="" className="max-w-none shrink-0" />
+            <img src={close} alt="" className="w-[36.7696px] max-w-none shrink-0" />
           </button>
         </header>
         <div className="flex flex-col gap-[28px] max-sm:gap-5">

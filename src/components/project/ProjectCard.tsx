@@ -17,6 +17,41 @@ export type ProjectCardProps = {
   previewState?: ProjectCardPreviewState
 }
 
+function ProjectVideoThumbnail({ src }: { src: string }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [capturedSrc, setCapturedSrc] = useState<string>()
+
+  const captureFirstFrame = (video: HTMLVideoElement) => {
+    const canvas = canvasRef.current
+    const context = canvas?.getContext('2d')
+    if (!canvas || !context || !video.videoWidth || !video.videoHeight) return
+
+    const scale = Math.min(1, 854 / Math.max(video.videoWidth, video.videoHeight))
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale))
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale))
+    // Keep the decoded frame on the canvas after releasing the video.
+    context.drawImage(video, 0, 0, canvas.width, canvas.height)
+    setCapturedSrc(src)
+  }
+
+  return (
+    <>
+      <canvas ref={canvasRef} className="absolute inset-0 size-full object-cover" />
+      {capturedSrc !== src && (
+        <video
+          key={src}
+          src={src}
+          muted
+          playsInline
+          preload="auto"
+          className="sr-only"
+          onLoadedData={(event) => captureFirstFrame(event.currentTarget)}
+        />
+      )}
+    </>
+  )
+}
+
 export default function ProjectCard({
   name,
   description,
@@ -30,7 +65,6 @@ export default function ProjectCard({
 }: ProjectCardProps) {
   const cardRef = useRef<HTMLElement>(null)
   const [videoVisible, setVideoVisible] = useState(false)
-  const [videoReady, setVideoReady] = useState(false)
 
   useEffect(() => {
     if (coverSrc || !videoSrc || !cardRef.current) return
@@ -72,20 +106,7 @@ export default function ProjectCard({
           />
         )}
         {!coverSrc && videoSrc && videoVisible && (
-          <video
-            key={videoSrc}
-            src={videoSrc}
-            muted
-            playsInline
-            preload="auto"
-            aria-hidden="true"
-            onLoadedMetadata={(event) => {
-              const video = event.currentTarget
-              if (video.duration > 0.1) video.currentTime = 0.1
-            }}
-            onLoadedData={() => setVideoReady(true)}
-            className={`absolute inset-0 size-full object-cover transition-opacity duration-200 ${videoReady ? 'opacity-100' : 'opacity-0'}`}
-          />
+          <ProjectVideoThumbnail src={videoSrc} />
         )}
         <div className={`${styles.shade} absolute inset-0 ${coverSrc ? '' : styles.noCover}`} />
       </div>
@@ -116,7 +137,7 @@ export default function ProjectCard({
           className={`${styles.action} flex shrink-0 items-center gap-[4px] text-[14px] font-bold tracking-[-0.56px] whitespace-nowrap text-[#f1f5f9]`}
         >
           작업하기
-          <img src={workArrow} alt="" className="max-w-none -scale-y-100 rotate-180" />
+          <img src={workArrow} alt="" className="w-[14px] max-w-none shrink-0 -scale-y-100 rotate-180" />
         </span>
       </div>
     </article>

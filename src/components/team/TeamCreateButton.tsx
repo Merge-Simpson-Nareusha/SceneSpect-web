@@ -27,7 +27,7 @@ export default function TeamCreateButton({
           <img
             src={icon === 'invite' ? invitePlus : plus}
             alt=""
-            className="max-w-none shrink-0"
+            className={`max-w-none shrink-0 ${icon === 'invite' ? 'w-[16px]' : 'w-[15.7px]'}`}
           />
         </span>
       )}

@@ -76,7 +76,7 @@ export default function TeamSortButton({
           className={`relative h-[14px] w-[16px] shrink-0 ${open ? '-scale-y-100' : ''}`}
           aria-hidden="true"
         >
-          <img src={chevron} alt="" className="absolute top-0 left-[0.722px] max-w-none" />
+          <img src={chevron} alt="" className="absolute top-0 left-[0.722px] w-[14.5566px] max-w-none" />
         </span>
       </button>
       {open && (

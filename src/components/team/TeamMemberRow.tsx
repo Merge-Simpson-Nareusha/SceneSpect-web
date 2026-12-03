@@ -130,7 +130,7 @@ export default function TeamMemberRow({
               <img
                 src={more}
                 alt=""
-                className={`max-w-none shrink-0 ${compact ? 'w-[18px]' : ''}`}
+                className={`max-w-none shrink-0 ${compact ? 'w-[18px]' : 'w-[26px]'}`}
               />
             </button>
             {menuOpen && hasActions && (

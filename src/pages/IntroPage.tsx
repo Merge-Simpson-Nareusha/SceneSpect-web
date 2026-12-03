@@ -8,7 +8,7 @@ import {
   useState,
   type CSSProperties,
 } from 'react'
-import { Navigate } from 'react-router'
+import { Navigate, useLocation } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import { SIGNED_IN_NAVIGATION_LINKS } from '../components/layout/navigationLinks'
 import { SITE_SCROLL_REQUEST } from '../components/layout/siteScroll'
@@ -87,9 +87,10 @@ function RevealText({ text }: { text: string }) {
 
 export default function IntroPage() {
   const { user, ready, signOut } = useNavigationAuth()
+  const { hash } = useLocation()
 
   if (!ready) return null
-  if (user) {
+  if (user && hash !== '#service') {
     return (
       <Navigate
         to={getPendingTeamInvitation() ? teamInvitationPath : '/teams'}
