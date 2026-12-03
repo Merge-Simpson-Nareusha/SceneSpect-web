@@ -132,6 +132,15 @@ const SignupPage = ({ error = null }: SignupPageProps) => {
     /[A-Za-z]/.test(password) &&
     /[^\p{L}\p{N}\s]/u.test(password) &&
     password === passwordConfirm
+  const passwordConfirmationStatus = passwordConfirm
+    ? {
+        message:
+          password === passwordConfirm
+            ? '비밀번호가 일치합니다'
+            : '비밀번호가 일치하지 않습니다',
+        tone: password === passwordConfirm ? ('success' as const) : ('error' as const),
+      }
+    : undefined
 
   const handlePasswordNext = async () => {
     if (!canContinue || !signupSessionId || isSubmittingPassword) return
@@ -417,6 +426,7 @@ const SignupPage = ({ error = null }: SignupPageProps) => {
                     label="비밀번호 확인"
                     type="password"
                     placeholder="비밀번호를 다시 입력해주세요"
+                    labelStatus={passwordConfirmationStatus}
                     showPasswordToggle
                     value={passwordConfirm}
                     onChange={(event) => setPasswordConfirm(event.currentTarget.value)}
@@ -424,7 +434,7 @@ const SignupPage = ({ error = null }: SignupPageProps) => {
                 </div>
               </div>
 
-              <div className="flex flex-col items-center">
+              <div className="signup-password-actions flex flex-col items-center">
                 <div className="flex w-full flex-col gap-[0.625rem] max-md:gap-4">
                   <div className="min-h-[1.25em] text-[clamp(0.75rem,1.11cqw,1rem)] leading-tight">
                     <p
