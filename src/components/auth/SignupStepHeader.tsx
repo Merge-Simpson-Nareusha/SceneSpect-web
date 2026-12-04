@@ -2,7 +2,7 @@
 // - currentStep에 1부터 5까지의 숫자를 전달하면 지정된 내용으로 바뀝니다.
 import scenespectLogoFull from '../../assets/logos/scenespect-logo-full.svg'
 import scenespectLogoLight from '../../assets/logos/scenespect-logo-light.svg'
-import scenespectLogoSymbol from '../../assets/logos/scenespect-logo-symbol.svg'
+import AuthHomeLink from './AuthHomeLink'
 
 type SignupStepHeaderProps = {
   currentStep: number
@@ -69,11 +69,7 @@ function SignupStepHeader({ currentStep }: SignupStepHeaderProps) {
 
   return (
     <div className="flex w-full flex-col items-start gap-[clamp(0.5rem,1.39cqw,1.25rem)] max-md:gap-4">
-      <img
-        src={scenespectLogoSymbol}
-        alt="SceneSpect 심볼"
-        className="h-[clamp(1.5rem,2.64cqw,2.375rem)] w-auto object-contain"
-      />
+      <AuthHomeLink />
       <div className="flex w-full flex-col gap-[0.25rem] max-md:gap-2">
         <div className="flex w-full items-center gap-[clamp(0.25rem,0.56cqw,0.5rem)]">
           {step.layout === 'brand' && (

@@ -5,6 +5,7 @@ export type SettingsThemeOptionProps = {
   selected: boolean
   name: string
   onSelect: (theme: SettingsTheme) => void
+  disabled?: boolean
   className?: string
 }
 
@@ -37,6 +38,7 @@ export default function SettingsThemeOption({
   selected,
   name,
   onSelect,
+  disabled = false,
   className = 'max-w-[246px]',
 }: SettingsThemeOptionProps) {
   const colors = themes[theme]
@@ -50,11 +52,13 @@ export default function SettingsThemeOption({
         name={name}
         value={theme}
         checked={selected}
+        disabled={disabled}
         onChange={() => onSelect(theme)}
         className="sr-only"
       />
       <div
         aria-hidden="true"
+        data-theme-preview
         className={`h-[131px] w-full overflow-hidden rounded-[8px] ${colors.preview}`}
       >
         <div className={`flex h-[23px] items-center gap-[5px] pl-[9px] ${colors.header}`}>

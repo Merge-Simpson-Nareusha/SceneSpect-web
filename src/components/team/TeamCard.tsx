@@ -95,7 +95,7 @@ export default function TeamCard({
             aria-hidden="true"
           >
             팀 열기
-            <img src={arrow} alt="" className="max-w-none -scale-y-100 rotate-180" />
+            <img src={arrow} alt="" className="w-[14px] max-w-none shrink-0 -scale-y-100 rotate-180" />
           </span>
         </div>
       </div>

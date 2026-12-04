@@ -6,8 +6,9 @@ import NavigationHeader from '../components/layout/NavigationHeader'
 import { ProjectCard } from '../components/project'
 import { ApiError, getApiErrorMessage } from '../services/api'
 import { getCachedUser, getCurrentUser, logout, type AuthUser } from '../services/auth'
-import { getLocalProjects, type ProjectListItem } from '../services/localProjects'
-import { getTeamProjects, toProjectListItem } from '../services/projects'
+import { formatUpdatedLabel } from '../components/project/formatUpdatedLabel'
+import type { ProjectListItem } from './ProjectListPage'
+import { getTeamProjects, resolveProjectMediaUrl } from '../services/projects'
 import { getTeams, type ApiTeam } from '../services/teams'
 
 type MyTeam = Pick<ApiTeam, 'id' | 'name' | 'description' | 'memberCount' | 'avatarUrl' | 'role'>
@@ -59,7 +60,7 @@ export function MyPageView({
   teams,
   projects,
   projectsTitle = '진행 중인 프로젝트',
-  notifications = [],
+  notifications,
   loading = false,
   error,
   onRetry,
@@ -83,7 +84,7 @@ export function MyPageView({
   const settingsHref = useHref('/settings')
   const loginHref = useHref('/login')
   const userName = user?.nickname || user?.username || '사용자'
-  const newCount = notifications.filter(({ unread }) => unread).length
+  const newCount = notifications?.filter(({ unread }) => unread).length ?? 0
   const headerProps = { homeHref, links: [{ label: '내 팀', href: homeHref }] }
 
   return (
@@ -105,7 +106,11 @@ export function MyPageView({
       <div className="mx-auto max-w-[1372px] px-5 pt-[36px] pb-[56px] md:px-[clamp(24px,4vw,60px)]">
         <header className="mb-[26px] space-y-[8px]">
           <h1 className="text-[32px] leading-tight font-bold">마이페이지</h1>
-          <p className="text-[15px] text-[#646e7c]">내 팀, 프로젝트와 새 의견을 확인하세요.</p>
+          <p className="text-[15px] text-[#646e7c]">
+            {notifications
+              ? '내 팀, 프로젝트와 새 의견을 확인하세요.'
+              : '내 팀과 진행 중인 프로젝트를 확인하세요.'}
+          </p>
         </header>
 
         <section
@@ -131,7 +136,11 @@ export function MyPageView({
           </Link>
         </section>
 
-        <div className="grid gap-[28px] lg:grid-cols-[minmax(0,1fr)_minmax(290px,360px)]">
+        <div
+          className={
+            notifications ? 'grid gap-[28px] lg:grid-cols-[minmax(0,1fr)_minmax(290px,360px)]' : ''
+          }
+        >
           <div className="min-w-0 space-y-[28px]">
             {loading && (
               <p role="status" className="text-[14px] text-[#646e7c]">
@@ -217,49 +226,51 @@ export function MyPageView({
             </DashboardSection>
           </div>
 
-          <DashboardSection
-            title="새 알림"
-            action={
-              newCount > 0 && (
-                <span className="rounded-md bg-[#edf2ff] px-2 py-1 text-[13px] font-semibold text-[#2864e9]">
-                  읽지 않음 {newCount}개
-                </span>
-              )
-            }
-          >
-            {notifications.length > 0 ? (
-              <ul className={`${panel} divide-y divide-[#edf0f4]`}>
-                {notifications.map((notice) => (
-                  <li key={notice.id}>
-                    <Link
-                      to={`/projects/work?project=${encodeURIComponent(notice.projectId)}`}
-                      state={{ projectName: notice.projectName }}
-                      onClick={() => onRead?.(notice.id)}
-                      className={`block rounded-[12px] px-4 py-4 hover:bg-[#f8faff] ${commonStyles.focus}`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-1">
-                        <p className="flex items-center gap-2 text-[14px] font-semibold">
-                          {notice.unread && (
-                            <span
-                              aria-label="읽지 않음"
-                              className="size-[7px] rounded-full bg-[#2864e9]"
-                            />
-                          )}
-                          새 의견 · {notice.projectName}
+          {notifications && (
+            <DashboardSection
+              title="새 알림"
+              action={
+                newCount > 0 && (
+                  <span className="rounded-md bg-[#edf2ff] px-2 py-1 text-[13px] font-semibold text-[#2864e9]">
+                    읽지 않음 {newCount}개
+                  </span>
+                )
+              }
+            >
+              {notifications.length > 0 ? (
+                <ul className={`${panel} divide-y divide-[#edf0f4]`}>
+                  {notifications.map((notice) => (
+                    <li key={notice.id}>
+                      <Link
+                        to={`/projects/work?project=${encodeURIComponent(notice.projectId)}`}
+                        state={{ projectName: notice.projectName }}
+                        onClick={() => onRead?.(notice.id)}
+                        className={`block rounded-[12px] px-4 py-4 hover:bg-[#f8faff] ${commonStyles.focus}`}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-1">
+                          <p className="flex items-center gap-2 text-[14px] font-semibold">
+                            {notice.unread && (
+                              <span
+                                aria-label="읽지 않음"
+                                className="size-[7px] rounded-full bg-[#2864e9]"
+                              />
+                            )}
+                            새 의견 · {notice.projectName}
+                          </p>
+                          <p className="text-[12px] text-[#646e7c]">{notice.timeLabel}</p>
+                        </div>
+                        <p className="mt-2 text-[14px] text-[#475364]">
+                          {notice.author} · {notice.message}
                         </p>
-                        <p className="text-[12px] text-[#646e7c]">{notice.timeLabel}</p>
-                      </div>
-                      <p className="mt-2 text-[14px] text-[#475364]">
-                        {notice.author} · {notice.message}
-                      </p>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EmptyState>새 알림이 없어요.</EmptyState>
-            )}
-          </DashboardSection>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyState>새 알림이 없어요.</EmptyState>
+              )}
+            </DashboardSection>
+          )}
         </div>
       </div>
     </div>
@@ -299,11 +310,22 @@ export default function MyPage() {
               throw response.reason
             return []
           }
-          return response.value.projects.map((project) => ({
-            ...toProjectListItem(project),
-            teamId: project.teamId,
-            serverProject: true,
-          }))
+          return response.value.projects
+            .filter((project) => project.status === 'IN_PROGRESS')
+            .map((project): MyProject => ({
+              id: project.id,
+              name: project.name,
+              description: project.description ?? '',
+              coverSrc: project.thumbnailUrl
+                ? resolveProjectMediaUrl(project.thumbnailUrl)
+                : undefined,
+              status: 'inProgress',
+              updatedLabel: formatUpdatedLabel(project.updatedAt),
+              createdAt: project.createdAt,
+              updatedAt: project.updatedAt,
+              teamId: project.teamId,
+              serverProject: true,
+            }))
         })
         const error = projectResults.some(({ status }) => status === 'rejected')
           ? '일부 팀의 프로젝트 목록을 불러오지 못했습니다.'
@@ -332,18 +354,7 @@ export default function MyPage() {
 
   const user = result?.user ?? cachedUser
   const teams = result?.teams ?? []
-  const projects = user
-    ? teams.flatMap((team) =>
-        getLocalProjects(user.id, team.id)
-          .filter((project) => project.status === 'inProgress')
-          .map(({ videoName, videoUrl, ...project }) => ({
-            ...project,
-            teamId: team.id,
-            draftVideo: { name: videoName, url: videoUrl, shared: true },
-          })),
-      )
-    : []
-  const visibleProjects = [...projects, ...(result?.projects ?? [])].sort((a, b) =>
+  const visibleProjects = [...(result?.projects ?? [])].sort((a, b) =>
     b.updatedAt.localeCompare(a.updatedAt),
   )
 
@@ -359,7 +370,6 @@ export default function MyPage() {
       user={user}
       teams={teams}
       projects={visibleProjects}
-      projectsTitle="내 프로젝트"
       loading={result?.attempt !== attempt}
       error={result?.attempt === attempt ? result.error : undefined}
       onRetry={() => setAttempt(attempt + 1)}

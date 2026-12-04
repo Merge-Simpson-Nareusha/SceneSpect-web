@@ -1,5 +1,11 @@
 import axios from 'axios'
-import { apiRequest, API_ROOT, resolveApiMediaUrl, setAccessToken } from './api'
+import {
+  apiRequest,
+  API_ROOT,
+  getApiErrorMessage,
+  resolveApiResourceUrl,
+  setAccessToken,
+} from './api'
 
 // 모든 인증 요청은 같은 Axios 설정을 사용합니다.
 // 개발 환경에서는 Vite가 /api 요청을 백엔드 주소로 전달합니다.
@@ -27,6 +33,9 @@ type LoginResponse = {
   expiresIn: number
   user: AuthUser
 }
+export type DisplayTheme = 'LIGHT' | 'DARK' | 'SYSTEM'
+export const profileChangedEvent = 'scenespect:profile-changed'
+
 type CurrentUserResponse = { user: AuthUser }
 type PasswordResetRequestResponse = { message: string }
 type PasswordResetResponse = { reset: boolean }
@@ -250,10 +259,9 @@ export async function sendSignupVerificationCode(
   signupSessionId: string,
 ): Promise<SignupEmailSendResponse> {
   try {
-    const response = await api.post<SignupEmailSendResponse>(
-      '/v1/auth/signup/email/send',
-      { signupSessionId },
-    )
+    const response = await api.post<SignupEmailSendResponse>('/v1/auth/signup/email/send', {
+      signupSessionId,
+    })
     return response.data
   } catch (error) {
     throw new Error(getServerErrorMessage(error, '인증 메일을 보내지 못했습니다.'), {
@@ -268,10 +276,10 @@ export async function verifySignupEmail(
   code: string,
 ): Promise<SignupEmailVerifyResponse> {
   try {
-    const response = await api.post<SignupEmailVerifyResponse>(
-      '/v1/auth/signup/email/verify',
-      { signupSessionId, code },
-    )
+    const response = await api.post<SignupEmailVerifyResponse>('/v1/auth/signup/email/verify', {
+      signupSessionId,
+      code,
+    })
     return response.data
   } catch (error) {
     throw new Error(getServerErrorMessage(error, '인증 코드를 확인하지 못했습니다.'), {
@@ -286,15 +294,16 @@ export async function completeSignup(
   consents: SignupConsent[],
 ): Promise<SignupCompleteResponse> {
   try {
-    const response = await api.post<SignupCompleteResponse>('/v1/auth/signup/terms', {
-      signupSessionId,
-      consents,
+    const response = await apiRequest<SignupCompleteResponse>('/api/v1/auth/signup/terms', {
+      method: 'POST',
+      authenticated: false,
+      body: { signupSessionId, consents },
     })
-    setAccessToken(response.data.accessToken)
-    sessionStorage.setItem(USER_CACHE_KEY, JSON.stringify(response.data.user))
-    return response.data
+    setAccessToken(response.accessToken)
+    cacheProfile(response.user)
+    return response
   } catch (error) {
-    throw new Error(getServerErrorMessage(error, '회원가입을 완료하지 못했습니다.'), {
+    throw new Error(getApiErrorMessage(error, '회원가입을 완료하지 못했습니다.'), {
       cause: error,
     })
   }
@@ -308,7 +317,7 @@ export async function login(loginId: string, password: string) {
   })
 
   setAccessToken(response.accessToken)
-  sessionStorage.setItem(USER_CACHE_KEY, JSON.stringify(response.user))
+  cacheProfile(response.user)
   return response.user
 }
 
@@ -320,11 +329,7 @@ export async function requestPasswordReset(email: string) {
   })
 }
 
-export async function resetPassword(
-  token: string,
-  password: string,
-  passwordConfirmation: string,
-) {
+export async function resetPassword(token: string, password: string, passwordConfirmation: string) {
   return apiRequest<PasswordResetResponse>('/api/v1/auth/password/reset', {
     method: 'POST',
     authenticated: false,
@@ -333,13 +338,17 @@ export async function resetPassword(
 }
 
 export async function getCurrentUser() {
-  const { user } = await apiRequest<CurrentUserResponse>('/api/v1/auth/me')
-  return cacheProfile(user)
+  const response = await apiRequest<CurrentUserResponse>('/api/v1/auth/me')
+  return cacheProfile(response.user)
 }
 
 function cacheProfile(user: AuthUser) {
-  const profile = { ...user, avatarUrl: resolveApiMediaUrl(user.avatarUrl) }
+  const profile = {
+    ...user,
+    avatarUrl: user.avatarUrl ? resolveApiResourceUrl(user.avatarUrl) : undefined,
+  }
   sessionStorage.setItem(USER_CACHE_KEY, JSON.stringify(profile))
+  window.dispatchEvent(new Event(profileChangedEvent))
   return profile
 }
 
@@ -359,13 +368,36 @@ export async function updateProfile(nickname: string, avatarUrl: string) {
   return cacheProfile(user)
 }
 
-export async function changeAccountPassword(currentPassword: string, password: string, passwordConfirmation: string) {
+export async function updateDisplayTheme(displayTheme: DisplayTheme) {
+  const { user } = await apiRequest<{ user: { displayTheme: DisplayTheme } }>(
+    '/api/v1/auth/me/theme',
+    {
+      method: 'PATCH',
+      body: { displayTheme },
+    },
+  )
+  const profile = getCachedUser()
+  if (profile) cacheProfile({ ...profile, displayTheme: user.displayTheme })
+  return user.displayTheme
+}
+
+export async function changeAccountPassword(
+  currentPassword: string,
+  password: string,
+  passwordConfirmation: string,
+) {
   await apiRequest<void>('/api/v1/auth/me/password', {
     method: 'POST',
     body: { currentPassword, password, passwordConfirmation },
     retryAuthentication: false,
   })
-  clearLocalSession()
+  setAccessToken(null)
+  clearCachedUser()
+}
+
+export function persistAuthenticatedUser(accessToken: string, user: AuthUser) {
+  setAccessToken(accessToken)
+  cacheProfile(user)
 }
 
 export function getCachedUser(): AuthUser | null {
@@ -379,19 +411,17 @@ export function getCachedUser(): AuthUser | null {
   }
 }
 
-export async function logout() {
-  try {
-    await apiRequest<void>('/api/v1/auth/logout', {
-      method: 'POST',
-      authenticated: false,
-      retryAuthentication: false,
-    })
-  } finally {
-    clearLocalSession()
-  }
+export function clearCachedUser() {
+  sessionStorage.removeItem(USER_CACHE_KEY)
+  window.dispatchEvent(new Event(profileChangedEvent))
 }
 
-function clearLocalSession() {
+export async function logout() {
+  await apiRequest<void>('/api/v1/auth/logout', {
+    method: 'POST',
+    authenticated: false,
+    retryAuthentication: false,
+  })
   setAccessToken(null)
-  sessionStorage.removeItem(USER_CACHE_KEY)
+  clearCachedUser()
 }

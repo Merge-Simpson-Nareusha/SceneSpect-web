@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /teams
+Disallow: /projects
+Disallow: /preview
+
+Sitemap: https://sspect.live/sitemap.xml

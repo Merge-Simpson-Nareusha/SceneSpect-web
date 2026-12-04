@@ -1,8 +1,8 @@
+import { useEffect, useRef, useState } from 'react'
 import workArrow from '../../assets/icons/project/work-arrow.svg'
-import styles from './ProjectCard.module.css'
 import { projectStatusLabels, type ProjectStatus } from './projectStatuses'
+import styles from './ProjectCard.module.css'
 
-export type { ProjectStatus } from './projectStatuses'
 export type ProjectCardPreviewState = 'hover' | 'actionHover'
 
 export type ProjectCardProps = {
@@ -11,9 +11,45 @@ export type ProjectCardProps = {
   status?: ProjectStatus
   updatedLabel: string
   coverSrc?: string
+  videoSrc?: string
   onOpen: () => void
   className?: string
   previewState?: ProjectCardPreviewState
+}
+
+function ProjectVideoThumbnail({ src }: { src: string }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [capturedSrc, setCapturedSrc] = useState<string>()
+
+  const captureFirstFrame = (video: HTMLVideoElement) => {
+    const canvas = canvasRef.current
+    const context = canvas?.getContext('2d')
+    if (!canvas || !context || !video.videoWidth || !video.videoHeight) return
+
+    const scale = Math.min(1, 854 / Math.max(video.videoWidth, video.videoHeight))
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale))
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale))
+    // Keep the decoded frame on the canvas after releasing the video.
+    context.drawImage(video, 0, 0, canvas.width, canvas.height)
+    setCapturedSrc(src)
+  }
+
+  return (
+    <>
+      <canvas ref={canvasRef} className="absolute inset-0 size-full object-cover" />
+      {capturedSrc !== src && (
+        <video
+          key={src}
+          src={src}
+          muted
+          playsInline
+          preload="auto"
+          className="sr-only"
+          onLoadedData={(event) => captureFirstFrame(event.currentTarget)}
+        />
+      )}
+    </>
+  )
 }
 
 export default function ProjectCard({
@@ -22,15 +58,34 @@ export default function ProjectCard({
   status,
   updatedLabel,
   coverSrc,
+  videoSrc,
   onOpen,
   className = '',
   previewState,
 }: ProjectCardProps) {
+  const cardRef = useRef<HTMLElement>(null)
+  const [videoVisible, setVideoVisible] = useState(false)
+
+  useEffect(() => {
+    if (coverSrc || !videoSrc || !cardRef.current) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVideoVisible(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin: '200px' },
+    )
+    observer.observe(cardRef.current)
+    return () => observer.disconnect()
+  }, [coverSrc, videoSrc])
+
   return (
     <article
-      data-status={status}
+      ref={cardRef}
       data-preview-state={previewState}
-      className={`${styles.card} relative isolate flex h-[240px] w-[427px] max-w-full flex-col justify-between overflow-hidden rounded-[12px] bg-[#1c2538] px-[18px] py-[34px] leading-[normal] text-white focus-within:ring-2 focus-within:ring-[#2962ff] focus-within:ring-inset ${className}`}
+      className={`${styles.card} relative isolate flex h-[240px] w-[427px] max-w-full flex-col justify-between overflow-hidden rounded-[12px] bg-gradient-to-br from-[#3867c8] via-[#254c9a] to-[#172e60] px-[18px] py-[34px] leading-[normal] text-white focus-within:ring-2 focus-within:ring-[#2962ff] focus-within:ring-inset ${className}`}
     >
       <button
         type="button"
@@ -50,7 +105,10 @@ export default function ProjectCard({
             className="absolute inset-0 size-full object-cover"
           />
         )}
-        <div className={`${styles.shade} absolute inset-0`} />
+        {!coverSrc && videoSrc && videoVisible && (
+          <ProjectVideoThumbnail src={videoSrc} />
+        )}
+        <div className={`${styles.shade} absolute inset-0 ${coverSrc ? '' : styles.noCover}`} />
       </div>
       <div className="pointer-events-none min-w-0 space-y-[8px]">
         <h3 className="truncate text-[32px] font-bold" title={name}>
@@ -61,29 +119,12 @@ export default function ProjectCard({
         </p>
       </div>
       <div className="pointer-events-none flex items-center justify-between gap-[8px]">
-        <div className="flex min-w-0 items-center gap-[12px] px-[4px] text-[14px] font-semibold">
+        <div className="flex min-w-0 items-center gap-[10px] text-[14px] font-semibold">
           {status && (
             <span
-              className={`${styles.badge} inline-flex shrink-0 items-center gap-[5px] rounded-[4px] px-[7px] py-[4px] whitespace-nowrap`}
+              className={`inline-flex shrink-0 items-center gap-[5px] rounded-[4px] px-[7px] py-[4px] text-[12px] shadow-[0_1px_5px_rgb(0_0_0/30%)] ${status === 'paused' ? 'bg-[#ef4444] text-white' : status === 'completed' ? 'bg-[#2563eb] text-white' : 'bg-white text-[#2563eb]'}`}
             >
-              {status === 'inProgress' ? (
-                <span aria-hidden="true" className="size-[6px] rounded-full bg-current" />
-              ) : status === 'paused' ? (
-                <svg aria-hidden="true" viewBox="0 0 10 10" className="size-[10px] fill-current">
-                  <rect x="2" y="1" width="2" height="8" rx="1" />
-                  <rect x="6" y="1" width="2" height="8" rx="1" />
-                </svg>
-              ) : (
-                <svg aria-hidden="true" viewBox="0 0 12 12" className="size-[11px] fill-none">
-                  <path
-                    d="m2 6 2.5 2.5L10 3"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              )}
+              <span aria-hidden="true" className="size-[6px] rounded-full bg-current" />
               {projectStatusLabels[status]}
             </span>
           )}
@@ -96,7 +137,7 @@ export default function ProjectCard({
           className={`${styles.action} flex shrink-0 items-center gap-[4px] text-[14px] font-bold tracking-[-0.56px] whitespace-nowrap text-[#f1f5f9]`}
         >
           작업하기
-          <img src={workArrow} alt="" className="max-w-none -scale-y-100 rotate-180" />
+          <img src={workArrow} alt="" className="w-[14px] max-w-none shrink-0 -scale-y-100 rotate-180" />
         </span>
       </div>
     </article>

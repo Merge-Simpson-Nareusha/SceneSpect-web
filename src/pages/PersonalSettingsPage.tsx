@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useHref, useNavigate, useParams } from 'react-router'
 import { commonStyles } from '../components/common/styles'
 import NavigationHeader from '../components/layout/NavigationHeader'
+import TermDetailsDialog from '../components/auth/TermDetailsDialog'
 import {
   SettingsItem,
   SettingsSectionHeading,
@@ -12,10 +13,13 @@ import { ApiError, getApiErrorMessage } from '../services/api'
 import {
   getCachedUser,
   getCurrentUser,
+  getSignupTerms,
   logout,
   updateNickname,
   updateProfile,
+  updateDisplayTheme,
   type AuthUser,
+  type SignupTerm,
 } from '../services/auth'
 import { uploadImage } from '../services/media'
 
@@ -67,6 +71,7 @@ const pageLinks: SettingsLinks = {
 }
 
 const themeLabels = { light: '라이트', dark: '다크', system: '시스템 설정' } as const
+const apiThemes = { light: 'LIGHT', dark: 'DARK', system: 'SYSTEM' } as const
 const themes: SettingsTheme[] = ['light', 'dark', 'system']
 const themeDescriptions = {
   light: '밝은 화면을 기본으로 사용합니다.',
@@ -159,7 +164,7 @@ function AccountSettings({
           href={links.service}
         />
         <SettingsItem
-          title="개인정보처리방침"
+          title="개인정보 수집·이용 동의"
           description="개인정보 처리 및 보호 내용을 확인합니다."
           actionLabel="보기"
           href={links.service}
@@ -400,9 +405,11 @@ function ProfileSettings({
 function DisplaySettings({
   theme,
   onSelect,
+  disabled,
 }: {
   theme: SettingsTheme
   onSelect: (theme: SettingsTheme) => void
+  disabled: boolean
 }) {
   return (
     <>
@@ -423,12 +430,13 @@ function DisplaySettings({
               selected={theme === option}
               name="settings-theme"
               onSelect={onSelect}
+              disabled={disabled}
               className="w-full"
             />
           ))}
         </div>
         <div className={`${panel} min-h-[104px] px-[22px] py-[18px]`}>
-          <h3 className="text-[16px] font-semibold">현재 적용할 테마</h3>
+          <h3 className="text-[16px] font-semibold">현재 화면 테마</h3>
           <p aria-live="polite" className={`mt-[6px] ${muted}`}>
             {themeLabels[theme]} 모드 · {themeDescriptions[theme]}
           </p>
@@ -451,7 +459,37 @@ function DisplaySettings({
   )
 }
 
-function ServiceSettings() {
+function ServiceSettings({
+  loadTerms,
+  aboutPath,
+}: {
+  loadTerms?: typeof getSignupTerms
+  aboutPath?: string
+}) {
+  const [terms, setTerms] = useState<SignupTerm[]>()
+  const [term, setTerm] = useState<SignupTerm>()
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  const openTerm = async (code: 'service' | 'privacy') => {
+    if (loading || !loadTerms) return
+    setLoading(true)
+    setError('')
+    try {
+      const documents = terms ?? (await loadTerms()).terms
+      setTerms(documents)
+      const document = documents.find((item) => item.code === code)
+      if (!document) {
+        setError('문서를 찾을 수 없습니다.')
+        return
+      }
+      setTerm(document)
+    } catch (reason) {
+      setError(getApiErrorMessage(reason, '약관을 불러오지 못했습니다. 다시 시도해 주세요.'))
+    } finally {
+      setLoading(false)
+    }
+  }
   return (
     <>
       <section
@@ -476,13 +514,26 @@ function ServiceSettings() {
           title="서비스 이용약관"
           description="서비스 이용 조건을 확인합니다."
           actionLabel="확인"
+          onAction={loadTerms && !loading ? () => void openTerm('service') : undefined}
         />
         <SettingsItem
-          title="개인정보처리방침"
+          title="개인정보 수집·이용 동의"
           description="개인정보 수집 및 처리에 관한 안내입니다."
           actionLabel="확인"
+          onAction={loadTerms && !loading ? () => void openTerm('privacy') : undefined}
         />
       </SettingsGroup>
+      {loading && (
+        <p role="status" className={muted}>
+          약관을 불러오는 중입니다.
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-[14px] text-[#b42318]">
+          {error}
+        </p>
+      )}
+      {term && <TermDetailsDialog term={term} onClose={() => setTerm(undefined)} />}
       <SettingsGroup title="고객지원 및 안내" description="서비스 관련 도움말과 정보를 제공합니다.">
         <SettingsItem
           title="고객지원"
@@ -494,6 +545,7 @@ function ServiceSettings() {
           title="서비스 소개"
           description="Scene-Spect 프로젝트를 알아봅니다."
           actionLabel="확인"
+          href={aboutPath}
         />
       </SettingsGroup>
       <aside className="min-h-[124px] rounded-[10px] bg-[#edf2ff] px-[22px] py-[18px]">
@@ -519,6 +571,11 @@ export function PersonalSettingsView({
   onLogout,
   profileActions,
   accountStatus,
+  onSaveTheme,
+  themeDisabled = false,
+  themeBusy = false,
+  loadTerms,
+  aboutPath,
 }: {
   section?: string
   user: SettingsUser | null
@@ -530,15 +587,33 @@ export function PersonalSettingsView({
   onLogout: () => void
   profileActions?: ProfileActions
   accountStatus?: ReactNode
+  onSaveTheme?: (theme: SettingsTheme) => Promise<void>
+  themeDisabled?: boolean
+  themeBusy?: boolean
+  loadTerms?: typeof getSignupTerms
+  aboutPath?: string
 }) {
   const profileHref = useHref(myPagePath ?? links.profile)
   const settingsHref = useHref(links.account)
   const serviceHref = useHref(links.service)
   const loginHref = useHref('/login')
   const [selectedTheme, setTheme] = useState<SettingsTheme | null>(null)
+  const [themeError, setThemeError] = useState('')
   const savedTheme = user?.displayTheme?.toLowerCase()
   const theme =
     selectedTheme ?? (savedTheme === 'dark' || savedTheme === 'system' ? savedTheme : 'light')
+  const selectTheme = async (next: SettingsTheme) => {
+    setThemeError('')
+    if (!onSaveTheme) {
+      setTheme(next)
+      return
+    }
+    try {
+      await onSaveTheme(next)
+    } catch (reason) {
+      setThemeError(getApiErrorMessage(reason, '테마를 저장하지 못했습니다. 다시 시도해 주세요.'))
+    }
+  }
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -615,8 +690,26 @@ export function PersonalSettingsView({
               actions={profileActions}
             />
           )}
-          {section === 'display' && <DisplaySettings theme={theme} onSelect={setTheme} />}
-          {section === 'service' && <ServiceSettings />}
+          {section === 'display' && (
+            <>
+              {themeBusy && (
+                <p role="status" className={muted}>
+                  테마를 저장하는 중입니다.
+                </p>
+              )}
+              {themeError && (
+                <p role="alert" className="text-[14px] text-[#b42318]">
+                  {themeError}
+                </p>
+              )}
+              <DisplaySettings
+                theme={theme}
+                onSelect={selectTheme}
+                disabled={themeDisabled || themeBusy}
+              />
+            </>
+          )}
+          {section === 'service' && <ServiceSettings loadTerms={loadTerms} aboutPath={aboutPath} />}
         </div>
       </div>
     </div>
@@ -673,7 +766,7 @@ export default function PersonalSettingsPage() {
     try {
       await logout()
     } catch {
-      // 로그아웃 요청이 실패해도 기존 인증 서비스에서 로컬 세션을 정리합니다.
+      return
     }
     navigate('/login', { replace: true })
   }
@@ -682,8 +775,9 @@ export default function PersonalSettingsPage() {
   if (section === 'account') return <Navigate to={pageLinks.account} replace />
 
   const loading = result?.attempt !== attempt
+  const canEdit = Boolean(user && !loading && !result.error)
   const profileActions =
-    user && !loading && !result.error
+    canEdit && user
       ? {
           busy: saving,
           saveNickname: (nickname: string) => save(() => updateNickname(nickname)),
@@ -711,6 +805,19 @@ export default function PersonalSettingsPage() {
       teamsHref="/teams"
       onLogout={handleLogout}
       profileActions={profileActions}
+      themeDisabled={!canEdit}
+      themeBusy={saving}
+      onSaveTheme={
+        user
+          ? (next) =>
+              save(async () => ({
+                ...user,
+                displayTheme: await updateDisplayTheme(apiThemes[next]),
+              }))
+          : undefined
+      }
+      loadTerms={getSignupTerms}
+      aboutPath="/#service"
       accountStatus={
         loading ? (
           <p role="status" className={muted}>

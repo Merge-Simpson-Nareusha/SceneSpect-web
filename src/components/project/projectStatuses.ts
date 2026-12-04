@@ -5,5 +5,3 @@ export const projectStatusLabels = {
 } as const
 
 export type ProjectStatus = keyof typeof projectStatusLabels
-
-export const projectStatuses: ProjectStatus[] = ['inProgress', 'paused', 'completed']

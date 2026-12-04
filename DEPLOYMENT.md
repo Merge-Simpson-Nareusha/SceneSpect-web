@@ -14,9 +14,12 @@ GitHub 저장소의 **Settings → Secrets and variables → Actions → Variabl
 | 변수 | 필수 | 값 |
 | --- | --- | --- |
 | `VITE_API_BASE_URL` | 필수 | 백엔드의 브라우저 접근 가능 origin. 예: `https://api.example.com` |
+| `VITE_MEDIA_BASE_URL` | 필수 | 미디어 origin과 기존 경로 접두사. 예: `https://media.example.com/<path-prefix>` |
 | `SCENESPECT_WEB_PORT` | 선택 | 홈 서버에서 웹 컨테이너에 연결할 포트. 생략하면 `8081` |
 
 `VITE_API_BASE_URL`에는 프로토콜과 호스트만 입력하고 끝의 `/api` 또는 `/swagger-ui`는 넣지 마세요. 프론트 코드가 주소 뒤에 `/api`를 붙입니다. 이 값은 빌드된 JavaScript에 포함되어 브라우저에 공개되므로 비밀값을 넣지 마세요. API 주소가 `https://sspect.jylabs.dev`라면 그 origin을 변수 값으로 사용하세요.
+
+`VITE_MEDIA_BASE_URL`에는 브라우저에서 접근할 미디어 서버의 origin과 필요한 경로 접두사를 입력하세요. 끝에 `/media`는 넣지 않습니다. 업로드·프로젝트 API가 `/media/...` 경로나 접두사 없는 미디어 URL을 반환해도 프론트가 이 기본 주소 아래로 결합하며, 서명 쿼리 문자열은 보존합니다. 이 값도 빌드된 JavaScript에 포함되어 브라우저에 공개됩니다.
 
 ## 홈 서버 준비
 
@@ -36,6 +39,7 @@ Nginx Proxy Manager 등에서 웹 도메인의 upstream을 홈 서버 LAN 주소
 
 ```bash
 export VITE_API_BASE_URL="https://api.example.com"
+export VITE_MEDIA_BASE_URL="https://media.example.com/<path-prefix>"
 export SCENESPECT_WEB_PORT="8081"
 docker compose -f compose.yaml up -d --build --wait
 ```

@@ -1,16 +1,6 @@
 import { useState } from 'react'
 import previewCover from '../assets/images/project/preview-cover.jpg'
-import {
-  ProjectCard,
-  type ProjectCardPreviewState,
-  type ProjectStatus,
-} from '../components/project'
-
-const examples: { status: ProjectStatus; label: string }[] = [
-  { status: 'inProgress', label: '진행 중' },
-  { status: 'paused', label: '중지됨' },
-  { status: 'completed', label: '완료됨' },
-]
+import { ProjectCard, type ProjectCardPreviewState } from '../components/project'
 
 const states: { label: string; state?: ProjectCardPreviewState }[] = [
   { label: '기본' },
@@ -39,29 +29,22 @@ export default function ProjectPreviewPage() {
           {message}
         </p>
       </header>
-      {examples.map(({ status, label }) => (
-        <section key={status} aria-labelledby={`project-${status}`} className="space-y-[12px]">
-          <h2 id={`project-${status}`} className="text-[20px] font-semibold">
-            {label}
-          </h2>
-          <div className="flex flex-wrap gap-[24px]">
-            {states.map(({ label: stateLabel, state }) => (
-              <div key={stateLabel} className="max-w-full space-y-[8px]">
-                <p className="text-[14px] text-[#737b88]">{stateLabel}</p>
-                <ProjectCard
-                  name="프로젝트 이름"
-                  description="프로젝트 설명프로젝트 설명프로젝트 설명..."
-                  status={status}
-                  updatedLabel="1일 전 수정됨"
-                  coverSrc={previewCover}
-                  previewState={state}
-                  onOpen={() => setMessage(`${label} 카드의 작업하기를 눌렀어요.`)}
-                />
-              </div>
-            ))}
+      <section aria-label="프로젝트 카드 동작" className="flex flex-wrap gap-[24px]">
+        {states.map(({ label, state }) => (
+          <div key={label} className="max-w-full space-y-[8px]">
+            <p className="text-[14px] text-[#737b88]">{label}</p>
+            <ProjectCard
+              name="프로젝트 이름"
+              description="프로젝트 설명프로젝트 설명프로젝트 설명..."
+              status="inProgress"
+              updatedLabel="1일 전 수정됨"
+              coverSrc={previewCover}
+              previewState={state}
+              onOpen={() => setMessage(`${label} 카드의 작업하기를 눌렀어요.`)}
+            />
           </div>
-        </section>
-      ))}
+        ))}
+      </section>
     </main>
   )
 }

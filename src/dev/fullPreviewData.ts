@@ -103,12 +103,13 @@ export const sampleReviews: Record<string, ReviewIssue[]> = Object.fromEntries(
     notice.projectId,
     [
       {
-        id: -1,
+        id: 'fixture-issue',
         time: index === 0 ? 8 : 42,
         title: index === 0 ? '오프닝 자막' : '마지막 컷 로고',
         author: notice.author,
         ownerId: notice.id,
-        comments: [{ id: -2, author: notice.author, ownerId: notice.id, text: notice.message }],
+        commentCount: 1,
+        comments: [{ id: 'fixture-comment', authorNickname: notice.author, createdBy: notice.id, body: notice.message, createdAt }],
       },
     ],
   ]),

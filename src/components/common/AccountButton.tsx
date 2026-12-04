@@ -17,7 +17,7 @@ export type AccountButtonProps = AccountStateProps & {
   email: string
   profileHref?: string
   settingsHref?: string
-  onLogout: () => void
+  onLogout: () => void | Promise<void>
   size?: 'default' | 'design'
   align?: 'start' | 'end'
   previewState?: 'default' | 'hover'
@@ -37,6 +37,8 @@ export default function AccountButton({
   previewState = 'default',
 }: AccountButtonProps) {
   const [localOpen, setLocalOpen] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
   const expanded = open ?? localOpen
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -45,6 +47,21 @@ export default function AccountButton({
   const setOpen = (value: boolean) => {
     if (open === undefined) setLocalOpen(value)
     onOpenChange?.(value)
+  }
+
+  const handleLogout = async () => {
+    if (loggingOut) return
+    setLoggingOut(true)
+    setLogoutError('')
+    try {
+      await onLogout()
+      setOpen(false)
+    } catch {
+      setLogoutError('로그아웃에 실패했습니다. 연결을 확인한 뒤 다시 시도해 주세요.')
+      setOpen(true)
+    } finally {
+      setLoggingOut(false)
+    }
   }
 
   useEffect(() => {
@@ -94,7 +111,7 @@ export default function AccountButton({
         <img
           src={userIcon}
           alt=""
-          className={`${originalSize ? 'size-[23.5px]' : 'size-[20px]'} shrink-0`}
+          className={`account-theme-icon ${originalSize ? 'size-[23.5px]' : 'size-[20px]'} shrink-0`}
         />
         <span className="min-w-0 truncate text-left">{displayName}</span>
         <span
@@ -103,7 +120,7 @@ export default function AccountButton({
           <img
             src={chevron}
             alt=""
-            className={`${originalSize ? 'h-[17.5px] w-[9.3px]' : 'h-[14px] w-[7.43px]'} rotate-90`}
+            className={`account-theme-icon ${originalSize ? 'h-[17.5px] w-[9.3px]' : 'h-[14px] w-[7.43px]'} rotate-90`}
           />
         </span>
       </button>
@@ -129,28 +146,31 @@ export default function AccountButton({
         <img src={divider} alt="" className="h-px w-full" />
         {profileHref && (
           <AppLink href={profileHref} onClick={() => setOpen(false)} className={rowClasses}>
-            <img src={profileIcon} alt="" className="h-[17.5px] w-[14.5px] shrink-0" />
+            <img src={profileIcon} alt="" className="account-theme-icon h-[17.5px] w-[14.5px] shrink-0" />
             마이페이지
           </AppLink>
         )}
         {settingsHref && (
           <AppLink href={settingsHref} onClick={() => setOpen(false)} className={rowClasses}>
-            <img src={settingsIcon} alt="" className="h-[17.5px] w-[15.8px] shrink-0" />
+            <img src={settingsIcon} alt="" className="account-theme-icon h-[17.5px] w-[15.8px] shrink-0" />
             설정
           </AppLink>
         )}
         {(profileHref || settingsHref) && <img src={divider} alt="" className="h-px w-full" />}
         <button
           type="button"
-          className={`${rowClasses} cursor-pointer text-[#ef4444]`}
-          onClick={() => {
-            setOpen(false)
-            onLogout()
-          }}
+          disabled={loggingOut}
+          className={`${rowClasses} cursor-pointer text-[#ef4444] disabled:cursor-wait disabled:opacity-60`}
+          onClick={() => void handleLogout()}
         >
           <img src={logoutIcon} alt="" className="size-[17.5px] shrink-0" />
-          로그아웃
+          {loggingOut ? '로그아웃 중...' : '로그아웃'}
         </button>
+        {logoutError && (
+          <p role="alert" className="max-w-[260px] text-[13px] leading-5 text-[#b42318]">
+            {logoutError}
+          </p>
+        )}
       </div>
     </div>
   )

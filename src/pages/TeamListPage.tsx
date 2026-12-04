@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
+import { SIGNED_IN_NAVIGATION_LINKS } from '../components/layout/navigationLinks'
 import {
   TeamCard,
   TeamCreateDialog,
@@ -22,6 +23,7 @@ import {
   getTeam as getTeamRequest,
   getTeamJoinRequests,
   getTeamMembers,
+  inviteTeamMember,
   getTeams,
   joinTeam as joinTeamRequest,
   removeTeamMember,
@@ -48,7 +50,7 @@ type TeamPreview = TeamDetails & {
 }
 
 type TeamListNavigationState = { accountName?: string; email?: string; user?: AuthUser }
-type TeamInviteTarget = { teamId: string; code: string }
+type TeamInviteTarget = { teamId: string; code?: string }
 
 function getStoredJoinCode(teamId: string) {
   return sessionStorage.getItem(`scenespect.team.${teamId}.joinCode`) ?? undefined
@@ -136,9 +138,7 @@ export default function TeamListPage() {
   const location = useLocation()
   const navigationState = location.state as TeamListNavigationState | null
   const navigationAccountName = navigationState?.accountName?.trim() ?? ''
-  const [user, setUser] = useState<AuthUser | null>(
-    () => navigationState?.user ?? getCachedUser(),
-  )
+  const [user, setUser] = useState<AuthUser | null>(() => navigationState?.user ?? getCachedUser())
   const [teams, setTeams] = useState<TeamPreview[]>([])
   const [sort, setSort] = useState<TeamSort>('recent')
   const [loading, setLoading] = useState(true)
@@ -187,7 +187,9 @@ export default function TeamListPage() {
           navigate('/login', { replace: true })
           return
         }
-        setLoadError(getApiErrorMessage(error, '팀 목록을 불러오지 못했습니다. 다시 시도해 주세요.'))
+        setLoadError(
+          getApiErrorMessage(error, '팀 목록을 불러오지 못했습니다. 다시 시도해 주세요.'),
+        )
       } finally {
         if (active) setLoading(false)
       }
@@ -200,7 +202,48 @@ export default function TeamListPage() {
   }, [navigate, reloadCount])
 
   useEffect(() => {
-    if (!settingsTeamId) return
+    let active = true
+    let fetching = false
+    const refreshTeams = async () => {
+      if (fetching || document.visibilityState !== 'visible') return
+      fetching = true
+      try {
+        const response = await getTeams()
+        if (!active) return
+        setTeams((current) =>
+          response.teams.map((team, index) => {
+            const previous = current.find((item) => item.id === team.id)
+            const refreshed = mapApiTeam(team, index, previous)
+            // The settings dialog edits these fields locally until the user saves.
+            return previous?.id === settingsTeamId
+              ? { ...refreshed, ...getTeamDetails(previous) }
+              : refreshed
+          }),
+        )
+      } catch (error) {
+        if (!active) return
+        if (error instanceof ApiError && error.status === 401) {
+          navigate('/login', { replace: true })
+          return
+        }
+        console.error('[API] 팀 목록을 자동 새로고침하지 못했습니다.', error)
+      } finally {
+        fetching = false
+      }
+    }
+    const intervalId = window.setInterval(() => void refreshTeams(), 5000)
+    window.addEventListener('focus', refreshTeams)
+    document.addEventListener('visibilitychange', refreshTeams)
+    return () => {
+      active = false
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', refreshTeams)
+      document.removeEventListener('visibilitychange', refreshTeams)
+    }
+  }, [navigate, settingsTeamId])
+
+  useEffect(() => {
+    if (!settingsTeamId || settingsTeam?.role === '팀원') return
 
     let active = true
     let fetching = false
@@ -212,9 +255,7 @@ export default function TeamListPage() {
         if (!active) return
         const joinRequests = mapPendingJoinRequests(response.requests)
         setTeams((current) =>
-          current.map((team) =>
-            team.id === settingsTeamId ? { ...team, joinRequests } : team,
-          ),
+          current.map((team) => (team.id === settingsTeamId ? { ...team, joinRequests } : team)),
         )
       } catch (error) {
         if (!active) return
@@ -239,6 +280,52 @@ export default function TeamListPage() {
       window.clearInterval(intervalId)
       window.removeEventListener('focus', refreshJoinRequests)
       document.removeEventListener('visibilitychange', refreshJoinRequests)
+    }
+  }, [navigate, settingsTeamId, settingsTeam?.role])
+
+  useEffect(() => {
+    if (!settingsTeamId) return
+    let active = true
+    let fetching = false
+    const refreshOpenTeam = async () => {
+      if (fetching || document.visibilityState !== 'visible') return
+      fetching = true
+      try {
+        const [teamResponse, membersResponse] = await Promise.all([
+          getTeamRequest(settingsTeamId),
+          getTeamMembers(settingsTeamId),
+        ])
+        if (!active) return
+        setTeams((current) =>
+          current.map((team, index) => {
+            if (team.id !== settingsTeamId) return team
+            const refreshed = mapApiTeam(teamResponse.team, index, team)
+            return {
+              ...refreshed,
+              ...getTeamDetails(team),
+              members: membersResponse.members.map(mapApiMember),
+            }
+          }),
+        )
+      } catch (error) {
+        if (!active) return
+        if (error instanceof ApiError && error.status === 401) {
+          navigate('/login', { replace: true })
+          return
+        }
+        console.error('[API] 열린 팀 설정을 자동 새로고침하지 못했습니다.', error)
+      } finally {
+        fetching = false
+      }
+    }
+    const intervalId = window.setInterval(() => void refreshOpenTeam(), 5000)
+    window.addEventListener('focus', refreshOpenTeam)
+    document.addEventListener('visibilitychange', refreshOpenTeam)
+    return () => {
+      active = false
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', refreshOpenTeam)
+      document.removeEventListener('visibilitychange', refreshOpenTeam)
     }
   }, [navigate, settingsTeamId])
 
@@ -306,6 +393,7 @@ export default function TeamListPage() {
     setSort(nextSort)
     const orderedTeams = sortTeamList(teams, nextSort)
     setTeams(orderedTeams.map((team, index) => ({ ...team, sortOrder: index })))
+    if (orderedTeams.length < 2) return
     try {
       await saveTeamOrder(orderedTeams.map((team) => team.id))
     } catch (error) {
@@ -326,7 +414,7 @@ export default function TeamListPage() {
       const [detailResponse, membersResponse, joinRequestsResponse] = await Promise.all([
         getTeamRequest(team.id),
         getTeamMembers(team.id),
-        getTeamJoinRequests(team.id),
+        team.role === '팀원' ? Promise.resolve(null) : getTeamJoinRequests(team.id),
       ])
       setTeams((current) =>
         current.map((currentTeam, index) =>
@@ -334,7 +422,9 @@ export default function TeamListPage() {
             ? {
                 ...mapApiTeam(detailResponse.team, index, currentTeam),
                 members: membersResponse.members.map(mapApiMember),
-                joinRequests: mapPendingJoinRequests(joinRequestsResponse.requests),
+                joinRequests: joinRequestsResponse
+                  ? mapPendingJoinRequests(joinRequestsResponse.requests)
+                  : [],
               }
             : currentTeam,
         ),
@@ -357,9 +447,15 @@ export default function TeamListPage() {
       const createdTeam = mapApiTeam(response.team, 0)
       if (response.team.joinCode) {
         createdTeam.joinCode = response.team.joinCode
-        sessionStorage.setItem(`scenespect.team.${response.team.id}.joinCode`, response.team.joinCode)
+        sessionStorage.setItem(
+          `scenespect.team.${response.team.id}.joinCode`,
+          response.team.joinCode,
+        )
       }
-      setTeams((current) => [createdTeam, ...current.map((team, index) => ({ ...team, sortOrder: index + 1 }))])
+      setTeams((current) => [
+        createdTeam,
+        ...current.map((team, index) => ({ ...team, sortOrder: index + 1 })),
+      ])
       setSort('recent')
       setNotice('팀을 만들었습니다.')
     } catch (error) {
@@ -376,9 +472,7 @@ export default function TeamListPage() {
     try {
       const response = await joinTeamRequest(joinCode, nickname)
       setPendingJoinTeamIds((current) =>
-        current.includes(response.request.teamId)
-          ? current
-          : [...current, response.request.teamId],
+        current.includes(response.request.teamId) ? current : [...current, response.request.teamId],
       )
       setNotice('팀 참가 요청을 보냈습니다. 팀장의 승인을 기다려 주세요.')
     } catch (error) {
@@ -390,7 +484,9 @@ export default function TeamListPage() {
   }
 
   const updateTeamDraft = (teamId: string, value: TeamDetails) => {
-    setTeams((current) => current.map((team) => (team.id === teamId ? { ...team, ...value } : team)))
+    setTeams((current) =>
+      current.map((team) => (team.id === teamId ? { ...team, ...value } : team)),
+    )
   }
 
   const handleSaveTeam = async (team: TeamPreview, value: TeamDetails) => {
@@ -417,7 +513,9 @@ export default function TeamListPage() {
         navigate('/login', { replace: true })
         return
       }
-      setSettingsError(getApiErrorMessage(error, '변경사항을 저장하지 못했습니다. 다시 시도해 주세요.'))
+      setSettingsError(
+        getApiErrorMessage(error, '변경사항을 저장하지 못했습니다. 다시 시도해 주세요.'),
+      )
     } finally {
       setSettingsSaving(false)
     }
@@ -449,23 +547,12 @@ export default function TeamListPage() {
     setSettingsMessage('')
     try {
       await updateTeamMemberRole(team.id, member.id, apiRole, canCreateProjects)
+      const refreshed = await getTeamMembers(team.id)
       setTeams((current) =>
         current.map((currentTeam) =>
           currentTeam.id !== team.id
             ? currentTeam
-            : {
-                ...currentTeam,
-                members: currentTeam.members?.map((currentMember) =>
-                  currentMember.id === member.id
-                    ? {
-                        ...currentMember,
-                        role,
-                        apiRole,
-                        canCreateProjects: canCreateProjects ?? currentMember.canCreateProjects,
-                      }
-                    : currentMember,
-                ),
-              },
+            : { ...currentTeam, members: refreshed.members.map(mapApiMember) },
         ),
       )
       setSettingsMessage('멤버 권한을 변경했습니다.')
@@ -487,6 +574,70 @@ export default function TeamListPage() {
         // The role update may have partially succeeded; keep the form error visible if refresh fails.
       }
       setSettingsError(getApiErrorMessage(error, '멤버 권한을 변경하지 못했습니다.'))
+    } finally {
+      setSettingsSaving(false)
+    }
+  }
+
+  const handleLeaderTransfer = async (team: TeamPreview, userId: string) => {
+    setSettingsSaving(true)
+    setSettingsError('')
+    setSettingsMessage('')
+    try {
+      await updateTeamMemberRole(team.id, userId, 'LEADER')
+      const [teamResponse, membersResponse] = await Promise.all([
+        getTeamRequest(team.id),
+        getTeamMembers(team.id),
+      ])
+      const refreshedTeam = mapApiTeam(teamResponse.team, 0, team)
+      const joinRequestsResponse =
+        refreshedTeam.role === '팀원' ? null : await getTeamJoinRequests(team.id)
+      setTeams((current) =>
+        current.map((currentTeam, index) =>
+          currentTeam.id !== team.id
+            ? currentTeam
+            : {
+                ...mapApiTeam(teamResponse.team, index, currentTeam),
+                members: membersResponse.members.map(mapApiMember),
+                joinRequests: joinRequestsResponse
+                  ? mapPendingJoinRequests(joinRequestsResponse.requests)
+                  : [],
+              },
+        ),
+      )
+      setSettingsMessage('팀장을 이관했습니다. 최신 권한 정보를 반영했습니다.')
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        navigate('/login', { replace: true })
+        return
+      }
+      setSettingsError(getApiErrorMessage(error, '팀장을 이관하지 못했습니다.'))
+    } finally {
+      setSettingsSaving(false)
+    }
+  }
+
+  const handleLeaveTeam = async (team: TeamPreview) => {
+    const userId = user?.id
+    if (!userId) {
+      setSettingsError('사용자 정보를 확인하지 못했습니다. 다시 로그인해 주세요.')
+      return
+    }
+    setSettingsSaving(true)
+    setSettingsError('')
+    setSettingsMessage('')
+    try {
+      await removeTeamMember(team.id, userId)
+      setTeams((current) => current.filter((currentTeam) => currentTeam.id !== team.id))
+      sessionStorage.removeItem(`scenespect.team.${team.id}.joinCode`)
+      setSettingsTeamId(null)
+      setNotice('팀에서 나왔습니다.')
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        navigate('/login', { replace: true })
+        return
+      }
+      setSettingsError(getApiErrorMessage(error, '팀에서 나가지 못했습니다.'))
     } finally {
       setSettingsSaving(false)
     }
@@ -538,7 +689,9 @@ export default function TeamListPage() {
             ? currentTeam
             : {
                 ...currentTeam,
-                members: currentTeam.members?.filter((currentMember) => currentMember.id !== member.id),
+                members: currentTeam.members?.filter(
+                  (currentMember) => currentMember.id !== member.id,
+                ),
                 memberCount: Math.max(0, currentTeam.memberCount - 1),
               },
         ),
@@ -613,8 +766,9 @@ export default function TeamListPage() {
   const handleLogout = async () => {
     try {
       await logout()
-    } catch {
-      // API 요청 실패도 로그아웃은 로컬에서 완료합니다.
+    } catch (error) {
+      setNotice('로그아웃에 실패했습니다. 계정 메뉴에서 다시 시도해 주세요.')
+      throw error
     }
     navigate('/login', { replace: true })
   }
@@ -630,11 +784,7 @@ export default function TeamListPage() {
         settingsHref="/settings"
         onLogout={handleLogout}
         homeHref="/teams"
-        links={[
-          { label: '내 팀', href: '/teams' },
-          { label: '프로젝트 소개', href: '#projects' },
-          { label: '팀 소개', href: '#team' },
-        ]}
+        links={SIGNED_IN_NAVIGATION_LINKS}
         activeHref="/teams"
       />
 
@@ -657,12 +807,17 @@ export default function TeamListPage() {
           )}
 
           {loading ? (
-            <div role="status" className="px-5 py-16 text-center text-[16px] text-[#6b7280] md:px-[70px]">
+            <div
+              role="status"
+              className="px-5 py-16 text-center text-[16px] text-[#6b7280] md:px-[70px]"
+            >
               팀 목록을 불러오는 중입니다.
             </div>
           ) : loadError ? (
             <div className="px-5 py-16 text-center md:px-[70px]">
-              <p role="alert" className="text-[16px] text-[#6b7280]">{loadError}</p>
+              <p role="alert" className="text-[16px] text-[#6b7280]">
+                {loadError}
+              </p>
               <button
                 type="button"
                 onClick={() => setReloadCount((count) => count + 1)}
@@ -672,7 +827,7 @@ export default function TeamListPage() {
               </button>
             </div>
           ) : sortedTeams.length > 0 ? (
-            <div className="grid grid-cols-1 justify-items-center gap-x-[64px] gap-y-[40px] px-5 min-[1004px]:grid-cols-2 min-[1468px]:grid-cols-3 md:px-[70px] max-md:gap-y-6">
+            <div className="grid grid-cols-1 justify-items-center gap-x-[64px] gap-y-[40px] px-5 max-md:gap-y-6 min-[1004px]:grid-cols-2 min-[1280px]:grid-cols-3 md:px-[40px]">
               {sortedTeams.map((team) => (
                 <TeamCard
                   key={team.id}
@@ -731,11 +886,6 @@ export default function TeamListPage() {
           saveError={settingsError}
           onAvatarChange={(file) => handleAvatarChange(settingsTeam, file)}
           onInvite={() => {
-            if (!settingsTeam.joinCode) {
-              console.warn('[API] 조회한 팀 응답에 joinCode가 없어 팀 코드 초대를 열 수 없습니다.')
-              setSettingsMessage('이 팀의 초대 코드를 불러올 수 없습니다.')
-              return
-            }
             setSettingsMessage('')
             setInviteTarget({ teamId: settingsTeam.id, code: settingsTeam.joinCode })
           }}
@@ -748,10 +898,14 @@ export default function TeamListPage() {
           onReviewJoinRequest={(requestId, accept) =>
             handleReviewJoinRequest(settingsTeam, requestId, accept)
           }
-          onTransferRequest={() =>
-            console.warn('[API] 제공된 팀 API 명세에 팀장 이관 경로가 없습니다.')
-          }
+          onTransferRequest={(userId) => handleLeaderTransfer(settingsTeam, userId)}
+          onLeaveRequest={() => handleLeaveTeam(settingsTeam)}
           onDeleteRequest={() => void handleDeleteTeam(settingsTeam)}
+          canEditDetails={settingsTeam.role !== '팀원'}
+          canManageMembers={settingsTeam.role !== '팀원'}
+          canTransferLeadership={settingsTeam.role === '팀장'}
+          canDeleteTeam={settingsTeam.role === '팀장'}
+          canLeaveTeam={settingsTeam.role !== '팀장'}
         />
       )}
 
@@ -760,6 +914,11 @@ export default function TeamListPage() {
           teamName={inviteTeam.name}
           teamCode={inviteTarget.code}
           onClose={() => setInviteTarget(null)}
+          onInviteEmail={
+            inviteTeam.role === '팀장' || inviteTeam.role === '부팀장'
+              ? (email) => inviteTeamMember(inviteTeam.id, email)
+              : undefined
+          }
         />
       )}
     </div>

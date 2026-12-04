@@ -188,6 +188,7 @@ function SettingsPreview({ onLogout }: { onLogout: () => void }) {
       myPagePath="/mypage"
       passwordHref="/settings/password"
       teamsHref="/teams"
+      loadTerms={previewSignupRequests.getSignupTerms}
       onLogout={onLogout}
     />
   )
