@@ -83,6 +83,19 @@ export function getProjectVersions(projectId: string) {
   )
 }
 
+export function getProjectVersion(projectId: string, versionId: string) {
+  return apiRequest<{ version: ApiProjectVersion }>(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/versions/${encodeURIComponent(versionId)}`,
+  )
+}
+
+export function setCurrentProjectVersion(projectId: string, versionId: string) {
+  return apiRequest<void>(`/api/v1/projects/${encodeURIComponent(projectId)}/versions/current`, {
+    method: 'PUT',
+    body: { versionId },
+  })
+}
+
 export function createProjectVersion(
   projectId: string,
   payload: { videoUrl: string; fileName: string },
