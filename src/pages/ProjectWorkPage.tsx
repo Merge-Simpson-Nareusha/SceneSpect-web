@@ -6,25 +6,41 @@ import {
   useState,
   type ChangeEvent,
   type DragEvent,
+  type KeyboardEvent,
 } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import { SIGNED_IN_NAVIGATION_LINKS } from '../components/layout/navigationLinks'
 import uploadIcon from '../assets/icons/project-work/upload.svg'
 import { commonStyles } from '../components/common/styles'
-import { AIReviewCard, SceneRow, ThumbnailDropzone, VersionRow } from '../components/project-work'
+import { AIReviewCard, ThumbnailDropzone, VersionRow } from '../components/project-work'
+import IssueCommentThread from '../components/project-work/IssueCommentThread'
+import IssueRow from '../components/project-work/IssueRow'
+import ReviewActions from '../components/project-work/ReviewActions'
+import ReviewPlayerControls from '../components/project-work/ReviewPlayerControls'
+import playerStyles from '../components/project-work/ReviewPlayer.module.css'
 import { ProjectSettingsDialog, type ProjectSettingsValue } from '../components/project-settings'
 import type { ProjectStatus } from '../components/project/projectStatuses'
 import { getCachedUser, logout } from '../services/auth'
 import { ApiError, getApiErrorMessage } from '../services/api'
 import { getLocalProject, updateLocalProject } from '../services/localProjects'
 import {
+  createVersionIssue,
+  deleteProjectIssue,
+  getVersionIssues,
+  updateProjectIssue,
+  type ApiIssueComment,
+  type ApiProjectIssue,
+} from '../services/projectIssues'
+import {
   createProjectVersion,
   getProject,
+  getProjectVersion,
   getProjectVersions,
   getVersionChecklist,
   resolveProjectMediaUrl,
   saveVersionChecklist,
+  setCurrentProjectVersion,
   updateProject,
   uploadProjectImage,
   uploadProjectVideo,
@@ -33,7 +49,7 @@ import {
   type ApiProjectStatus,
   type ApiProjectVersion,
 } from '../services/projects'
-import { getTeam } from '../services/teams'
+import { getTeam, getTeamMembers } from '../services/teams'
 
 type LocalVideo = { name: string; url: string; shared?: boolean }
 type WorkRouteState = {
@@ -44,21 +60,31 @@ type WorkRouteState = {
   teamName?: string
   listPath?: string
 }
-type ReviewComment = { id: number; author: string; ownerId: string; text: string }
 type ReviewIssue = {
-  id: number
-  time: number
+  id: string
+  time: number | null
+  endMs?: number | null
   title: string
+  description?: string
   author: string
   ownerId: string
-  comments: ReviewComment[]
+  commentCount: number
+  comments?: ApiIssueComment[]
 }
 
-const defaultChecklist: ApiChecklistItem[] = [
-  { id: 'review-scene', label: '문제 구간 다시 확인', checked: false },
-  { id: 'review-expression', label: '수정할 표현 검토', checked: false },
-  { id: 'review-final', label: '최종 영상 확인', checked: false },
-]
+const toReviewIssue = (issue: ApiProjectIssue): ReviewIssue => ({
+  id: issue.id,
+  title: issue.title,
+  description: issue.description,
+  time: issue.startMs === null ? null : issue.startMs / 1000,
+  endMs: issue.endMs,
+  author: issue.authorNickname,
+  ownerId: issue.createdBy,
+  commentCount: issue.commentCount,
+})
+
+const byIssueTime = (a: ReviewIssue, b: ReviewIssue) =>
+  (a.time ?? Number.MAX_SAFE_INTEGER) - (b.time ?? Number.MAX_SAFE_INTEGER)
 
 const statusToApi: Record<ProjectStatus, ApiProjectStatus> = {
   inProgress: 'IN_PROGRESS',
@@ -75,6 +101,46 @@ const formatTime = (seconds: number) => {
   if (!Number.isFinite(seconds)) return '00:00'
   const minutes = Math.floor(seconds / 60)
   return `${String(minutes).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
+}
+
+const formatIssueTime = (seconds: number | null) =>
+  seconds === null ? '시점 없음' : formatTime(seconds)
+
+const measureIssueMarker = (card: HTMLSpanElement | null) => {
+  const trigger = card?.parentElement
+  if (!card || !trigger) return
+
+  const update = () => {
+    const { width, height } = getComputedStyle(card)
+    const cardWidth = Number.parseFloat(width)
+    const cardHeight = Number.parseFloat(height)
+    const markerSize = Number.parseFloat(getComputedStyle(trigger).width) * (10 / 24)
+    if (!(cardWidth > 0 && cardHeight > 0 && markerSize > 0)) return
+    card.style.setProperty('--issue-scale-x', String(markerSize / cardWidth))
+    card.style.setProperty('--issue-scale-y', String(markerSize / cardHeight))
+    card.style.setProperty('--marker-radius', `${cardWidth * 0.18}px / ${cardHeight * 0.18}px`)
+  }
+
+  update()
+  const observer = new ResizeObserver(update)
+  observer.observe(card)
+  observer.observe(trigger)
+  return () => observer.disconnect()
+}
+
+const handleChecklistKey = (
+  event: KeyboardEvent<HTMLInputElement>,
+  submit: () => void,
+  cancel?: () => void,
+) => {
+  if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
+  if (event.key === 'Escape' && cancel) {
+    event.preventDefault()
+    cancel()
+  } else if (event.key === 'Enter') {
+    event.preventDefault()
+    if (!event.repeat) submit()
+  }
 }
 
 export default function ProjectWorkPage() {
@@ -94,12 +160,18 @@ export default function ProjectWorkPage() {
   const revisionInputRef = useRef<HTMLInputElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const playerRef = useRef<HTMLElement>(null)
+  const issueEditInputRef = useRef<HTMLInputElement>(null)
   const nextId = useRef(0)
   const localVideoSelected = useRef(false)
   const tabId = useId()
   const [video, setVideo] = useState<LocalVideo | null>(initialVideo ?? null)
+  const [videoFrame, setVideoFrame] = useState<{ url: string; ratio: string } | null>(null)
   const [project, setProject] = useState(initialProject)
   const [serverProject, setServerProject] = useState<ApiProject | null>(null)
+  const [teamAvatars, setTeamAvatars] = useState<{
+    teamId: string
+    urls: Map<string, string | undefined>
+  } | null>(null)
   const [projectLoading, setProjectLoading] = useState(Boolean(pathProjectId))
   const [teamName, setTeamName] = useState(routeState?.teamName ?? '')
   const [projectNameOverride, setProjectNameOverride] = useState<string | null>(null)
@@ -118,13 +190,21 @@ export default function ProjectWorkPage() {
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
   const [playing, setPlaying] = useState(false)
+  const [isPlayerFullscreen, setIsPlayerFullscreen] = useState(false)
   const [duration, setDuration] = useState(0)
   const [currentTime, setCurrentTime] = useState(0)
   const [activeTab, setActiveTab] = useState<'issues' | 'versions'>('issues')
-  const [checks, setChecks] = useState<ApiChecklistItem[]>(defaultChecklist)
-  const [currentVersionId, setCurrentVersionId] = useState<string | null>(null)
+  const [checks, setChecks] = useState<ApiChecklistItem[]>([])
+  const [checklistDraft, setChecklistDraft] = useState('')
+  const [checklistEdit, setChecklistEdit] = useState<{ id: string; label: string } | null>(null)
+  const checklistEditInput = useRef<HTMLInputElement>(null)
+  const checklistEditingId = checklistEdit?.id
+  const [checklistVersionId, setChecklistVersionId] = useState<string | null>(null)
   const [versions, setVersions] = useState<ApiProjectVersion[]>([])
   const currentVersion = versions.find((item) => item.isCurrent)
+  const [changingVersionId, setChangingVersionId] = useState<string | null>(null)
+  const [versionChangeError, setVersionChangeError] = useState('')
+  const canChangeVersion = serverBacked && serverProject?.accessLevel !== 'VIEWER'
   const [checklistSaving, setChecklistSaving] = useState(false)
   const [checklistError, setChecklistError] = useState('')
   const [revisionFile, setRevisionFile] = useState<File | null>(null)
@@ -135,23 +215,63 @@ export default function ProjectWorkPage() {
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null)
   const [thumbnailSaving, setThumbnailSaving] = useState(false)
   const [thumbnailError, setThumbnailError] = useState('')
-  const [issues, setIssues] = useState<ReviewIssue[]>([])
-  const [selectedIssueId, setSelectedIssueId] = useState<number | null>(null)
+  const [localIssues, setLocalIssues] = useState<ReviewIssue[]>([])
+  const [issueList, setIssueList] = useState<{
+    scope: string
+    issues: ReviewIssue[]
+    error?: string
+  } | null>(null)
+  const [issueLoadAttempt, setIssueLoadAttempt] = useState(0)
+  const savingReview = useRef(false)
+  const [reviewSave, setReviewSave] = useState<{
+    scope: string
+    status: 'saving' | 'saved' | 'error'
+    message?: string
+  } | null>(null)
+  const issueVersionId =
+    video?.shared && currentVersion?.projectId === projectId ? currentVersion?.id : null
+  const checklistReady =
+    !serverBacked || (Boolean(issueVersionId) && issueVersionId === checklistVersionId)
+  const issueScope =
+    serverBacked && projectId && issueVersionId
+      ? `${projectId}/${issueVersionId}/${issueLoadAttempt}`
+      : ''
+  const activeIssueList = issueList?.scope === issueScope ? issueList : null
+  const issues = useMemo(
+    () => (serverBacked ? (activeIssueList?.issues ?? []) : localIssues),
+    [activeIssueList, localIssues, serverBacked],
+  )
+  const issueListReady = !serverBacked || Boolean(activeIssueList && !activeIssueList.error)
+  const reviewSaveState = reviewSave?.scope === issueScope ? reviewSave : null
+  const reviewSaving = reviewSaveState?.status === 'saving'
+  const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null)
   const [issueFormOpen, setIssueFormOpen] = useState(false)
   const [issueDraftTime, setIssueDraftTime] = useState<number | null>(null)
   const [issueTitle, setIssueTitle] = useState('')
-  const [commentDraft, setCommentDraft] = useState('')
   const [issueError, setIssueError] = useState('')
-  const [editingIssueId, setEditingIssueId] = useState<number | null>(null)
+  const [issueEditor, setIssueEditor] = useState<{
+    id: string
+    placement: 'card' | 'detail'
+  } | null>(null)
+  const editingIssueId = issueEditor?.id
   const [issueEditTitle, setIssueEditTitle] = useState('')
-  const [issueEditTime, setIssueEditTime] = useState(0)
+  const [issueEditTime, setIssueEditTime] = useState<number | null>(null)
   const [issueEditError, setIssueEditError] = useState('')
-  const [editingCommentId, setEditingCommentId] = useState<number | null>(null)
-  const [commentEditDraft, setCommentEditDraft] = useState('')
   const selectedIssue = issues.find((issue) => issue.id === selectedIssueId)
+  useEffect(() => {
+    if (activeTab !== 'issues' || !issueEditor || issueEditor.id !== selectedIssueId) return
+    const input = issueEditInputRef.current
+    input?.focus({ preventScroll: true })
+    input?.scrollIntoView({
+      block: issueEditor.placement === 'card' ? 'nearest' : 'center',
+      inline: 'nearest',
+    })
+  }, [activeTab, issueEditor, selectedIssueId])
+
   const markerGroups = useMemo(() => {
     const groups = new Map<number, ReviewIssue[]>()
     for (const issue of issues) {
+      if (issue.time === null) continue
       const second = Math.floor(issue.time)
       groups.set(second, [...(groups.get(second) ?? []), issue])
     }
@@ -167,6 +287,38 @@ export default function ProjectWorkPage() {
     routeState?.listPath ??
     (serverProject ? `/teams/${encodeURIComponent(serverProject.teamId)}/projects` : '/teams')
   const currentTeamName = teamName || routeState?.teamName || '팀 목록'
+  const avatarTeamId = serverProject?.id === projectId ? serverProject?.teamId : undefined
+  const avatarFor = (userId: string) =>
+    (teamAvatars?.teamId === avatarTeamId ? teamAvatars?.urls.get(userId) : undefined) ||
+    (userId === user?.id ? user.avatarUrl : undefined)
+
+  useEffect(() => {
+    if (!avatarTeamId) return
+    let active = true
+    getTeamMembers(avatarTeamId)
+      .then(({ members }) => {
+        if (active) {
+          setTeamAvatars({
+            teamId: avatarTeamId,
+            urls: new Map(members.map((member) => [member.userId, member.avatarUrl])),
+          })
+        }
+      })
+      .catch(() => {
+        // The review thread can show the default profile icon when team avatars are unavailable.
+      })
+    return () => {
+      active = false
+    }
+  }, [avatarTeamId])
+
+  useEffect(() => {
+    const handleFullscreenChange = () =>
+      setIsPlayerFullscreen(document.fullscreenElement === playerRef.current)
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange)
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange)
+  }, [])
 
   useEffect(
     () => () => {
@@ -302,12 +454,6 @@ export default function ProjectWorkPage() {
           })
           if (saved) setProject(saved)
         }
-        return getVersionChecklist(projectId, current.id).then(({ items }) => {
-          if (active && !localVideoSelected.current) {
-            setChecks(items.length ? items : defaultChecklist)
-            setCurrentVersionId(current.id)
-          }
-        })
       })
       .catch((reason: unknown) => {
         if (active)
@@ -318,28 +464,109 @@ export default function ProjectWorkPage() {
     }
   }, [projectId, serverBacked, routeState?.teamKey])
 
-  const toggleCheck = async (id: string) => {
-    if (checklistSaving) return
-    const next = checks.map((item) => (item.id === id ? { ...item, checked: !item.checked } : item))
-    if (!serverBacked || !projectId) {
-      setChecks(next)
-      return
+  useEffect(() => {
+    if (!serverBacked || !projectId || !issueVersionId) return
+    let active = true
+    getVersionChecklist(projectId, issueVersionId)
+      .then(({ items }) => {
+        if (!active) return
+        setChecks(items)
+        setChecklistVersionId(issueVersionId)
+        setChecklistError('')
+      })
+      .catch((reason: unknown) => {
+        if (active)
+          setChecklistError(getApiErrorMessage(reason, '체크리스트를 불러오지 못했습니다.'))
+      })
+    return () => {
+      active = false
     }
-    if (!currentVersionId) {
-      setChecklistError('현재 영상 버전을 확인한 뒤 다시 시도해 주세요.')
-      return
-    }
+  }, [serverBacked, projectId, issueVersionId])
+
+  useEffect(() => {
+    if (!issueScope || !projectId || !issueVersionId) return
+    const controller = new AbortController()
+    getVersionIssues(projectId, issueVersionId, controller.signal)
+      .then(({ issues }) => {
+        if (!controller.signal.aborted) {
+          setIssueList({ scope: issueScope, issues: issues.map(toReviewIssue).sort(byIssueTime) })
+        }
+      })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) {
+          setIssueList({
+            scope: issueScope,
+            issues: [],
+            error: getApiErrorMessage(reason, '이슈 목록을 불러오지 못했습니다.'),
+          })
+        }
+      })
+    return () => controller.abort()
+  }, [issueScope, projectId, issueVersionId])
+
+  const saveChecklist = async (
+    next: ApiChecklistItem[],
+    draftChange?: { apply: () => void; rollback: () => void },
+  ) => {
+    if (checklistSaving || revisionSaving || changingVersionId || !checklistReady) return false
+    if (serverBacked && (!projectId || !checklistVersionId)) return false
     setChecklistError('')
+    const previous = checks
+    setChecks(next)
+    draftChange?.apply()
+    if (!serverBacked || !projectId || !checklistVersionId) return true
+
     setChecklistSaving(true)
     try {
-      const { items } = await saveVersionChecklist(projectId, currentVersionId, next)
-      setChecks(items)
+      const { items } = await saveVersionChecklist(projectId, checklistVersionId, next)
+      setChecks((current) => (current === next ? items : current))
+      return true
     } catch (reason) {
+      setChecks((current) => (current === next ? previous : current))
+      draftChange?.rollback()
       setChecklistError(getApiErrorMessage(reason, '체크리스트를 저장하지 못했습니다.'))
+      return false
     } finally {
       setChecklistSaving(false)
     }
   }
+
+  const addChecklistItem = async () => {
+    const label = checklistDraft.trim()
+    if (!label || checklistSaving || revisionSaving || !checklistReady) return
+    if (checks.length >= 100) {
+      setChecklistError('체크리스트는 최대 100개까지 추가할 수 있습니다.')
+      return
+    }
+    await saveChecklist([...checks, { id: crypto.randomUUID(), label, checked: false }], {
+      apply: () => setChecklistDraft(''),
+      rollback: () => setChecklistDraft((current) => current || checklistDraft),
+    })
+  }
+
+  const toggleCheck = (id: string) =>
+    saveChecklist(
+      checks.map((item) => (item.id === id ? { ...item, checked: !item.checked } : item)),
+    )
+
+  const updateChecklistItem = async () => {
+    const label = checklistEdit?.label.trim()
+    if (!checklistEdit || !label) return
+    const updated = checks.map((item) => (item.id === checklistEdit.id ? { ...item, label } : item))
+    await saveChecklist(updated, {
+      apply: () => setChecklistEdit(null),
+      rollback: () => setChecklistEdit(checklistEdit),
+    })
+  }
+
+  const deleteChecklistItem = async (id: string) => {
+    const saved = await saveChecklist(checks.filter((item) => item.id !== id))
+    if (saved && checklistEditingId === id) setChecklistEdit(null)
+  }
+
+  useEffect(() => {
+    if (activeTab === 'issues' && checklistEditingId) checklistEditInput.current?.focus()
+  }, [activeTab, checklistEditingId])
 
   const closeSettings = () => {
     if (settingsSaving) return
@@ -364,9 +591,7 @@ export default function ProjectWorkPage() {
           name: savedValue.name,
           description: savedValue.description,
           status: statusToApi[savedValue.status],
-          ...(uploadedImage
-            ? { thumbnailUrl: resolveProjectMediaUrl(uploadedImage.url) }
-            : {}),
+          ...(uploadedImage ? { thumbnailUrl: resolveProjectMediaUrl(uploadedImage.url) } : {}),
         })
         savedValue = {
           name: updated.name,
@@ -440,6 +665,7 @@ export default function ProjectWorkPage() {
   }
 
   const selectFile = (file?: File) => {
+    if (savingReview.current || checklistSaving || revisionSaving || changingVersionId) return
     if (!file) return
     if (!file.type.startsWith('video/')) {
       setError('영상 파일을 선택해 주세요.')
@@ -449,10 +675,10 @@ export default function ProjectWorkPage() {
       video &&
       (issues.length > 0 ||
         revisionFile ||
-        checks.some((item) => item.checked) ||
+        checks.length > 0 ||
+        checklistDraft.trim() ||
         issueFormOpen ||
-        issueTitle.trim() ||
-        commentDraft.trim()) &&
+        issueTitle.trim()) &&
       !window.confirm(
         '영상을 변경하면 이슈, 코멘트, 수정본과 체크리스트가 초기화됩니다. 계속할까요?',
       )
@@ -461,7 +687,7 @@ export default function ProjectWorkPage() {
     }
     setError('')
     localVideoSelected.current = true
-    setCurrentVersionId(null)
+    setChecklistVersionId(null)
     setChecklistError('')
     setPlaying(false)
     setCurrentTime(0)
@@ -469,17 +695,17 @@ export default function ProjectWorkPage() {
     setRevisionFile(null)
     setReviewReady(false)
     setRevisionError('')
-    setIssues([])
+    setLocalIssues([])
     setSelectedIssueId(null)
     setIssueFormOpen(false)
     setIssueDraftTime(null)
     setIssueTitle('')
-    setCommentDraft('')
     setIssueError('')
-    setEditingIssueId(null)
-    setEditingCommentId(null)
+    setIssueEditor(null)
     setIssueEditError('')
-    setChecks(defaultChecklist)
+    setChecks([])
+    setChecklistDraft('')
+    setChecklistEdit(null)
     setVideo({ name: file.name, url: URL.createObjectURL(file) })
   }
 
@@ -509,11 +735,93 @@ export default function ProjectWorkPage() {
     setReviewReady(false)
   }
 
+  const activateServerVersion = (version: ApiProjectVersion) => {
+    const videoUrl = resolveProjectMediaUrl(version.videoUrl)
+    const activeVersion = { ...version, isCurrent: true }
+    videoRef.current?.pause()
+    if (video?.url === videoUrl && videoRef.current && videoRef.current.readyState > 0) {
+      videoRef.current.currentTime = 0
+    } else {
+      setDuration(0)
+    }
+    setVersions((previous) => {
+      const next = previous.map((item) =>
+        item.id === activeVersion.id ? activeVersion : { ...item, isCurrent: false },
+      )
+      return next.some((item) => item.id === activeVersion.id) ? next : [activeVersion, ...next]
+    })
+    setServerProject((previous) =>
+      previous?.id === version.projectId
+        ? { ...previous, videoUrl: version.videoUrl, videoFileName: version.fileName }
+        : previous,
+    )
+    setVideo({ name: version.fileName, url: videoUrl, shared: true })
+    setPlaying(false)
+    setCurrentTime(0)
+    setError('')
+    setLocalIssues([])
+    setSelectedIssueId(null)
+    setIssueFormOpen(false)
+    setIssueDraftTime(null)
+    setIssueTitle('')
+    setIssueError('')
+    setIssueEditor(null)
+    setIssueEditError('')
+    setReviewSave(null)
+    setChecks([])
+    setChecklistDraft('')
+    setChecklistEdit(null)
+    setChecklistError('')
+    setChecklistVersionId(null)
+    localVideoSelected.current = false
+    if (routeState?.teamKey) {
+      const saved = updateLocalProject(routeState.teamKey, version.projectId, {
+        videoName: version.fileName,
+        videoUrl,
+      })
+      if (saved) setProject(saved)
+    }
+  }
+
+  const changeCurrentVersion = async (versionId: string) => {
+    if (
+      !projectId ||
+      !canChangeVersion ||
+      projectLoading ||
+      changingVersionId ||
+      revisionSaving ||
+      checklistSaving ||
+      savingReview.current ||
+      versionId === currentVersion?.id
+    )
+      return
+    setVersionChangeError('')
+    setChangingVersionId(versionId)
+    try {
+      const { version } = await getProjectVersion(projectId, versionId)
+      await setCurrentProjectVersion(projectId, versionId)
+      activateServerVersion(version)
+    } catch (reason) {
+      setVersionChangeError(getApiErrorMessage(reason, '현재 영상 버전을 변경하지 못했습니다.'))
+    } finally {
+      setChangingVersionId(null)
+    }
+  }
+
   const registerRevision = async () => {
-    if (!revisionFile || revisionSaving || !serverBacked || !projectId) return
+    if (
+      !revisionFile ||
+      revisionSaving ||
+      changingVersionId ||
+      checklistSaving ||
+      savingReview.current ||
+      !serverBacked ||
+      !projectId
+    )
+      return
     if (
       issues.length &&
-      !window.confirm('새 버전을 등록하면 현재 화면의 이슈와 코멘트가 지워집니다. 계속할까요?')
+      !window.confirm('새 버전을 등록할까요? 기존 이슈와 코멘트는 이전 영상 버전에 남습니다.')
     )
       return
     setRevisionError('')
@@ -524,38 +832,9 @@ export default function ProjectWorkPage() {
         videoUrl: resolveProjectMediaUrl(uploaded.url),
         fileName: uploaded.fileName,
       })
-      const videoUrl = resolveProjectMediaUrl(version.videoUrl)
-      setVersions((previous) => [
-        version,
-        ...previous.map((item) => ({ ...item, isCurrent: false })),
-      ])
-      setCurrentVersionId(version.id)
-      setVideo({ name: version.fileName, url: videoUrl, shared: true })
-      setPlaying(false)
-      setCurrentTime(0)
-      setDuration(0)
+      activateServerVersion(version)
       setRevisionFile(null)
       setReviewReady(false)
-      setIssues([])
-      setSelectedIssueId(null)
-      setIssueFormOpen(false)
-      setIssueDraftTime(null)
-      setIssueTitle('')
-      setIssueError('')
-      setEditingIssueId(null)
-      setIssueEditError('')
-      setEditingCommentId(null)
-      setCommentDraft('')
-      setChecks(defaultChecklist)
-      setChecklistError('')
-      localVideoSelected.current = false
-      if (routeState?.teamKey) {
-        const saved = updateLocalProject(routeState.teamKey, projectId, {
-          videoName: version.fileName,
-          videoUrl,
-        })
-        if (saved) setProject(saved)
-      }
     } catch (reason) {
       setRevisionError(getApiErrorMessage(reason, '새 영상 버전을 등록하지 못했습니다.'))
     } finally {
@@ -593,12 +872,47 @@ export default function ProjectWorkPage() {
     setCurrentTime(time)
   }
 
+  const setIssues = (update: (previous: ReviewIssue[]) => ReviewIssue[]) => {
+    if (serverBacked) {
+      setIssueList((previous) =>
+        previous?.scope === issueScope
+          ? { ...previous, issues: update(previous.issues) }
+          : previous,
+      )
+    } else {
+      setLocalIssues(update)
+    }
+  }
+
+  const changeIssue = (id: string, update: (issue: ReviewIssue) => ReviewIssue) => {
+    setIssues((previous) =>
+      previous.map((issue) => (issue.id === id ? update(issue) : issue)).sort(byIssueTime),
+    )
+  }
+
+  const saveReviewChange = async (operation: () => Promise<void>, errorMessage: string) => {
+    if (savingReview.current || revisionSaving || changingVersionId || !issueListReady) return
+    savingReview.current = true
+    if (serverBacked) setReviewSave({ scope: issueScope, status: 'saving' })
+    try {
+      await operation()
+      if (serverBacked) setReviewSave({ scope: issueScope, status: 'saved' })
+    } catch (reason) {
+      setReviewSave({
+        scope: issueScope,
+        status: 'error',
+        message: getApiErrorMessage(reason, errorMessage),
+      })
+    } finally {
+      savingReview.current = false
+    }
+  }
+
   const selectIssue = (issue: ReviewIssue) => {
+    if (savingReview.current) return
     setSelectedIssueId(issue.id)
-    setCommentDraft('')
-    setEditingIssueId(null)
-    setEditingCommentId(null)
-    seekTo(issue.time)
+    setIssueEditor(null)
+    if (issue.time !== null) seekTo(issue.time)
   }
 
   const addIssue = () => {
@@ -608,118 +922,90 @@ export default function ProjectWorkPage() {
       return
     }
     if (!video || issueDraftTime === null || !Number.isFinite(duration) || duration <= 0) return
-    const id = ++nextId.current
-    const issue: ReviewIssue = {
-      id,
-      time: Math.min(issueDraftTime, duration),
-      title,
-      author,
-      ownerId,
-      comments: [],
-    }
-    setIssues((previous) => [...previous, issue].sort((a, b) => a.time - b.time))
-    setSelectedIssueId(id)
-    setIssueTitle('')
-    setIssueError('')
-    setIssueFormOpen(false)
-    setIssueDraftTime(null)
-    setCommentDraft('')
+    const time = Math.min(issueDraftTime, duration)
+    void saveReviewChange(async () => {
+      let issue: ReviewIssue
+      if (serverBacked && projectId && issueVersionId) {
+        const response = await createVersionIssue(projectId, issueVersionId, {
+          title,
+          startMs: Math.round(time * 1000),
+        })
+        issue = { ...toReviewIssue(response.issue), comments: [] }
+      } else {
+        issue = {
+          id: String(++nextId.current),
+          time,
+          title,
+          author,
+          ownerId,
+          commentCount: 0,
+          comments: [],
+        }
+      }
+      setIssues((previous) => [...previous, issue].sort(byIssueTime))
+      setSelectedIssueId(issue.id)
+      setIssueTitle('')
+      setIssueError('')
+      setIssueFormOpen(false)
+      setIssueDraftTime(null)
+      setIssueEditor(null)
+    }, '이슈를 등록하지 못했습니다.')
   }
 
-  const addComment = () => {
-    const text = commentDraft.trim()
-    if (!selectedIssue || !text) return
-    const comment: ReviewComment = { id: ++nextId.current, author, ownerId, text }
-    setIssues((previous) =>
-      previous.map((issue) =>
-        issue.id === selectedIssue.id
-          ? { ...issue, comments: [...issue.comments, comment] }
-          : issue,
-      ),
-    )
-    setCommentDraft('')
-  }
-
-  const beginIssueEdit = (issue: ReviewIssue) => {
-    if (issue.ownerId !== ownerId) return
+  const beginIssueEdit = (issue: ReviewIssue, placement: 'card' | 'detail') => {
+    if (savingReview.current || issue.ownerId !== ownerId) return
+    if (selectedIssueId !== issue.id) selectIssue(issue)
     setIssueEditTitle(issue.title)
     setIssueEditTime(issue.time)
     setIssueEditError('')
-    setEditingIssueId(issue.id)
+    setIssueEditor({ id: issue.id, placement })
   }
 
   const saveIssueEdit = () => {
-    if (!selectedIssue || selectedIssue.ownerId !== ownerId) return
+    if (!selectedIssue || selectedIssue.id !== editingIssueId || selectedIssue.ownerId !== ownerId)
+      return
     const title = issueEditTitle.trim()
     if (!title) {
       setIssueEditError('이슈 제목을 입력해 주세요.')
       return
     }
-    const time = Math.min(Math.max(issueEditTime, 0), duration)
-    setIssues((previous) =>
-      previous
-        .map((issue) => (issue.id === selectedIssue.id ? { ...issue, title, time } : issue))
-        .sort((a, b) => a.time - b.time),
-    )
-    setEditingIssueId(null)
-    setIssueEditError('')
+    const time =
+      issueEditTime !== selectedIssue.time && issueEditTime !== null && duration > 0
+        ? Math.min(Math.max(issueEditTime, 0), duration)
+        : selectedIssue.time
+    void saveReviewChange(async () => {
+      if (serverBacked && projectId) {
+        const startMs =
+          time === null || time === selectedIssue.time ? undefined : Math.round(time * 1000)
+        const endMs =
+          startMs !== undefined && selectedIssue.endMs != null
+            ? Math.max(startMs, selectedIssue.endMs)
+            : undefined
+        const { issue } = await updateProjectIssue(projectId, selectedIssue.id, {
+          title,
+          startMs,
+          endMs,
+        })
+        changeIssue(selectedIssue.id, (previous) => ({ ...previous, ...toReviewIssue(issue) }))
+      } else {
+        changeIssue(selectedIssue.id, (issue) => ({ ...issue, title, time }))
+      }
+      setIssueEditor(null)
+      setIssueEditError('')
+    }, '이슈를 수정하지 못했습니다.')
   }
 
   const deleteIssue = (issue: ReviewIssue) => {
-    if (issue.ownerId !== ownerId) return
+    if (savingReview.current || revisionSaving || issue.ownerId !== ownerId) return
     if (!window.confirm('이슈와 여기에 달린 코멘트를 삭제할까요?')) return
-    setIssues((previous) => previous.filter((item) => item.id !== issue.id))
-    if (selectedIssueId === issue.id) {
-      setSelectedIssueId(null)
-      setCommentDraft('')
-      setEditingCommentId(null)
-    }
-    if (editingIssueId === issue.id) setEditingIssueId(null)
-  }
-
-  const beginCommentEdit = (comment: ReviewComment) => {
-    if (comment.ownerId !== ownerId) return
-    setEditingCommentId(comment.id)
-    setCommentEditDraft(comment.text)
-  }
-
-  const saveCommentEdit = () => {
-    if (!selectedIssue || editingCommentId === null) return
-    const text = commentEditDraft.trim()
-    if (!text) return
-    setIssues((previous) =>
-      previous.map((issue) =>
-        issue.id === selectedIssue.id
-          ? {
-              ...issue,
-              comments: issue.comments.map((comment) =>
-                comment.id === editingCommentId && comment.ownerId === ownerId
-                  ? { ...comment, text }
-                  : comment,
-              ),
-            }
-          : issue,
-      ),
-    )
-    setEditingCommentId(null)
-    setCommentEditDraft('')
-  }
-
-  const deleteComment = (commentId: number) => {
-    if (!selectedIssue) return
-    setIssues((previous) =>
-      previous.map((issue) =>
-        issue.id === selectedIssue.id
-          ? {
-              ...issue,
-              comments: issue.comments.filter(
-                (comment) => comment.id !== commentId || comment.ownerId !== ownerId,
-              ),
-            }
-          : issue,
-      ),
-    )
-    if (editingCommentId === commentId) setEditingCommentId(null)
+    void saveReviewChange(async () => {
+      if (serverBacked && projectId) await deleteProjectIssue(projectId, issue.id)
+      setIssues((previous) => previous.filter((item) => item.id !== issue.id))
+      if (selectedIssueId === issue.id) {
+        setSelectedIssueId(null)
+      }
+      if (editingIssueId === issue.id) setIssueEditor(null)
+    }, '이슈를 삭제하지 못했습니다.')
   }
 
   const toggleFullscreen = async () => {
@@ -753,14 +1039,14 @@ export default function ProjectWorkPage() {
         />
       )}
 
-      <main className="mx-auto max-w-[1512px] px-5 py-[28px] lg:px-[60px]">
-        <nav aria-label="현재 위치" className="mb-[12px] text-[12px] text-[#6b7280]">
+      <main className="mx-auto max-w-[1512px] px-5 pt-[18px] pb-[28px] lg:px-[60px]">
+        <nav aria-label="현재 위치" className="mb-[8px] text-[12px] text-[#6b7280]">
           <Link to={listPath} className="hover:underline">
             {currentTeamName}
           </Link>{' '}
           / 프로젝트 작업
         </nav>
-        <div className="mb-[26px] flex flex-wrap items-center justify-between gap-4">
+        <div className="mb-[16px] flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-[28px] font-semibold lg:text-[32px]">
@@ -884,10 +1170,15 @@ export default function ProjectWorkPage() {
                 if (!event.currentTarget.contains(event.relatedTarget as Node)) setDragging(false)
               }}
               onDrop={handleDrop}
-              className={`overflow-hidden rounded-[10px] bg-[#131923] text-white ${dragging ? 'ring-4 ring-[#2563eb]' : ''}`}
+              className={`${playerStyles.player} overflow-hidden rounded-[10px] bg-[#131923] text-white ${dragging ? 'ring-4 ring-[#2563eb]' : ''}`}
             >
               <div
-                className={`relative flex w-full items-center justify-center ${video ? 'aspect-[949/473]' : 'aspect-[949/555]'}`}
+                className={`${playerStyles.viewport} relative flex w-full items-center justify-center ${video ? 'aspect-[949/473]' : 'aspect-[949/555]'}`}
+                style={
+                  video && videoFrame?.url === video.url
+                    ? { aspectRatio: videoFrame.ratio }
+                    : undefined
+                }
               >
                 {video ? (
                   <video
@@ -897,7 +1188,13 @@ export default function ProjectWorkPage() {
                     playsInline
                     preload="metadata"
                     className="absolute inset-0 h-full w-full object-contain"
-                    onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
+                    onLoadedMetadata={(event) => {
+                      const { duration, videoWidth, videoHeight } = event.currentTarget
+                      setDuration(duration)
+                      if (videoWidth > 0 && videoHeight > 0) {
+                        setVideoFrame({ url: video.url, ratio: `${videoWidth} / ${videoHeight}` })
+                      }
+                    }}
                     onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
                     onPlay={() => setPlaying(true)}
                     onPause={() => setPlaying(false)}
@@ -934,8 +1231,8 @@ export default function ProjectWorkPage() {
                 )}
               </div>
               {video && (
-                <div className="flex h-[82px] flex-col justify-center gap-[12px] px-5">
-                  <div className="relative flex h-[25px] items-end">
+                <div className="pt-2">
+                  <div className="relative mx-5 flex h-[25px] items-end">
                     <input
                       type="range"
                       min={0}
@@ -951,10 +1248,16 @@ export default function ProjectWorkPage() {
                       className={`h-[9px] w-full cursor-pointer appearance-none rounded-[2px] disabled:cursor-not-allowed [&::-moz-range-thumb]:size-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-[#2563eb] [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#2563eb] ${commonStyles.focus}`}
                     />
                     {Array.from(markerGroups.values()).map((group) => {
+                      const markerTime = group[0]?.time
+                      if (markerTime == null || !Number.isFinite(duration) || duration <= 0)
+                        return null
                       const selectedIndex = group.findIndex((issue) => issue.id === selectedIssueId)
                       const nextIssue = group[(selectedIndex + 1) % group.length]
-                      const timecode = formatTime(group[0].time)
-                      const markerPercent = (group[0].time / duration) * 100
+                      const timecode = formatTime(markerTime)
+                      const markerPercent = Math.min(
+                        100,
+                        Math.max(0, (markerTime / duration) * 100),
+                      )
                       const cardAlignment =
                         markerPercent < 45
                           ? 'left-[calc(50%-5px)] origin-bottom-left'
@@ -963,7 +1266,7 @@ export default function ProjectWorkPage() {
                             : 'left-1/2 -translate-x-1/2 origin-bottom'
                       return (
                         <button
-                          key={Math.floor(group[0].time)}
+                          key={Math.floor(markerTime)}
                           type="button"
                           onClick={() => selectIssue(nextIssue)}
                           aria-label={
@@ -972,24 +1275,14 @@ export default function ProjectWorkPage() {
                               : `${timecode} 이슈 ${group.length}개, 누를 때마다 다음 이슈로 이동`
                           }
                           style={{
-                            left: `calc(${markerPercent}% + ${6 - markerPercent * 0.12}px)`,
+                            left: `calc(${markerPercent}% + ${6 - markerPercent * 0.12} * var(--site-pixel, 1px))`,
                           }}
                           className={`group absolute bottom-[7px] z-10 size-6 -translate-x-1/2 rounded-[4px] hover:z-20 focus-visible:z-20 ${commonStyles.focus}`}
                         >
                           <span
-                            ref={(element) => {
-                              if (!element) return
-                              element.style.setProperty(
-                                '--issue-scale-x',
-                                String(10 / element.offsetWidth),
-                              )
-                              element.style.setProperty(
-                                '--issue-scale-y',
-                                String(10 / element.offsetHeight),
-                              )
-                            }}
+                            ref={measureIssueMarker}
                             aria-hidden="true"
-                            className={`absolute bottom-[4px] max-h-[340px] w-[210px] max-w-[min(210px,calc(100vw-100px))] [scale:var(--issue-scale-x,0.05)_var(--issue-scale-y,0.1)] overflow-hidden rounded-[8px] border border-[#d1d5db] bg-white text-left text-[12px] leading-[1.5] transition-[scale,box-shadow] duration-[250ms] ease-[cubic-bezier(0.25,0.1,0.25,1)] group-hover:[scale:1] group-hover:shadow-md group-focus-visible:[scale:1] group-focus-visible:shadow-md motion-reduce:transition-none ${cardAlignment}`}
+                            className={`absolute bottom-[4px] max-h-[340px] w-[210px] max-w-[min(210px,calc(100vw-100px))] [scale:var(--issue-scale-x,0.05)_var(--issue-scale-y,0.1)] overflow-hidden rounded-[var(--marker-radius,8px)] border border-[#d1d5db] bg-white text-left text-[12px] leading-[1.5] transition-[scale,border-radius,box-shadow] duration-[250ms] ease-[cubic-bezier(0.25,0.1,0.25,1)] group-hover:[scale:1] group-hover:rounded-[8px] group-hover:shadow-md group-focus-visible:[scale:1] group-focus-visible:rounded-[8px] group-focus-visible:shadow-md motion-reduce:transition-none ${cardAlignment}`}
                           >
                             <span className="block px-3 py-2 text-[#16181d] opacity-0 transition-opacity duration-100 group-hover:opacity-100 group-hover:delay-100 group-focus-visible:opacity-100 group-focus-visible:delay-100 motion-reduce:transition-none">
                               <span className="block font-semibold">
@@ -1014,34 +1307,16 @@ export default function ProjectWorkPage() {
                       )
                     })}
                   </div>
-                  <div className="flex items-center justify-between text-[14px]">
-                    <div className="flex items-center gap-4">
-                      <button
-                        type="button"
-                        disabled={!video}
-                        onClick={() => {
-                          void togglePlayback()
-                        }}
-                        aria-label={playing ? '영상 일시정지' : '영상 재생'}
-                        className={`text-[17px] disabled:opacity-40 ${commonStyles.focus}`}
-                      >
-                        {playing ? 'Ⅱ' : '▶'}
-                      </button>
-                      <span>
-                        {formatTime(currentTime)} / {formatTime(duration)}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={!video}
-                      onClick={() => {
-                        void toggleFullscreen()
-                      }}
-                      className={`text-[20px] disabled:opacity-40 ${commonStyles.focus}`}
-                      aria-label="영상 전체 화면"
-                    >
-                      ⛶
-                    </button>
+                  <div className="mt-[12px] px-3 sm:px-4">
+                    <ReviewPlayerControls
+                      key={`controls-${video.url}`}
+                      videoRef={videoRef}
+                      playing={playing}
+                      fullscreen={isPlayerFullscreen}
+                      timeLabel={`${formatTime(currentTime)} / ${formatTime(duration)}`}
+                      onPlayback={() => void togglePlayback()}
+                      onFullscreen={() => void toggleFullscreen()}
+                    />
                   </div>
                 </div>
               )}
@@ -1064,7 +1339,7 @@ export default function ProjectWorkPage() {
                     <h2 className="text-[20px] font-semibold">선택한 장면</h2>
                     {selectedIssue && (
                       <span className="rounded-[6px] bg-[#eff5ff] px-3 py-1 text-[12px] font-medium text-[#2563eb]">
-                        {formatTime(selectedIssue.time)}
+                        {formatIssueTime(selectedIssue.time)}
                       </span>
                     )}
                   </div>
@@ -1092,7 +1367,7 @@ export default function ProjectWorkPage() {
                 )}
                 {selectedIssue ? (
                   <div className="space-y-5 py-5">
-                    {editingIssueId === selectedIssue.id ? (
+                    {editingIssueId === selectedIssue.id && issueEditor?.placement === 'detail' ? (
                       <form
                         className="space-y-3 rounded-[8px] border border-[#e3e6eb] p-4"
                         onSubmit={(event) => {
@@ -1108,8 +1383,10 @@ export default function ProjectWorkPage() {
                         </label>
                         <input
                           id={`${tabId}-issue-edit`}
+                          ref={issueEditInputRef}
                           value={issueEditTitle}
-                          maxLength={100}
+                          disabled={reviewSaving}
+                          maxLength={200}
                           onChange={(event) => {
                             setIssueEditTitle(event.target.value)
                             setIssueEditError('')
@@ -1118,9 +1395,10 @@ export default function ProjectWorkPage() {
                           className={`w-full rounded-[8px] border border-[#cad5e4] bg-white px-3 py-2.5 text-[14px] ${commonStyles.focus}`}
                         />
                         <div className="flex flex-wrap items-center gap-3 text-[13px]">
-                          <span>표시 시점 {formatTime(issueEditTime)}</span>
+                          <span>표시 시점 {formatIssueTime(issueEditTime)}</span>
                           <button
                             type="button"
+                            disabled={reviewSaving}
                             onClick={() => {
                               videoRef.current?.pause()
                               setIssueEditTime(videoRef.current?.currentTime ?? currentTime)
@@ -1138,13 +1416,15 @@ export default function ProjectWorkPage() {
                         <div className="flex justify-end gap-2">
                           <button
                             type="button"
-                            onClick={() => setEditingIssueId(null)}
+                            disabled={reviewSaving}
+                            onClick={() => setIssueEditor(null)}
                             className={`rounded-[8px] border border-[#e3e6eb] px-4 py-2 text-[13px] ${commonStyles.focus}`}
                           >
                             취소
                           </button>
                           <button
                             type="submit"
+                            disabled={reviewSaving || revisionSaving}
                             className={`rounded-[8px] bg-[#2563eb] px-4 py-2 text-[13px] font-semibold text-white ${commonStyles.focus}`}
                           >
                             저장
@@ -1156,15 +1436,20 @@ export default function ProjectWorkPage() {
                         <div>
                           <h3 className="text-[21px] font-semibold">{selectedIssue.title}</h3>
                           <p className="mt-2 text-[14px] text-[#6b7280]">
-                            {selectedIssue.author}님이 {formatTime(selectedIssue.time)}에 남긴 검토
-                            항목입니다.
+                            {selectedIssue.author}님이 남긴 검토 항목입니다.
                           </p>
+                          {selectedIssue.description && (
+                            <p className="mt-2 text-[14px] break-words whitespace-pre-wrap">
+                              {selectedIssue.description}
+                            </p>
+                          )}
                         </div>
                         {selectedIssue.ownerId === ownerId && (
                           <div className="flex shrink-0 gap-3 text-[12px]">
                             <button
                               type="button"
-                              onClick={() => beginIssueEdit(selectedIssue)}
+                              disabled={reviewSaving}
+                              onClick={() => beginIssueEdit(selectedIssue, 'detail')}
                               aria-label="선택한 이슈 수정"
                               className={`text-[#2563eb] hover:underline ${commonStyles.focus}`}
                             >
@@ -1182,104 +1467,6 @@ export default function ProjectWorkPage() {
                         )}
                       </div>
                     )}
-                    <div className="rounded-[8px] bg-[#f8fafc] p-4">
-                      <h4 className="text-[14px] font-semibold">코멘트</h4>
-                      {selectedIssue.comments.length ? (
-                        <ul className="mt-3 space-y-3">
-                          {selectedIssue.comments.map((comment) => (
-                            <li
-                              key={comment.id}
-                              className="flex items-start justify-between gap-4 border-t border-[#e3e6eb] pt-3 text-[13px]"
-                            >
-                              <div className="min-w-0 flex-1">
-                                <p className="font-semibold text-[#2563eb]">{comment.author}</p>
-                                {editingCommentId === comment.id ? (
-                                  <div className="mt-2 space-y-2">
-                                    <label
-                                      htmlFor={`${tabId}-comment-edit-${comment.id}`}
-                                      className="sr-only"
-                                    >
-                                      코멘트 수정
-                                    </label>
-                                    <textarea
-                                      id={`${tabId}-comment-edit-${comment.id}`}
-                                      value={commentEditDraft}
-                                      onChange={(event) => setCommentEditDraft(event.target.value)}
-                                      rows={2}
-                                      className={`w-full resize-y rounded-[8px] border border-[#cad5e4] bg-white p-2 text-[13px] ${commonStyles.focus}`}
-                                    />
-                                    <div className="flex justify-end gap-2">
-                                      <button
-                                        type="button"
-                                        onClick={() => setEditingCommentId(null)}
-                                        className={`rounded-[8px] border border-[#e3e6eb] px-3 py-1.5 ${commonStyles.focus}`}
-                                      >
-                                        취소
-                                      </button>
-                                      <button
-                                        type="button"
-                                        disabled={!commentEditDraft.trim()}
-                                        onClick={saveCommentEdit}
-                                        className={`rounded-[8px] bg-[#2563eb] px-3 py-1.5 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
-                                      >
-                                        저장
-                                      </button>
-                                    </div>
-                                  </div>
-                                ) : (
-                                  <p className="mt-1 break-words whitespace-pre-wrap text-[#16181d]">
-                                    {comment.text}
-                                  </p>
-                                )}
-                              </div>
-                              {comment.ownerId === ownerId && editingCommentId !== comment.id && (
-                                <div className="flex shrink-0 gap-2 text-[12px]">
-                                  <button
-                                    type="button"
-                                    onClick={() => beginCommentEdit(comment)}
-                                    aria-label={`${comment.author}의 코멘트 수정`}
-                                    className={`text-[#2563eb] hover:underline ${commonStyles.focus}`}
-                                  >
-                                    수정
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => deleteComment(comment.id)}
-                                    aria-label={`${comment.author}의 코멘트 삭제`}
-                                    className={`text-[#6b7280] hover:text-[#e64c50] ${commonStyles.focus}`}
-                                  >
-                                    삭제
-                                  </button>
-                                </div>
-                              )}
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="mt-2 text-[13px] text-[#6b7280]">아직 코멘트가 없습니다.</p>
-                      )}
-                      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                        <label htmlFor={`${tabId}-comment`} className="sr-only">
-                          코멘트
-                        </label>
-                        <textarea
-                          id={`${tabId}-comment`}
-                          value={commentDraft}
-                          onChange={(event) => setCommentDraft(event.target.value)}
-                          placeholder="이 구간에 대한 의견을 남겨 주세요."
-                          rows={2}
-                          className={`min-w-0 flex-1 resize-y rounded-[8px] border border-[#cad5e4] bg-white p-3 text-[13px] ${commonStyles.focus}`}
-                        />
-                        <button
-                          type="button"
-                          disabled={!commentDraft.trim()}
-                          onClick={addComment}
-                          className={`self-end rounded-[8px] bg-[#2563eb] px-4 py-2.5 text-[13px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
-                        >
-                          코멘트 등록
-                        </button>
-                      </div>
-                    </div>
                   </div>
                 ) : video ? (
                   <div className="mt-5 flex min-h-[82px] items-center gap-4 rounded-[8px] bg-[#f8fafc] px-[18px] py-4 text-[13px]">
@@ -1290,7 +1477,7 @@ export default function ProjectWorkPage() {
                       <p className="font-semibold">팀 피드백</p>
                       <p className="mt-1 text-[#6b7280]">
                         {issues.length
-                          ? '오른쪽 이슈나 타임라인 표시를 선택하면 코멘트를 확인할 수 있습니다.'
+                          ? '오른쪽 이슈의 댓글 버튼을 누르면 댓글을 확인할 수 있습니다.'
                           : '현재 영상 시점에 이슈를 추가하면 코멘트를 남길 수 있습니다.'}
                       </p>
                     </div>
@@ -1409,10 +1596,30 @@ export default function ProjectWorkPage() {
                   <p className="mt-1 text-[13px] text-[#6b7280]">
                     이슈를 확인하고 현재 시점에 의견을 남겨 보세요.
                   </p>
-                  {video && <AIReviewCard status="unavailable" className="mt-5 w-full" />}
+                  {reviewSaveState?.status === 'error' ? (
+                    <p role="alert" className="mt-3 text-[13px] text-[#e64c50]">
+                      {reviewSaveState.message}
+                    </p>
+                  ) : (
+                    reviewSaveState && (
+                      <p role="status" className="mt-3 text-[13px] text-[#6b7280]">
+                        {reviewSaving ? '저장 중입니다.' : '저장했습니다.'}
+                      </p>
+                    )
+                  )}
+                  {video && (
+                    <AIReviewCard
+                      variant="project"
+                      status="unavailable"
+                      analysisStatus={issueVersionId ? currentVersion?.analysisStatus : undefined}
+                      className="mt-5 w-full"
+                    />
+                  )}
                   <button
                     type="button"
-                    disabled={!video || !duration}
+                    disabled={
+                      !video || !duration || !issueListReady || reviewSaving || revisionSaving
+                    }
                     onClick={() => {
                       videoRef.current?.pause()
                       setIssueDraftTime(videoRef.current?.currentTime ?? currentTime)
@@ -1440,11 +1647,12 @@ export default function ProjectWorkPage() {
                       <input
                         id={`${tabId}-issue-title`}
                         value={issueTitle}
+                        disabled={reviewSaving}
                         onChange={(event) => {
                           setIssueTitle(event.target.value)
                           setIssueError('')
                         }}
-                        maxLength={100}
+                        maxLength={200}
                         placeholder="예: 자막 확인"
                         aria-invalid={Boolean(issueError)}
                         className={`w-full rounded-[8px] border border-[#cad5e4] px-3 py-2.5 text-[13px] ${commonStyles.focus}`}
@@ -1457,6 +1665,7 @@ export default function ProjectWorkPage() {
                       <div className="flex justify-end gap-2">
                         <button
                           type="button"
+                          disabled={reviewSaving}
                           onClick={() => {
                             setIssueFormOpen(false)
                             setIssueDraftTime(null)
@@ -1469,6 +1678,7 @@ export default function ProjectWorkPage() {
                         </button>
                         <button
                           type="submit"
+                          disabled={reviewSaving || revisionSaving}
                           className={`rounded-[8px] bg-[#2563eb] px-3 py-2 text-[13px] font-semibold text-white ${commonStyles.focus}`}
                         >
                           추가
@@ -1476,47 +1686,120 @@ export default function ProjectWorkPage() {
                       </div>
                     </form>
                   )}
-                  {issues.length ? (
+                  {activeIssueList?.error ? (
+                    <div className="mt-4 text-[13px]">
+                      <p role="alert" className="text-[#e64c50]">
+                        {activeIssueList.error}
+                      </p>
+                      <button
+                        type="button"
+                        className="mt-2 text-[#2563eb] underline"
+                        onClick={() => setIssueLoadAttempt((attempt) => attempt + 1)}
+                      >
+                        이슈 다시 불러오기
+                      </button>
+                    </div>
+                  ) : issueScope && !activeIssueList ? (
+                    <p role="status" className="mt-4 text-[13px] text-[#6b7280]">
+                      이슈를 불러오는 중입니다.
+                    </p>
+                  ) : serverBacked && !issueVersionId ? (
+                    <p className="mt-4 text-[13px] text-[#6b7280]">
+                      서버에 등록된 영상 버전이 있어야 이슈를 작성할 수 있습니다.
+                    </p>
+                  ) : issues.length ? (
                     <div className="mt-4 space-y-2">
-                      {issues.map((issue) => (
-                        <div key={issue.id} className="group/issue relative">
-                          <SceneRow
-                            timecode={formatTime(issue.time)}
-                            duration="시점"
-                            title={`${issue.author} · ${issue.title}`}
-                            description={
-                              issue.comments.length
-                                ? `코멘트 ${issue.comments.length}개`
-                                : '코멘트를 남겨 주세요.'
+                      {issues.map((issue) => {
+                        const editingInCard =
+                          editingIssueId === issue.id && issueEditor?.placement === 'card'
+                        return (
+                          <IssueRow
+                            key={issue.id}
+                            timecode={formatIssueTime(issue.time)}
+                            title={issue.title}
+                            description={issue.description}
+                            author={issue.author}
+                            avatarUrl={avatarFor(issue.ownerId)}
+                            commentCount={issue.commentCount}
+                            selected={selectedIssueId === issue.id}
+                            editor={
+                              editingInCard && (
+                                <form
+                                  className="min-w-0 flex-1 space-y-2"
+                                  onSubmit={(event) => {
+                                    event.preventDefault()
+                                    saveIssueEdit()
+                                  }}
+                                >
+                                  <input
+                                    ref={issueEditInputRef}
+                                    aria-label="이슈 제목"
+                                    aria-invalid={Boolean(issueEditError)}
+                                    value={issueEditTitle}
+                                    disabled={reviewSaving}
+                                    maxLength={200}
+                                    onChange={(event) => {
+                                      setIssueEditTitle(event.target.value)
+                                      setIssueEditError('')
+                                    }}
+                                    className={`w-full rounded-[6px] border border-[#cad5e4] bg-white px-2 py-1.5 text-[16px] ${commonStyles.focus}`}
+                                  />
+                                  {issueEditError && (
+                                    <p role="alert" className="text-[12px] text-[#e64c50]">
+                                      {issueEditError}
+                                    </p>
+                                  )}
+                                  <div className="flex justify-end gap-2 text-[12px]">
+                                    <button
+                                      type="button"
+                                      disabled={reviewSaving}
+                                      onClick={() => setIssueEditor(null)}
+                                      className={`rounded-[6px] border border-[#e3e6eb] bg-white px-2 py-1 ${commonStyles.focus}`}
+                                    >
+                                      취소
+                                    </button>
+                                    <button
+                                      type="submit"
+                                      disabled={reviewSaving || revisionSaving}
+                                      className={`rounded-[6px] bg-[#2563eb] px-2 py-1 font-semibold text-white disabled:opacity-60 ${commonStyles.focus}`}
+                                    >
+                                      저장
+                                    </button>
+                                  </div>
+                                </form>
+                              )
+                            }
+                            thread={
+                              <IssueCommentThread
+                                projectId={serverBacked ? projectId : undefined}
+                                issueId={issue.id}
+                                ownerId={ownerId}
+                                author={author}
+                                initialComments={issue.comments}
+                                avatarFor={avatarFor}
+                                disabled={reviewSaving || revisionSaving}
+                                onCommentsChange={(comments) =>
+                                  changeIssue(issue.id, (current) => ({
+                                    ...current,
+                                    comments,
+                                    commentCount: comments.length,
+                                  }))
+                                }
+                              />
                             }
                             onSelect={() => selectIssue(issue)}
-                            className={`w-full pr-[82px] ${selectedIssueId === issue.id ? 'border-[#2563eb] bg-[#eff5ff]' : ''}`}
+                            actionsDisabled={reviewSaving || revisionSaving}
+                            onEdit={
+                              issue.ownerId === ownerId
+                                ? () => beginIssueEdit(issue, 'card')
+                                : undefined
+                            }
+                            onDelete={
+                              issue.ownerId === ownerId ? () => deleteIssue(issue) : undefined
+                            }
                           />
-                          {issue.ownerId === ownerId && (
-                            <div className="pointer-events-none absolute top-2.5 right-3 flex gap-2 rounded-[6px] bg-white/95 px-1.5 py-1 text-[11px] opacity-0 transition-opacity duration-150 group-hover/issue:pointer-events-auto group-hover/issue:opacity-100 group-has-[:focus-visible]/issue:pointer-events-auto group-has-[:focus-visible]/issue:opacity-100 motion-reduce:transition-none">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  selectIssue(issue)
-                                  beginIssueEdit(issue)
-                                }}
-                                aria-label={`${formatTime(issue.time)} ${issue.title} 이슈 수정`}
-                                className={`text-[#2563eb] hover:underline ${commonStyles.focus}`}
-                              >
-                                수정
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => deleteIssue(issue)}
-                                aria-label={`${formatTime(issue.time)} ${issue.title} 이슈 삭제`}
-                                className={`text-[#6b7280] hover:text-[#e64c50] ${commonStyles.focus}`}
-                              >
-                                삭제
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      ))}
+                        )
+                      })}
                     </div>
                   ) : (
                     <p className="mt-4 rounded-[9px] border border-[#e3e6eb] px-4 py-8 text-center text-[13px] text-[#6b7280]">
@@ -1543,13 +1826,9 @@ export default function ProjectWorkPage() {
                       </p>
                     </div>
                   )}
-                  {video ? (
+                  {video && (versions.length === 0 || (serverBacked && !video.shared)) && (
                     <VersionRow
-                      title={
-                        serverBacked && !video.shared
-                          ? '선택한 영상'
-                          : `Version ${String(versions.find((item) => item.isCurrent)?.versionNumber ?? 1).padStart(2, '0')}`
-                      }
+                      title={serverBacked && !video.shared ? '선택한 영상' : 'Version 01'}
                       detail={video.name}
                       isCurrent={!serverBacked || Boolean(video.shared)}
                       onSelect={() =>
@@ -1557,31 +1836,56 @@ export default function ProjectWorkPage() {
                       }
                       className="w-full"
                     />
-                  ) : (
+                  )}
+                  {!video && versions.length === 0 && (
                     <p className="rounded-[9px] border border-[#e3e6eb] px-4 py-8 text-center text-[13px] text-[#6b7280]">
                       기존 영상을 먼저 선택해 주세요.
                     </p>
                   )}
-                  {versions
-                    .filter((item) => !item.isCurrent)
+                  {[...versions]
+                    .sort((a, b) => a.versionNumber - b.versionNumber)
                     .map((version) => (
-                      <div
+                      <VersionRow
                         key={version.id}
-                        className="flex min-h-[72px] items-center rounded-[9px] border border-[#e3e6eb] px-4"
-                      >
-                        <div className="min-w-0">
-                          <p className="text-[14px] font-semibold">
-                            Version {String(version.versionNumber).padStart(2, '0')}
-                          </p>
-                          <p
-                            className="truncate text-[12px] text-[#6b7280]"
-                            title={version.fileName}
-                          >
-                            {version.fileName}
-                          </p>
-                        </div>
-                      </div>
+                        title={`Version ${String(version.versionNumber).padStart(2, '0')}`}
+                        detail={version.fileName}
+                        isCurrent={version.isCurrent}
+                        onSelect={
+                          version.isCurrent && video?.shared
+                            ? () =>
+                                videoRef.current?.scrollIntoView({
+                                  behavior: 'smooth',
+                                  block: 'center',
+                                })
+                            : undefined
+                        }
+                        className="w-full"
+                        action={
+                          !version.isCurrent && canChangeVersion ? (
+                            <button
+                              type="button"
+                              aria-label={`Version ${String(version.versionNumber).padStart(2, '0')}을 현재 버전으로 변경`}
+                              disabled={
+                                projectLoading ||
+                                Boolean(changingVersionId) ||
+                                revisionSaving ||
+                                checklistSaving ||
+                                reviewSaving
+                              }
+                              onClick={() => void changeCurrentVersion(version.id)}
+                              className={`shrink-0 rounded-[6px] border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#334155] hover:border-[#2563eb] hover:bg-[#eff5ff] hover:text-[#2563eb] disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
+                            >
+                              {changingVersionId === version.id ? '변경 중…' : '이 버전으로 변경'}
+                            </button>
+                          ) : undefined
+                        }
+                      />
                     ))}
+                  {versionChangeError && (
+                    <p role="alert" className="text-[12px] text-[#e64c50]">
+                      {versionChangeError}
+                    </p>
+                  )}
                   <section className="space-y-2 border-t border-[#e3e6eb] pt-5">
                     <h3 className="text-[18px] font-semibold">수정 영상 파일</h3>
                     <p className="text-[12px] text-[#6b7280]">
@@ -1639,7 +1943,13 @@ export default function ProjectWorkPage() {
                     {revisionFile && (
                       <button
                         type="button"
-                        disabled={!video || reviewReady || revisionSaving}
+                        disabled={
+                          !video ||
+                          reviewReady ||
+                          revisionSaving ||
+                          checklistSaving ||
+                          Boolean(changingVersionId)
+                        }
                         onClick={() => {
                           if (serverBacked) void registerRevision()
                           else setReviewReady(true)
@@ -1681,28 +1991,121 @@ export default function ProjectWorkPage() {
               <section className="mt-8 border-t border-[#e3e6eb] pt-5">
                 <div className="flex items-center justify-between">
                   <h2 className="text-[17px] font-semibold">수정 체크리스트</h2>
-                  <span className="text-[12px] text-[#6b7280]">
-                    {checks.filter((item) => item.checked).length} / {checks.length}
-                  </span>
+                  {checklistReady && checks.length > 0 && (
+                    <span className="text-[12px] text-[#6b7280]">
+                      {checks.filter((item) => item.checked).length} / {checks.length}
+                    </span>
+                  )}
                 </div>
-                <div className="mt-4 space-y-4">
-                  {checks.map((item) => (
-                    <label
-                      key={item.id}
-                      className="flex cursor-pointer items-center gap-3 text-[13px]"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={item.checked}
-                        disabled={checklistSaving || (serverBacked && !currentVersionId)}
-                        onChange={() => void toggleCheck(item.id)}
-                        className="size-4 accent-[#2563eb]"
-                      />
-                      {item.label}
-                    </label>
-                  ))}
+                <div className="mt-3 space-y-2">
+                  {checklistReady &&
+                    checks.map((item) => (
+                      <div
+                        key={item.id}
+                        className="relative flex min-h-7 items-center gap-3 text-[13px]"
+                      >
+                        {checklistEdit?.id === item.id ? (
+                          <>
+                            <input
+                              type="checkbox"
+                              checked={item.checked}
+                              disabled
+                              aria-label={`${item.label} 완료 상태`}
+                              className="size-4 shrink-0 accent-[#2563eb]"
+                            />
+                            <input
+                              ref={checklistEditInput}
+                              type="text"
+                              aria-label="체크리스트 항목 수정"
+                              value={checklistEdit.label}
+                              maxLength={200}
+                              enterKeyHint="done"
+                              readOnly={checklistSaving || revisionSaving}
+                              onChange={(event) =>
+                                setChecklistEdit({ id: item.id, label: event.target.value })
+                              }
+                              onKeyDown={(event) =>
+                                handleChecklistKey(
+                                  event,
+                                  () => void updateChecklistItem(),
+                                  () => {
+                                    if (!checklistSaving) setChecklistEdit(null)
+                                  },
+                                )
+                              }
+                              className={`min-w-0 flex-1 rounded-[4px] bg-transparent py-1 ${commonStyles.focus}`}
+                            />
+                            <button
+                              type="button"
+                              disabled={checklistSaving}
+                              onClick={() => setChecklistEdit(null)}
+                              className={`shrink-0 text-[12px] text-[#6b7280] hover:underline ${commonStyles.focus}`}
+                            >
+                              취소
+                            </button>
+                            <button
+                              type="button"
+                              disabled={
+                                checklistSaving || revisionSaving || !checklistEdit.label.trim()
+                              }
+                              onClick={() => void updateChecklistItem()}
+                              className={`shrink-0 text-[12px] text-[#2563eb] hover:underline disabled:opacity-50 ${commonStyles.focus}`}
+                            >
+                              저장
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <label className="flex min-h-7 min-w-0 flex-1 cursor-pointer items-center gap-3 pr-9">
+                              <input
+                                type="checkbox"
+                                checked={item.checked}
+                                disabled={checklistSaving || revisionSaving}
+                                onChange={() => void toggleCheck(item.id)}
+                                className="size-4 shrink-0 accent-[#2563eb]"
+                              />
+                              <span className="min-w-0 break-words">{item.label}</span>
+                            </label>
+                            <ReviewActions
+                              label={`${item.label} 더보기`}
+                              className="absolute top-0 right-0"
+                              disabled={checklistSaving || revisionSaving}
+                              onEdit={() => {
+                                setChecklistError('')
+                                setChecklistEdit({ id: item.id, label: item.label })
+                              }}
+                              onDelete={() => void deleteChecklistItem(item.id)}
+                            />
+                          </>
+                        )}
+                      </div>
+                    ))}
+                  <label className="flex min-h-7 items-center gap-3 text-[13px]">
+                    <span
+                      aria-hidden="true"
+                      className="size-4 shrink-0 rounded-[3px] border border-[#a7afb9]"
+                    />
+                    <input
+                      type="text"
+                      aria-label="체크리스트 항목 추가"
+                      placeholder="항목을 입력하고 Enter"
+                      value={checklistDraft}
+                      maxLength={200}
+                      enterKeyHint="done"
+                      disabled={!checklistReady || revisionSaving}
+                      onChange={(event) => setChecklistDraft(event.target.value)}
+                      onKeyDown={(event) =>
+                        handleChecklistKey(event, () => void addChecklistItem())
+                      }
+                      className={`min-w-0 flex-1 rounded-[4px] bg-transparent py-1 placeholder:text-[#6b7280] disabled:opacity-60 ${commonStyles.focus}`}
+                    />
+                  </label>
                 </div>
-                {checklistSaving && <p role="status">체크리스트 저장 중입니다.</p>}
+                {issueVersionId && !checklistReady && !checklistError && (
+                  <p role="status" className="mt-2 text-[12px] text-[#6b7280]">
+                    체크리스트를 불러오는 중입니다.
+                  </p>
+                )}
                 {checklistError && (
                   <p role="alert" className="mt-3 text-[12px] text-[#e64c50]">
                     {checklistError}
