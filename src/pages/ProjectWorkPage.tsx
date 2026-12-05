@@ -22,8 +22,10 @@ import playerStyles from '../components/project-work/ReviewPlayer.module.css'
 import { ProjectSettingsDialog, type ProjectSettingsValue } from '../components/project-settings'
 import type { ProjectStatus } from '../components/project/projectStatuses'
 import { getCachedUser, logout, type AuthUser } from '../services/auth'
-import { ApiError, getApiErrorMessage } from '../services/api'
+import { ApiError, getApiErrorKind, getApiErrorMessage } from '../services/api'
 import { getLocalProject, updateLocalProject } from '../services/localProjects'
+import type { PageErrorKind } from '../services/errors'
+import ErrorPage from './ErrorPage'
 import {
   createVersionIssue,
   deleteProjectIssue,
@@ -198,6 +200,7 @@ export default function ProjectWorkPage({
   const temporaryImageUrl = useRef<string | null>(null)
   const temporaryImageFile = useRef<File | null>(null)
   const [error, setError] = useState('')
+  const [pageErrorKind, setPageErrorKind] = useState<PageErrorKind | null>(null)
   const [dragging, setDragging] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [isPlayerFullscreen, setIsPlayerFullscreen] = useState(false)
@@ -344,6 +347,7 @@ export default function ProjectWorkPage({
     const loadProject = async () => {
       setProjectLoading(true)
       setError('')
+      setPageErrorKind(null)
       try {
         const response = await getProject(pathProjectId)
         if (!active) return
@@ -373,9 +377,11 @@ export default function ProjectWorkPage({
       } catch (reason) {
         if (!active) return
         if (reason instanceof ApiError && reason.status === 401) {
-          navigate('/login', { replace: true })
+          navigate('/session-expired', { replace: true })
           return
         }
+        const kind = getApiErrorKind(reason)
+        if (kind !== 'request' && kind !== 'sessionExpired') setPageErrorKind(kind)
         setError(getApiErrorMessage(reason, '프로젝트 정보를 불러오지 못했습니다.'))
       } finally {
         if (active) setProjectLoading(false)
@@ -411,7 +417,7 @@ export default function ProjectWorkPage({
       } catch (reason) {
         if (!active) return
         if (reason instanceof ApiError && reason.status === 401) {
-          navigate('/login', { replace: true })
+          navigate('/session-expired', { replace: true })
           return
         }
         console.error('[API] 프로젝트 정보를 자동 새로고침하지 못했습니다.', reason)
@@ -513,7 +519,7 @@ export default function ProjectWorkPage({
       } catch (reason) {
         if (!isCurrent()) return
         if (reason instanceof ApiError && reason.status === 401) {
-          navigate('/login', { replace: true })
+          navigate('/session-expired', { replace: true })
           return
         }
         const accessLost = reason instanceof ApiError && [403, 404].includes(reason.status)
@@ -1056,6 +1062,10 @@ export default function ProjectWorkPage({
     } catch {
       setError('전체 화면을 열 수 없습니다. 브라우저 설정을 확인해 주세요.')
     }
+  }
+
+  if (pageErrorKind && !projectLoading) {
+    return <ErrorPage kind={pageErrorKind} onRetry={() => window.location.reload()} />
   }
 
   return (

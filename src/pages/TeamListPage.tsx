@@ -14,8 +14,16 @@ import {
   type TeamMember,
   type TeamSort,
 } from '../components/team'
-import { ApiError, getApiErrorMessage, resolveApiResourceUrl } from '../services/api'
+import { ErrorState } from '../components/feedback'
+import { errorContent } from '../components/feedback/content'
+import {
+  ApiError,
+  getApiErrorKind,
+  getApiErrorMessage,
+  resolveApiResourceUrl,
+} from '../services/api'
 import { getCachedUser, getCurrentUser, logout, type AuthUser } from '../services/auth'
+import type { PageErrorKind } from '../services/errors'
 import {
   addTeamMemberWarning,
   createTeam as createTeamRequest,
@@ -143,6 +151,7 @@ export default function TeamListPage() {
   const [sort, setSort] = useState<TeamSort>('recent')
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
+  const [loadErrorKind, setLoadErrorKind] = useState<PageErrorKind | 'request'>('request')
   const [reloadCount, setReloadCount] = useState(0)
   const [createOpen, setCreateOpen] = useState(false)
   const [settingsTeamId, setSettingsTeamId] = useState<string | null>(null)
@@ -172,6 +181,7 @@ export default function TeamListPage() {
     const load = async () => {
       setLoading(true)
       setLoadError('')
+      setLoadErrorKind('request')
       try {
         const response = await getTeams()
         if (!active) return
@@ -184,15 +194,16 @@ export default function TeamListPage() {
         } catch (error) {
           if (!active) return
           if (error instanceof ApiError && error.status === 401) {
-            navigate('/login', { replace: true })
+            navigate('/session-expired', { replace: true })
           }
         }
       } catch (error) {
         if (!active) return
         if (error instanceof ApiError && error.status === 401) {
-          navigate('/login', { replace: true })
+          navigate('/session-expired', { replace: true })
           return
         }
+        setLoadErrorKind(getApiErrorKind(error))
         setLoadError(
           getApiErrorMessage(error, '팀 목록을 불러오지 못했습니다. 다시 시도해 주세요.'),
         )
@@ -270,7 +281,7 @@ export default function TeamListPage() {
       } catch (error) {
         if (!active) return
         if (error instanceof ApiError && error.status === 401) {
-          navigate('/login', { replace: true })
+          navigate('/session-expired', { replace: true })
           return
         }
         console.error('[API] 팀 목록을 자동 새로고침하지 못했습니다.', error)
@@ -307,7 +318,7 @@ export default function TeamListPage() {
       } catch (error) {
         if (!active) return
         if (error instanceof ApiError && error.status === 401) {
-          navigate('/login', { replace: true })
+          navigate('/session-expired', { replace: true })
           return
         }
         console.error('[API] 팀 가입 신청 목록을 새로고침하지 못했습니다.', error)
@@ -357,7 +368,7 @@ export default function TeamListPage() {
       } catch (error) {
         if (!active) return
         if (error instanceof ApiError && error.status === 401) {
-          navigate('/login', { replace: true })
+          navigate('/session-expired', { replace: true })
           return
         }
         console.error('[API] 열린 팀 설정을 자동 새로고침하지 못했습니다.', error)
@@ -409,7 +420,7 @@ export default function TeamListPage() {
       } catch (error) {
         if (!active) return
         if (error instanceof ApiError && error.status === 401) {
-          navigate('/login', { replace: true })
+          navigate('/session-expired', { replace: true })
           return
         }
         console.error('[API] 팀 참가 승인 상태를 확인하지 못했습니다.', error)
@@ -445,7 +456,7 @@ export default function TeamListPage() {
       await saveTeamOrder(orderedTeams.map((team) => team.id))
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        navigate('/login', { replace: true })
+        navigate('/session-expired', { replace: true })
         return
       }
       setNotice(getApiErrorMessage(error, '정렬 순서를 저장하지 못했습니다.'))
@@ -479,7 +490,7 @@ export default function TeamListPage() {
       setSettingsVersion((version) => version + 1)
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        navigate('/login', { replace: true })
+        navigate('/session-expired', { replace: true })
         return
       }
       setSettingsError(getApiErrorMessage(error, '팀 설정 정보를 불러오지 못했습니다.'))
@@ -507,7 +518,7 @@ export default function TeamListPage() {
       setNotice('팀을 만들었습니다.')
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        navigate('/login', { replace: true })
+        navigate('/session-expired', { replace: true })
       }
       throw error
     }
@@ -524,7 +535,7 @@ export default function TeamListPage() {
       setNotice('팀 참가 요청을 보냈습니다. 팀장의 승인을 기다려 주세요.')
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        navigate('/login', { replace: true })
+        navigate('/session-expired', { replace: true })
       }
       throw error
     }
@@ -557,7 +568,7 @@ export default function TeamListPage() {
       setNotice('팀 설정을 저장했습니다.')
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        navigate('/login', { replace: true })
+        navigate('/session-expired', { replace: true })
         return
       }
       setSettingsError(
@@ -578,7 +589,7 @@ export default function TeamListPage() {
       setSettingsMessage('팀 프로필 이미지를 불러왔습니다. 변경사항 저장을 눌러 적용해 주세요.')
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        navigate('/login', { replace: true })
+        navigate('/session-expired', { replace: true })
         return
       }
       setSettingsError(
@@ -610,7 +621,7 @@ export default function TeamListPage() {
       setSettingsMessage('멤버 권한을 변경했습니다.')
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        navigate('/login', { replace: true })
+        navigate('/session-expired', { replace: true })
         return
       }
       try {
@@ -660,7 +671,7 @@ export default function TeamListPage() {
       setSettingsMessage('팀장을 이관했습니다. 최신 권한 정보를 반영했습니다.')
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        navigate('/login', { replace: true })
+        navigate('/session-expired', { replace: true })
         return
       }
       setSettingsError(getApiErrorMessage(error, '팀장을 이관하지 못했습니다.'))
@@ -686,7 +697,7 @@ export default function TeamListPage() {
       setNotice('팀에서 나왔습니다.')
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        navigate('/login', { replace: true })
+        navigate('/session-expired', { replace: true })
         return
       }
       setSettingsError(getApiErrorMessage(error, '팀에서 나가지 못했습니다.'))
@@ -719,7 +730,7 @@ export default function TeamListPage() {
       setSettingsMessage(`${member.name}님에게 경고를 추가했습니다.`)
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        navigate('/login', { replace: true })
+        navigate('/session-expired', { replace: true })
         return
       }
       setSettingsError(getApiErrorMessage(error, '멤버 경고를 등록하지 못했습니다.'))
@@ -751,7 +762,7 @@ export default function TeamListPage() {
       setSettingsMessage(`${member.name}님을 팀에서 내보냈습니다.`)
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        navigate('/login', { replace: true })
+        navigate('/session-expired', { replace: true })
         return
       }
       setSettingsError(getApiErrorMessage(error, '팀원을 내보내지 못했습니다.'))
@@ -785,7 +796,7 @@ export default function TeamListPage() {
       setSettingsMessage(accept ? '가입 신청을 승인했습니다.' : '가입 신청을 거절했습니다.')
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        navigate('/login', { replace: true })
+        navigate('/session-expired', { replace: true })
         return
       }
       setSettingsError(getApiErrorMessage(error, '가입 신청을 처리하지 못했습니다.'))
@@ -806,7 +817,7 @@ export default function TeamListPage() {
       setNotice('팀을 삭제했습니다.')
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        navigate('/login', { replace: true })
+        navigate('/session-expired', { replace: true })
         return
       }
       setSettingsError(getApiErrorMessage(error, '팀을 삭제하지 못했습니다.'))
@@ -866,18 +877,30 @@ export default function TeamListPage() {
               팀 목록을 불러오는 중입니다.
             </div>
           ) : loadError ? (
-            <div className="px-5 py-16 text-center md:px-[70px]">
-              <p role="alert" className="text-[16px] text-[#6b7280]">
-                {loadError}
-              </p>
-              <button
-                type="button"
-                onClick={() => setReloadCount((count) => count + 1)}
-                className="mt-4 rounded-lg bg-[#2563eb] px-5 py-2 text-sm font-semibold text-white hover:bg-[#1d4ed8]"
-              >
-                다시 시도
-              </button>
-            </div>
+            <ErrorState
+              {...(loadErrorKind === 'request'
+                ? {
+                    title: '팀 목록을 불러오지 못했어요',
+                    description: loadError,
+                    icon: 'alert' as const,
+                  }
+                : errorContent[loadErrorKind])}
+              size="section"
+              className="mx-auto max-w-[1372px] px-5 md:px-[70px]"
+              actions={
+                loadErrorKind === 'forbidden' || loadErrorKind === 'notFound'
+                  ? []
+                  : [
+                      {
+                        label: '다시 시도',
+                        onClick: () => {
+                          setLoading(true)
+                          setReloadCount((count) => count + 1)
+                        },
+                      },
+                    ]
+              }
+            />
           ) : sortedTeams.length > 0 ? (
             <div className="grid grid-cols-1 justify-items-center gap-x-[64px] gap-y-[40px] px-5 max-md:gap-y-6 min-[1004px]:grid-cols-2 min-[1280px]:grid-cols-3 md:px-[40px]">
               {sortedTeams.map((team) => (

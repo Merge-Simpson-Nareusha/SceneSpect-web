@@ -1,14 +1,6 @@
 import { resolveMediaResourceUrl } from './mediaUrl'
-
-export class ApiError extends Error {
-  status: number
-
-  constructor(message: string, status: number) {
-    super(message)
-    this.name = 'ApiError'
-    this.status = status
-  }
-}
+import { ApiError } from './errors'
+export { ApiError, getApiErrorKind, getApiErrorMessage, getApiErrorStatus } from './errors'
 
 type ApiRequestOptions = Omit<RequestInit, 'body'> & {
   body?: unknown
@@ -169,14 +161,4 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     if (error instanceof ApiError) throw error
     throw new ApiError('서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.', 0)
   }
-}
-
-export function getApiErrorMessage(error: unknown, fallback: string) {
-  if (!(error instanceof ApiError))
-    return error instanceof Error ? error.message || fallback : fallback
-  if (error.status === 401) return '로그인이 만료되었습니다. 다시 로그인해 주세요.'
-  if (error.status === 403) return '이 작업을 수행할 권한이 없습니다.'
-  if (error.status === 409) return '이미 사용 중인 팀 이름입니다.'
-  if (error.status === 0) return fallback
-  return error.message || fallback
 }

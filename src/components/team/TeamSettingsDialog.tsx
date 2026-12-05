@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { commonStyles } from '../common/styles'
+import InlineFeedback from '../feedback/InlineFeedback'
 import TeamAvatar from './TeamAvatar'
 import TeamCreateButton from './TeamCreateButton'
 import TeamMemberRow from './TeamMemberRow'
@@ -109,7 +110,7 @@ function SettingsContent({
 }: Omit<TeamSettingsDialogProps, 'open'>) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const avatarInputRef = useRef<HTMLInputElement>(null)
-  const saveErrorRef = useRef<HTMLParagraphElement>(null)
+  const saveErrorRef = useRef<HTMLDivElement>(null)
   const footerRef = useRef<HTMLElement>(null)
   const [initialValue] = useState(value)
   const [view, setView] = useState(initialView)
@@ -417,13 +418,12 @@ function SettingsContent({
                     />
                   )}
                   {validationError?.field === field.key && (
-                    <p
+                    <InlineFeedback
                       id={`${id}-${field.key}-error`}
-                      role="alert"
+                      message={validationError.message}
+                      variant="inline"
                       className="text-[14px] leading-[normal] text-[#ef4444]"
-                    >
-                      {validationError.message}
-                    </p>
+                    />
                   )}
                 </div>
               ))}
@@ -580,27 +580,27 @@ function SettingsContent({
             </div>
           )}
           {statusMessage && (
-            <p role="status" className="px-[10px] text-[14px] text-[#2563eb]">
-              {statusMessage}
-            </p>
+            <InlineFeedback
+              message={statusMessage}
+              tone="info"
+              variant="inline"
+              className="px-[10px] text-[14px]"
+            />
           )}
           {saveError && (
-            <p
+            <InlineFeedback
               ref={saveErrorRef}
-              role="alert"
               tabIndex={-1}
-              className={`mx-[10px] rounded-[8px] border border-[#fecaca] bg-[#fef2f2] px-[12px] py-[14px] text-[16px] font-medium text-[#dc2626] ${commonStyles.focus}`}
-            >
-              {saveError}
-            </p>
+              message={saveError}
+              className={`mx-[10px] px-[12px] py-[14px] text-[16px] leading-[24px] font-medium ${commonStyles.focus}`}
+            />
           )}
           {closeNotice && (
-            <p
-              role="alert"
-              className="mx-[10px] rounded-[8px] border border-[#fecaca] bg-[#fef2f2] px-[12px] py-[14px] text-[16px] font-medium text-[#dc2626]"
-            >
-              {closeNotice}
-            </p>
+            <InlineFeedback
+              message={closeNotice}
+              tone="warning"
+              className="mx-[10px] px-[12px] py-[14px] text-[16px] leading-[24px] font-medium"
+            />
           )}
           <footer
             ref={footerRef}

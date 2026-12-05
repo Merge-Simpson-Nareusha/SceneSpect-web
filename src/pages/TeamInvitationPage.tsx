@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import scenespectLogo from '../assets/logos/scenespect-logo-full.svg'
 import Button from '../components/auth/Button'
+import { ExceptionState, InlineFeedback } from '../components/feedback'
 import { ApiError, getApiErrorMessage } from '../services/api'
 import { getCurrentUser } from '../services/auth'
 import {
@@ -22,6 +23,7 @@ export default function TeamInvitationPage() {
     verified?: boolean
   } | null>(null)
   const [error, setError] = useState('')
+  const [inviteFailure, setInviteFailure] = useState<'expired' | 'invalid' | null>(null)
   const [checking, setChecking] = useState(true)
   const [submitting, setSubmitting] = useState(false)
 
@@ -56,6 +58,7 @@ export default function TeamInvitationPage() {
     if (!hasInvite || !account?.verified || submitting) return
     setSubmitting(true)
     setError('')
+    setInviteFailure(null)
     try {
       const { teamId } = await acceptTeamInvitation(token)
       clearPendingTeamInvitation()
@@ -64,7 +67,12 @@ export default function TeamInvitationPage() {
       if (reason instanceof ApiError && reason.status === 401) {
         setAccount({})
       } else {
-        if (reason instanceof ApiError && reason.status === 410) clearPendingTeamInvitation()
+        if (reason instanceof ApiError && reason.status === 410) {
+          clearPendingTeamInvitation()
+          setInviteFailure('expired')
+        } else if (reason instanceof ApiError && reason.status === 404) {
+          setInviteFailure('invalid')
+        }
         setError(
           reason instanceof ApiError && reason.status === 403
             ? '초대받은 이메일을 인증한 계정으로 로그인해 주세요.'
@@ -81,7 +89,9 @@ export default function TeamInvitationPage() {
       <img src={scenespectLogo} alt="SceneSpect" className="w-36" />
       <h1 className="text-3xl font-semibold">팀 초대</h1>
       {!hasInvite ? (
-        <p role="status">{error || '유효한 초대 링크가 필요합니다.'}</p>
+        <ExceptionState kind="invalidInvitation" reason="invalid" />
+      ) : inviteFailure ? (
+        <ExceptionState kind="invalidInvitation" reason={inviteFailure} />
       ) : checking ? (
         <p role="status">로그인 상태를 확인하고 있습니다.</p>
       ) : (
@@ -97,9 +107,7 @@ export default function TeamInvitationPage() {
             <p>초대 메일을 받은 주소로 로그인하거나 가입하고 이메일을 인증해 주세요.</p>
           )}
           {error && (
-            <p role="alert" className="text-sm text-[#b42318]">
-              {error}
-            </p>
+            <InlineFeedback message={error} />
           )}
           <div className="flex flex-wrap gap-4 text-sm font-medium text-[#2563eb]">
             <Link to="/login">{account?.email ? '다른 계정으로 로그인' : '로그인'}</Link>
@@ -107,13 +115,15 @@ export default function TeamInvitationPage() {
           </div>
         </>
       )}
-      <Link
-        to="/teams"
-        onClick={clearPendingTeamInvitation}
-        className="w-fit text-sm text-[#555f6e] underline underline-offset-2"
-      >
-        내 팀으로 돌아가기
-      </Link>
+      {hasInvite && !inviteFailure && (
+        <Link
+          to="/teams"
+          onClick={clearPendingTeamInvitation}
+          className="w-fit text-sm text-[#555f6e] underline underline-offset-2"
+        >
+          내 팀으로 돌아가기
+        </Link>
+      )}
     </section>
   )
 }

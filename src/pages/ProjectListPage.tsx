@@ -14,7 +14,9 @@ import type { TeamSort } from '../components/team/types'
 import { commonStyles } from '../components/common/styles'
 import { getCachedUser, logout } from '../services/auth'
 import { getTeam, type ApiTeamMember, type ApiTeamRole } from '../services/teams'
-import { ApiError, getApiErrorMessage } from '../services/api'
+import ErrorPage from './ErrorPage'
+import { ApiError, getApiErrorKind, getApiErrorMessage } from '../services/api'
+import type { PageErrorKind } from '../services/errors'
 import { getLocalProject, setLocalProject, type LocalProject } from '../services/localProjects'
 import {
   createTeamProject,
@@ -198,6 +200,7 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
   const [retryingProjectId, setRetryingProjectId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [listError, setListError] = useState('')
+  const [pageErrorKind, setPageErrorKind] = useState<PageErrorKind | null>(null)
   const [loading, setLoading] = useState(Boolean(teamId))
   const [reloadKey, setReloadKey] = useState(0)
   const user = getCachedUser()
@@ -313,9 +316,11 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
         (reason: unknown) => {
           if (!active) return
           if (reason instanceof ApiError && reason.status === 401) {
-            navigate('/login', { replace: true })
+            navigate('/session-expired', { replace: true })
             return
           }
+          const kind = getApiErrorKind(reason)
+          if (kind !== 'request' && kind !== 'sessionExpired') setPageErrorKind(kind)
           setListError(getApiErrorMessage(reason, '프로젝트 목록을 불러오지 못했습니다.'))
         },
       )
@@ -340,9 +345,11 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
       (reason: unknown) => {
         if (!active) return
         if (reason instanceof ApiError && reason.status === 401) {
-          navigate('/login', { replace: true })
+          navigate('/session-expired', { replace: true })
           return
         }
+        const kind = getApiErrorKind(reason)
+        if (kind !== 'request' && kind !== 'sessionExpired') setPageErrorKind(kind)
         setError(getApiErrorMessage(reason, '팀 정보를 불러오지 못했습니다.'))
       },
     )
@@ -386,6 +393,10 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
       throw logoutError
     }
     navigate('/login', { replace: true })
+  }
+
+  if (pageErrorKind) {
+    return <ErrorPage kind={pageErrorKind} onRetry={() => window.location.reload()} />
   }
 
   return (

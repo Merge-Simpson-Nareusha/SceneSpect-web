@@ -6,7 +6,9 @@ import '../index.css'
 if (import.meta.env.DEV) {
   const preview = new URLSearchParams(window.location.search).get('preview')
   document.title =
-    preview === 'project-list'
+    preview === 'errors'
+      ? 'SceneSpect · 오류 화면 미리보기'
+      : preview === 'project-list'
       ? 'SceneSpect · 프로젝트 목록 미리보기'
       : preview === 'project-settings'
         ? 'SceneSpect · 07 프로젝트 설정 컴포넌트 미리보기'
@@ -29,7 +31,9 @@ if (import.meta.env.DEV) {
                         : 'SceneSpect · 00 공통 컴포넌트 미리보기'
 
   const { default: Preview } =
-    preview === 'project-list'
+    preview === 'errors'
+      ? await import('./ErrorPreviewPage')
+      : preview === 'project-list'
       ? await import('./ProjectListPreviewPage')
       : preview === 'project-settings'
         ? await import('./ProjectSettingsPreviewPage')

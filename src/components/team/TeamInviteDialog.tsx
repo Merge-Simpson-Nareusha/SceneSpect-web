@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { ApiError, getApiErrorMessage } from '../../services/api'
+import InlineFeedback from '../feedback/InlineFeedback'
 import { commonStyles } from '../common/styles'
 import TeamCreateButton from './TeamCreateButton'
 
@@ -19,7 +20,10 @@ export default function TeamInviteDialog({
   const dialogRef = useRef<HTMLDialogElement>(null)
   const emailInputId = useId()
   const [email, setEmail] = useState('')
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState<{
+    message: string
+    tone: 'error' | 'success' | 'info'
+  } | null>(null)
   const [sending, setSending] = useState(false)
 
   useEffect(() => {
@@ -40,17 +44,19 @@ export default function TeamInviteDialog({
     if (!normalizedEmail || !onInviteEmail || sending) return
 
     setSending(true)
-    setMessage('')
+    setMessage(null)
     try {
       await onInviteEmail(normalizedEmail)
       setEmail('')
-      setMessage('초대 메일을 보냈습니다.')
+      setMessage({ message: '초대 메일을 보냈습니다.', tone: 'success' })
     } catch (error) {
-      setMessage(
-        error instanceof ApiError && error.status === 409
-          ? '이미 팀에 가입된 이메일입니다.'
-          : getApiErrorMessage(error, '초대 메일을 보내지 못했습니다.'),
-      )
+      setMessage({
+        message:
+          error instanceof ApiError && error.status === 409
+            ? '이미 팀에 가입된 이메일입니다.'
+            : getApiErrorMessage(error, '초대 메일을 보내지 못했습니다.'),
+        tone: 'error',
+      })
     } finally {
       setSending(false)
     }
@@ -60,9 +66,9 @@ export default function TeamInviteDialog({
     if (!teamCode) return
     try {
       await navigator.clipboard.writeText(teamCode)
-      setMessage('팀 코드를 복사했습니다.')
+      setMessage({ message: '팀 코드를 복사했습니다.', tone: 'success' })
     } catch {
-      setMessage('코드를 복사할 수 없습니다. 직접 복사해 주세요.')
+      setMessage({ message: '코드를 복사할 수 없습니다. 직접 복사해 주세요.', tone: 'error' })
     }
   }
 
@@ -125,21 +131,15 @@ export default function TeamInviteDialog({
               value={email}
               onChange={(event) => {
                 setEmail(event.currentTarget.value)
-                setMessage('')
+                setMessage(null)
               }}
               placeholder="example@email.com"
               disabled={!onInviteEmail || sending}
               className={`h-12 w-full rounded-lg border border-[#e3e6eb] px-3 text-base font-normal outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20 sm:px-4 sm:text-lg ${commonStyles.focus}`}
             />
-            <div className="h-[28px] overflow-hidden" aria-live="polite">
+            <div className="min-h-[28px]">
               {message && (
-                <p
-                  role="status"
-                  title={message}
-                  className="line-clamp-1 pt-1 text-sm text-[#2563eb]"
-                >
-                  {message}
-                </p>
+                <InlineFeedback message={message.message} tone={message.tone} variant="inline" />
               )}
             </div>
           </section>
