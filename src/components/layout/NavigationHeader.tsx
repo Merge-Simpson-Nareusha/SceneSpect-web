@@ -41,7 +41,7 @@ export default function NavigationHeader(props: NavigationHeaderProps) {
       className={`${sticky ? 'sticky top-0 z-50' : 'relative z-10'} w-full bg-white/80 text-[#16181d] backdrop-blur-[20px] ${className}`}
     >
       <div
-        className={`mx-auto grid min-h-[80px] max-w-[1512px] grid-cols-[minmax(0,1fr)_minmax(0,160px)] grid-rows-[56px_auto] items-center gap-x-[16px] gap-y-1 px-5 py-[12px] lg:h-[80px] lg:grid-cols-[minmax(164px,1fr)_auto_minmax(164px,1fr)] lg:grid-rows-1 lg:gap-x-[24px] lg:gap-y-0 lg:px-[clamp(24px,3.97vw,60px)] ${mobileLinks.length ? '' : 'max-lg:grid-rows-[56px]'}`}
+        className={`mx-auto grid min-h-[80px] w-full grid-cols-[minmax(0,1fr)_minmax(0,160px)] grid-rows-[56px_auto] items-center gap-x-[16px] gap-y-1 px-5 py-[12px] lg:h-[80px] lg:grid-cols-[minmax(164px,1fr)_auto_minmax(164px,1fr)] lg:grid-rows-1 lg:gap-x-[24px] lg:gap-y-0 ${props.analysisTheme ? 'max-w-[1512px] lg:px-[clamp(24px,3.97vw,60px)]' : 'sm:px-6 xl:px-8 2xl:px-10'} ${mobileLinks.length ? '' : 'max-lg:grid-rows-[56px]'}`}
       >
         <a
           href={homeHref}
@@ -63,11 +63,14 @@ export default function NavigationHeader(props: NavigationHeaderProps) {
           <BrandLogo
             width={164}
             decorative
-            className={`${logoSize}${props.analysisTheme ? ' intro-nav__logo--default' : ''}`}
+            className={`${logoSize}${props.analysisTheme ? ' intro-nav__logo--default' : ' account-theme-logo-light'}`}
           />
-          {props.analysisTheme && (
-            <BrandLogo variant="fullOnDark" width={164} decorative className={`${logoSize} intro-nav__logo--dark`} />
-          )}
+          <BrandLogo
+            variant="fullOnDark"
+            width={164}
+            decorative
+            className={`${logoSize} ${props.analysisTheme ? 'intro-nav__logo--dark' : 'account-theme-logo-dark hidden'}`}
+          />
         </a>
         <nav
           aria-label="주 메뉴"
@@ -105,8 +108,8 @@ export default function NavigationHeader(props: NavigationHeaderProps) {
               align="end"
               userName={props.userName}
               email={props.email}
-              profileHref={props.profileHref}
-              settingsHref={props.settingsHref}
+              profileHref={props.profileHref ?? '/mypage'}
+              settingsHref={props.settingsHref ?? '/settings'}
               onLogout={props.onLogout}
               {...accountState}
             />

@@ -46,9 +46,10 @@ export type ProjectUpdatePayload = {
   status?: ApiProjectStatus
 }
 
-export function getTeamProjects(teamId: string) {
+export function getTeamProjects(teamId: string, signal?: AbortSignal) {
   return apiRequest<{ projects: ApiProject[] }>(
     `/api/v1/teams/${encodeURIComponent(teamId)}/projects`,
+    { signal },
   )
 }
 

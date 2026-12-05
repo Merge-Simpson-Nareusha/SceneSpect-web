@@ -32,7 +32,7 @@ export default function BrandLogo({
       alt={decorative ? '' : 'SceneSpect'}
       width={renderedWidth}
       height={(renderedWidth * logo.height) / logo.width}
-      style={{ '--brand-logo-width': renderedWidth } as CSSProperties}
+      style={{ '--brand-logo-width': `${renderedWidth}px` } as CSSProperties}
       className={`brand-logo block shrink-0 object-contain ${className}`}
     />
   )

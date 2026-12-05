@@ -1,0 +1,91 @@
+/* App surfaces share the account preference. The introduction and theme swatches keep their own artwork palettes. */
+:root[data-color-scheme='dark'] #site-page-content:not(:has(.intro-page)) {
+  --theme-canvas: #151922;
+  --theme-surface: #202632;
+  --theme-raised: #2b3443;
+  --theme-border: #3d4859;
+  --theme-text: #f1f5f9;
+  --theme-muted: #b1bdce;
+  --theme-link: #8fb5ff;
+  color-scheme: dark;
+  background-color: var(--theme-canvas);
+  color: var(--theme-text);
+
+  & [class~='bg-[#f5f6f8]'],
+  & [class~='bg-[#f8fafc]'] {
+    background-color: var(--theme-canvas);
+  }
+
+  & [class~='bg-white']:not([data-theme-preview] *),
+  & [class~='bg-white/80'] {
+    background-color: var(--theme-surface);
+  }
+
+  & :is([class~='bg-[#edf2ff]'], [class~='bg-[#f1f5f9]'], [class~='bg-[#eff5ff]']),
+  &
+    :is(
+      [class~='hover:bg-[#f8faff]'],
+      [class~='hover:bg-white/70'],
+      [class~='hover:bg-[#f1f5f9]'],
+      [class~='hover:bg-[#e2e8f0]']
+    ):hover {
+    background-color: var(--theme-raised);
+  }
+
+  &
+    :is(
+      [class~='border-[#e4e8ef]'],
+      [class~='border-[#e8ebf0]'],
+      [class~='border-[#e5e7eb]'],
+      [class~='border-[#f1f5f9]'],
+      [class~='border-[#cbd3e0]'],
+      [class~='divide-[#edf0f4]'] > :not(:last-child)
+    ) {
+    border-color: var(--theme-border);
+  }
+
+  &
+    :is(
+      [class~='text-[#171a21]'],
+      [class~='text-[#16181d]'],
+      [class~='text-[#16181D]'],
+      [class~='hover:text-[#16181D]']:hover
+    ) {
+    color: var(--theme-text);
+  }
+
+  &
+    :is(
+      [class~='text-[#646e7c]'],
+      [class~='text-[#6e7887]'],
+      [class~='text-[#475364]'],
+      [class~='text-[#555]'],
+      [class~='text-[#777]'],
+      [class~='text-[#6b7280]'],
+      [class~='text-[#6B7280]'],
+      [class~='text-[#838a94]'],
+      [class~='text-[#807d7d]']
+    ) {
+    color: var(--theme-muted);
+  }
+
+  & :is([class~='text-[#2864e9]'], [class~='text-[#2563eb]'], [class~='text-[#2563EB]']) {
+    color: var(--theme-link);
+  }
+
+  & [class~='text-[#b42318]'] {
+    color: #fca5a5;
+  }
+
+  & .account-theme-icon {
+    filter: brightness(0) invert(1);
+  }
+
+  & .account-theme-logo-light {
+    display: none;
+  }
+
+  & .account-theme-logo-dark {
+    display: block;
+  }
+}

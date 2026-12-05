@@ -11,7 +11,10 @@ import {
   passwordResetWindowName,
 } from '../services/passwordResetPopup'
 
-function PasswordResetPage() {
+function PasswordResetPage({ requestReset = requestPasswordReset, onClose }: {
+  requestReset?: typeof requestPasswordReset
+  onClose?: () => void
+} = {}) {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
@@ -44,7 +47,7 @@ function PasswordResetPage() {
     setError('')
     setNotice('')
     try {
-      const response = await requestPasswordReset(email.trim())
+      const response = await requestReset(email.trim())
       setNotice(response.message)
     } catch (requestError) {
       setError(
@@ -108,6 +111,7 @@ function PasswordResetPage() {
           <button
             type="button"
             onClick={() => {
+              if (onClose) return onClose()
               if (window.opener) window.close()
               navigate('/login', { replace: true })
             }}

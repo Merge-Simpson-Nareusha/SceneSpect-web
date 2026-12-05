@@ -14,6 +14,10 @@ import TeamInvitationPage from './pages/TeamInvitationPage'
 import OAuthCallbackPage from './pages/OAuthCallbackPage'
 import OAuthSignupPage from './pages/OAuthSignupPage'
 import OAuthErrorPage from './pages/OAuthErrorPage'
+import MyPage from './pages/MyPage'
+import PersonalSettingsPage from './pages/PersonalSettingsPage'
+import { changeAccountPassword } from './services/auth'
+import DisplayThemeSync from './components/layout/DisplayThemeSync'
 import SiteScrollbar from './components/layout/SiteScrollbar'
 import { teamInvitationPath } from './services/pendingTeamInvitation'
 
@@ -25,6 +29,7 @@ const ProjectSettingsFlowPreview = import.meta.env.DEV
 function App() {
   return (
     <BrowserRouter>
+      <DisplayThemeSync />
       <main id="site-page-content" className="min-h-svh">
         <Routes>
           <Route path="/" element={<IntroPage />} />
@@ -37,6 +42,12 @@ function App() {
           <Route path="/oauth/error" element={<OAuthErrorPage />} />
           <Route path="/password/forgot" element={<PasswordResetPage />} />
           <Route path="/password/reset" element={<PasswordChangePage />} />
+          <Route path="/mypage" element={<MyPage />} />
+          <Route
+            path="/settings/password"
+            element={<PasswordChangePage changeAuthenticatedPassword={changeAccountPassword} />}
+          />
+          <Route path="/settings/:section?" element={<PersonalSettingsPage />} />
           <Route path="/teams" element={<TeamListPage />} />
           <Route path={teamInvitationPath} element={<TeamInvitationPage />} />
           <Route path="/teams/:teamId/projects" element={<ProjectListPage />} />

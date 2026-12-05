@@ -8,7 +8,7 @@ import {
   type DragEvent,
   type KeyboardEvent,
 } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useHref, useLocation, useNavigate, useParams } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import { SIGNED_IN_NAVIGATION_LINKS } from '../components/layout/navigationLinks'
 import uploadIcon from '../assets/icons/project-work/upload.svg'
@@ -21,7 +21,7 @@ import ReviewPlayerControls from '../components/project-work/ReviewPlayerControl
 import playerStyles from '../components/project-work/ReviewPlayer.module.css'
 import { ProjectSettingsDialog, type ProjectSettingsValue } from '../components/project-settings'
 import type { ProjectStatus } from '../components/project/projectStatuses'
-import { getCachedUser, logout } from '../services/auth'
+import { getCachedUser, logout, type AuthUser } from '../services/auth'
 import { ApiError, getApiErrorMessage } from '../services/api'
 import { getLocalProject, updateLocalProject } from '../services/localProjects'
 import {
@@ -60,7 +60,7 @@ type WorkRouteState = {
   teamName?: string
   listPath?: string
 }
-type ReviewIssue = {
+export type ReviewIssue = {
   id: string
   time: number | null
   endMs?: number | null
@@ -143,19 +143,29 @@ const handleChecklistKey = (
   }
 }
 
-export default function ProjectWorkPage() {
+export default function ProjectWorkPage({
+  account, initialIssues = [], initialDraft, projectName,
+}: {
+  account?: { user: AuthUser; onLogout: () => void }
+  initialIssues?: ReviewIssue[]
+  initialDraft?: LocalVideo
+  projectName?: string
+} = {}) {
   const location = useLocation()
   const navigate = useNavigate()
   const { projectId: pathProjectId } = useParams()
   const routeState = location.state as WorkRouteState | null
   const projectId = pathProjectId ?? routeState?.projectId
   const serverBacked = Boolean(pathProjectId || (routeState?.serverBacked && routeState.projectId))
-  const initialVideo = routeState?.draftVideo
+  const initialVideo = initialDraft ?? routeState?.draftVideo
   const initialProject =
     routeState?.teamKey && routeState.projectId
       ? getLocalProject(routeState.teamKey, routeState.projectId)
       : undefined
-  const user = getCachedUser()
+  const user = account?.user ?? getCachedUser()
+  const profileHref = useHref('/mypage')
+  const settingsHref = useHref('/settings')
+  const teamsHref = useHref('/teams')
   const inputRef = useRef<HTMLInputElement>(null)
   const revisionInputRef = useRef<HTMLInputElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -215,7 +225,7 @@ export default function ProjectWorkPage() {
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null)
   const [thumbnailSaving, setThumbnailSaving] = useState(false)
   const [thumbnailError, setThumbnailError] = useState('')
-  const [localIssues, setLocalIssues] = useState<ReviewIssue[]>([])
+  const [localIssues, setLocalIssues] = useState<ReviewIssue[]>(initialIssues)
   const [issueList, setIssueList] = useState<{
     scope: string
     issues: ReviewIssue[]
@@ -223,6 +233,7 @@ export default function ProjectWorkPage() {
   } | null>(null)
   const [issueLoadAttempt, setIssueLoadAttempt] = useState(0)
   const savingReview = useRef(false)
+  const issueWriteRevision = useRef(0)
   const [reviewSave, setReviewSave] = useState<{
     scope: string
     status: 'saving' | 'saved' | 'error'
@@ -244,7 +255,7 @@ export default function ProjectWorkPage() {
   const issueListReady = !serverBacked || Boolean(activeIssueList && !activeIssueList.error)
   const reviewSaveState = reviewSave?.scope === issueScope ? reviewSave : null
   const reviewSaving = reviewSaveState?.status === 'saving'
-  const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null)
+  const [selectedIssueId, setSelectedIssueId] = useState<string | null>(initialIssues[0]?.id ?? null)
   const [issueFormOpen, setIssueFormOpen] = useState(false)
   const [issueDraftTime, setIssueDraftTime] = useState<number | null>(null)
   const [issueTitle, setIssueTitle] = useState('')
@@ -486,23 +497,50 @@ export default function ProjectWorkPage() {
   useEffect(() => {
     if (!issueScope || !projectId || !issueVersionId) return
     const controller = new AbortController()
-    getVersionIssues(projectId, issueVersionId, controller.signal)
-      .then(({ issues }) => {
-        if (!controller.signal.aborted) {
+    let fetching = false
+    const refreshIssues = async () => {
+      if (fetching || savingReview.current || document.visibilityState !== 'visible') return
+      fetching = true
+      const revision = issueWriteRevision.current
+      // A response started before a local write can contain an older list.
+      const isCurrent = () =>
+        !controller.signal.aborted && revision === issueWriteRevision.current
+      try {
+        const { issues } = await getVersionIssues(projectId, issueVersionId, controller.signal)
+        if (isCurrent()) {
           setIssueList({ scope: issueScope, issues: issues.map(toReviewIssue).sort(byIssueTime) })
         }
-      })
-      .catch((reason: unknown) => {
-        if (!controller.signal.aborted) {
-          setIssueList({
-            scope: issueScope,
-            issues: [],
-            error: getApiErrorMessage(reason, '이슈 목록을 불러오지 못했습니다.'),
-          })
+      } catch (reason) {
+        if (!isCurrent()) return
+        if (reason instanceof ApiError && reason.status === 401) {
+          navigate('/login', { replace: true })
+          return
         }
-      })
-    return () => controller.abort()
-  }, [issueScope, projectId, issueVersionId])
+        const accessLost = reason instanceof ApiError && [403, 404].includes(reason.status)
+        setIssueList((previous) =>
+          !accessLost && previous?.scope === issueScope && !previous.error
+            ? previous
+            : {
+                scope: issueScope,
+                issues: [],
+                error: getApiErrorMessage(reason, '이슈 목록을 불러오지 못했습니다.'),
+              },
+        )
+      } finally {
+        fetching = false
+      }
+    }
+    void refreshIssues()
+    const intervalId = window.setInterval(refreshIssues, 5000)
+    window.addEventListener('focus', refreshIssues)
+    document.addEventListener('visibilitychange', refreshIssues)
+    return () => {
+      controller.abort()
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', refreshIssues)
+      document.removeEventListener('visibilitychange', refreshIssues)
+    }
+  }, [issueScope, projectId, issueVersionId, navigate])
 
   const saveChecklist = async (
     next: ApiChecklistItem[],
@@ -893,7 +931,10 @@ export default function ProjectWorkPage() {
   const saveReviewChange = async (operation: () => Promise<void>, errorMessage: string) => {
     if (savingReview.current || revisionSaving || changingVersionId || !issueListReady) return
     savingReview.current = true
-    if (serverBacked) setReviewSave({ scope: issueScope, status: 'saving' })
+    if (serverBacked) {
+      issueWriteRevision.current += 1
+      setReviewSave({ scope: issueScope, status: 'saving' })
+    }
     try {
       await operation()
       if (serverBacked) setReviewSave({ scope: issueScope, status: 'saved' })
@@ -1024,10 +1065,12 @@ export default function ProjectWorkPage() {
           auth="signedIn"
           userName={user.nickname}
           email={user.email}
-          onLogout={handleLogout}
-          homeHref={listPath}
+          onLogout={account?.onLogout ?? handleLogout}
+          homeHref={account ? teamsHref : listPath}
           onHomeClick={() => navigate(listPath)}
-          links={SIGNED_IN_NAVIGATION_LINKS}
+          profileHref={profileHref}
+          settingsHref={settingsHref}
+          links={account ? [{ label: '내 팀', href: teamsHref }] : SIGNED_IN_NAVIGATION_LINKS}
         />
       ) : (
         <NavigationHeader
@@ -1039,7 +1082,7 @@ export default function ProjectWorkPage() {
         />
       )}
 
-      <main className="mx-auto max-w-[1512px] px-5 pt-[18px] pb-[28px] lg:px-[60px]">
+      <main className="mx-auto max-w-[1920px] px-4 pt-[18px] pb-[28px] sm:px-6 xl:px-8 2xl:px-10">
         <nav aria-label="현재 위치" className="mb-[8px] text-[12px] text-[#6b7280]">
           <Link to={listPath} className="hover:underline">
             {currentTeamName}
@@ -1051,6 +1094,7 @@ export default function ProjectWorkPage() {
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-[28px] font-semibold lg:text-[32px]">
                 {projectNameOverride ??
+                  projectName ??
                   serverProject?.name ??
                   project?.name ??
                   video?.name.replace(/\.[^.]+$/, '') ??
@@ -1149,7 +1193,7 @@ export default function ProjectWorkPage() {
             event.target.value = ''
           }}
         />
-        <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(300px,414px)]">
+        <div className="grid items-start gap-6 min-[1100px]:grid-cols-[minmax(0,1fr)_clamp(300px,25vw,400px)] min-[1100px]:grid-rows-[auto_1fr]">
           <div className="min-w-0">
             {projectLoading && (
               <p
@@ -1173,7 +1217,7 @@ export default function ProjectWorkPage() {
               className={`${playerStyles.player} overflow-hidden rounded-[10px] bg-[#131923] text-white ${dragging ? 'ring-4 ring-[#2563eb]' : ''}`}
             >
               <div
-                className={`${playerStyles.viewport} relative flex w-full items-center justify-center ${video ? 'aspect-[949/473]' : 'aspect-[949/555]'}`}
+                className={`${playerStyles.viewport} relative flex aspect-video w-full items-center justify-center`}
                 style={
                   video && videoFrame?.url === video.url
                     ? { aspectRatio: videoFrame.ratio }
@@ -1275,7 +1319,7 @@ export default function ProjectWorkPage() {
                               : `${timecode} 이슈 ${group.length}개, 누를 때마다 다음 이슈로 이동`
                           }
                           style={{
-                            left: `calc(${markerPercent}% + ${6 - markerPercent * 0.12} * var(--site-pixel, 1px))`,
+                            left: `calc(${markerPercent}% + ${6 - markerPercent * 0.12}px)`,
                           }}
                           className={`group absolute bottom-[7px] z-10 size-6 -translate-x-1/2 rounded-[4px] hover:z-20 focus-visible:z-20 ${commonStyles.focus}`}
                         >
@@ -1331,215 +1375,9 @@ export default function ProjectWorkPage() {
                 {video?.name ?? '선택한 영상 없음'}
               </span>
             </div>
-
-            {activeTab === 'issues' ? (
-              <section className="mt-7">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e3e6eb] pb-4">
-                  <div className="flex items-center gap-3">
-                    <h2 className="text-[20px] font-semibold">선택한 장면</h2>
-                    {selectedIssue && (
-                      <span className="rounded-[6px] bg-[#eff5ff] px-3 py-1 text-[12px] font-medium text-[#2563eb]">
-                        {formatIssueTime(selectedIssue.time)}
-                      </span>
-                    )}
-                  </div>
-                  {selectedIssue && (
-                    <span className="text-[12px] text-[#6b7280]">
-                      {issues.findIndex((issue) => issue.id === selectedIssue.id) + 1} /{' '}
-                      {issues.length}
-                    </span>
-                  )}
-                </div>
-                {video && (
-                  <div className="space-y-4 border-b border-[#e3e6eb] py-5">
-                    <h3 className="text-[21px] font-semibold">AI 검토 의견</h3>
-                    <p className="text-[14px] text-[#6b7280]">
-                      이 영상의 AI 검토 결과는 아직 연결되지 않았습니다.
-                    </p>
-                    <div className="flex flex-wrap gap-2 rounded-[8px] bg-[#f8fafc] px-4 py-3 text-[13px]">
-                      <span className="font-semibold text-[#2563eb]">수정 제안</span>
-                      <span className="text-[#6b7280]">검토 결과가 연결되면 표시됩니다.</span>
-                    </div>
-                    <p className="text-[12px] text-[#6b7280]">
-                      AI 결과는 영상 심사 결과를 보장하지 않는 검토용 조언입니다.
-                    </p>
-                  </div>
-                )}
-                {selectedIssue ? (
-                  <div className="space-y-5 py-5">
-                    {editingIssueId === selectedIssue.id && issueEditor?.placement === 'detail' ? (
-                      <form
-                        className="space-y-3 rounded-[8px] border border-[#e3e6eb] p-4"
-                        onSubmit={(event) => {
-                          event.preventDefault()
-                          saveIssueEdit()
-                        }}
-                      >
-                        <label
-                          htmlFor={`${tabId}-issue-edit`}
-                          className="block text-[13px] font-semibold"
-                        >
-                          이슈 제목
-                        </label>
-                        <input
-                          id={`${tabId}-issue-edit`}
-                          ref={issueEditInputRef}
-                          value={issueEditTitle}
-                          disabled={reviewSaving}
-                          maxLength={200}
-                          onChange={(event) => {
-                            setIssueEditTitle(event.target.value)
-                            setIssueEditError('')
-                          }}
-                          aria-invalid={Boolean(issueEditError)}
-                          className={`w-full rounded-[8px] border border-[#cad5e4] bg-white px-3 py-2.5 text-[14px] ${commonStyles.focus}`}
-                        />
-                        <div className="flex flex-wrap items-center gap-3 text-[13px]">
-                          <span>표시 시점 {formatIssueTime(issueEditTime)}</span>
-                          <button
-                            type="button"
-                            disabled={reviewSaving}
-                            onClick={() => {
-                              videoRef.current?.pause()
-                              setIssueEditTime(videoRef.current?.currentTime ?? currentTime)
-                            }}
-                            className={`text-[#2563eb] hover:underline ${commonStyles.focus}`}
-                          >
-                            현재 재생 위치로 변경
-                          </button>
-                        </div>
-                        {issueEditError && (
-                          <p role="alert" className="text-[12px] text-[#e64c50]">
-                            {issueEditError}
-                          </p>
-                        )}
-                        <div className="flex justify-end gap-2">
-                          <button
-                            type="button"
-                            disabled={reviewSaving}
-                            onClick={() => setIssueEditor(null)}
-                            className={`rounded-[8px] border border-[#e3e6eb] px-4 py-2 text-[13px] ${commonStyles.focus}`}
-                          >
-                            취소
-                          </button>
-                          <button
-                            type="submit"
-                            disabled={reviewSaving || revisionSaving}
-                            className={`rounded-[8px] bg-[#2563eb] px-4 py-2 text-[13px] font-semibold text-white ${commonStyles.focus}`}
-                          >
-                            저장
-                          </button>
-                        </div>
-                      </form>
-                    ) : (
-                      <div className="flex items-start justify-between gap-4">
-                        <div>
-                          <h3 className="text-[21px] font-semibold">{selectedIssue.title}</h3>
-                          <p className="mt-2 text-[14px] text-[#6b7280]">
-                            {selectedIssue.author}님이 남긴 검토 항목입니다.
-                          </p>
-                          {selectedIssue.description && (
-                            <p className="mt-2 text-[14px] break-words whitespace-pre-wrap">
-                              {selectedIssue.description}
-                            </p>
-                          )}
-                        </div>
-                        {selectedIssue.ownerId === ownerId && (
-                          <div className="flex shrink-0 gap-3 text-[12px]">
-                            <button
-                              type="button"
-                              disabled={reviewSaving}
-                              onClick={() => beginIssueEdit(selectedIssue, 'detail')}
-                              aria-label="선택한 이슈 수정"
-                              className={`text-[#2563eb] hover:underline ${commonStyles.focus}`}
-                            >
-                              수정
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => deleteIssue(selectedIssue)}
-                              aria-label="선택한 이슈 삭제"
-                              className={`text-[#6b7280] hover:text-[#e64c50] ${commonStyles.focus}`}
-                            >
-                              삭제
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ) : video ? (
-                  <div className="mt-5 flex min-h-[82px] items-center gap-4 rounded-[8px] bg-[#f8fafc] px-[18px] py-4 text-[13px]">
-                    <span className="flex size-[33px] shrink-0 items-center justify-center rounded-full bg-[#2563eb] font-semibold text-white">
-                      {author.slice(0, 1)}
-                    </span>
-                    <div>
-                      <p className="font-semibold">팀 피드백</p>
-                      <p className="mt-1 text-[#6b7280]">
-                        {issues.length
-                          ? '오른쪽 이슈의 댓글 버튼을 누르면 댓글을 확인할 수 있습니다.'
-                          : '현재 영상 시점에 이슈를 추가하면 코멘트를 남길 수 있습니다.'}
-                      </p>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="py-10 text-center text-[14px] text-[#6b7280]">
-                    영상을 선택하면 해당 장면의 검토 내용을 확인할 수 있습니다.
-                  </p>
-                )}
-                <p className="text-[12px] text-[#6b7280]">
-                  이슈와 코멘트는 이 화면을 벗어나거나 새로고침하면 사라지며 팀원에게 공유되지
-                  않습니다.
-                </p>
-              </section>
-            ) : (
-              <section className="mt-7 space-y-5">
-                <div className="flex items-center justify-between border-b border-[#e3e6eb] pb-4">
-                  <h2 className="text-[20px] font-semibold">현재 영상</h2>
-                  {video && (
-                    <span className="rounded-[6px] bg-[#eff5ff] px-3 py-1 text-[12px] text-[#2563eb]">
-                      Version {String(currentVersion?.versionNumber ?? 1).padStart(2, '0')}
-                    </span>
-                  )}
-                </div>
-                {video ? (
-                  <div className="grid grid-cols-2 gap-5 text-[13px] sm:grid-cols-4">
-                    <div>
-                      <p className="text-[#6b7280]">업로드 버전</p>
-                      <p className="mt-2 font-medium">v{currentVersion?.versionNumber ?? 1}</p>
-                    </div>
-                    <div>
-                      <p className="text-[#6b7280]">영상 길이</p>
-                      <p className="mt-2 font-medium">{formatTime(duration)}</p>
-                    </div>
-                    <div>
-                      <p className="text-[#6b7280]">검토 상태</p>
-                      <p className="mt-2 font-medium">{serverBacked ? '현재 버전' : '로컬 작업'}</p>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="text-[14px] text-[#6b7280]">
-                    영상을 선택하면 버전 정보가 표시됩니다.
-                  </p>
-                )}
-                <div className="rounded-[8px] bg-[#f8fafc] p-[18px] text-[13px]">
-                  <p className="font-semibold">버전 반영 과정</p>
-                  <p className="mt-3 text-[#6b7280]">
-                    {serverBacked
-                      ? '수정본 선택 → 새 버전 등록 → 현재 영상 변경'
-                      : '수정본 선택 → 검토 요청 → 승인 후 버전 기록'}
-                  </p>
-                  <p className="mt-2 text-[12px] text-[#6b7280]">
-                    {serverBacked
-                      ? '수정본을 등록하면 이전 영상은 버전 기록에 남습니다.'
-                      : '현재는 파일을 브라우저에서만 선택할 수 있습니다.'}
-                  </p>
-                </div>
-              </section>
-            )}
           </div>
 
-          <aside className="min-w-0">
+          <aside className="min-w-0 min-[1100px]:col-start-2 min-[1100px]:row-span-2 min-[1100px]:row-start-1">
             <div
               role="tablist"
               aria-label="작업 정보"
@@ -2114,6 +1952,215 @@ export default function ProjectWorkPage() {
               </section>
             )}
           </aside>
+
+          <div className="min-w-0 min-[1100px]:col-start-1 min-[1100px]:row-start-2">
+            {activeTab === 'issues' ? (
+              <section>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e3e6eb] pb-4">
+                  <div className="flex items-center gap-3">
+                    <h2 className="text-[20px] font-semibold">선택한 장면</h2>
+                    {selectedIssue && (
+                      <span className="rounded-[6px] bg-[#eff5ff] px-3 py-1 text-[12px] font-medium text-[#2563eb]">
+                        {formatIssueTime(selectedIssue.time)}
+                      </span>
+                    )}
+                  </div>
+                  {selectedIssue && (
+                    <span className="text-[12px] text-[#6b7280]">
+                      {issues.findIndex((issue) => issue.id === selectedIssue.id) + 1} /{' '}
+                      {issues.length}
+                    </span>
+                  )}
+                </div>
+                {video && (
+                  <div className="space-y-4 border-b border-[#e3e6eb] py-5">
+                    <h3 className="text-[21px] font-semibold">AI 검토 의견</h3>
+                    <p className="text-[14px] text-[#6b7280]">
+                      이 영상의 AI 검토 결과는 아직 연결되지 않았습니다.
+                    </p>
+                    <div className="flex flex-wrap gap-2 rounded-[8px] bg-[#f8fafc] px-4 py-3 text-[13px]">
+                      <span className="font-semibold text-[#2563eb]">수정 제안</span>
+                      <span className="text-[#6b7280]">검토 결과가 연결되면 표시됩니다.</span>
+                    </div>
+                    <p className="text-[12px] text-[#6b7280]">
+                      AI 결과는 영상 심사 결과를 보장하지 않는 검토용 조언입니다.
+                    </p>
+                  </div>
+                )}
+                {selectedIssue ? (
+                  <div className="space-y-5 py-5">
+                    {editingIssueId === selectedIssue.id && issueEditor?.placement === 'detail' ? (
+                      <form
+                        className="space-y-3 rounded-[8px] border border-[#e3e6eb] p-4"
+                        onSubmit={(event) => {
+                          event.preventDefault()
+                          saveIssueEdit()
+                        }}
+                      >
+                        <label
+                          htmlFor={`${tabId}-issue-edit`}
+                          className="block text-[13px] font-semibold"
+                        >
+                          이슈 제목
+                        </label>
+                        <input
+                          id={`${tabId}-issue-edit`}
+                          ref={issueEditInputRef}
+                          value={issueEditTitle}
+                          disabled={reviewSaving}
+                          maxLength={200}
+                          onChange={(event) => {
+                            setIssueEditTitle(event.target.value)
+                            setIssueEditError('')
+                          }}
+                          aria-invalid={Boolean(issueEditError)}
+                          className={`w-full rounded-[8px] border border-[#cad5e4] bg-white px-3 py-2.5 text-[14px] ${commonStyles.focus}`}
+                        />
+                        <div className="flex flex-wrap items-center gap-3 text-[13px]">
+                          <span>표시 시점 {formatIssueTime(issueEditTime)}</span>
+                          <button
+                            type="button"
+                            disabled={reviewSaving}
+                            onClick={() => {
+                              videoRef.current?.pause()
+                              setIssueEditTime(videoRef.current?.currentTime ?? currentTime)
+                            }}
+                            className={`text-[#2563eb] hover:underline ${commonStyles.focus}`}
+                          >
+                            현재 재생 위치로 변경
+                          </button>
+                        </div>
+                        {issueEditError && (
+                          <p role="alert" className="text-[12px] text-[#e64c50]">
+                            {issueEditError}
+                          </p>
+                        )}
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            disabled={reviewSaving}
+                            onClick={() => setIssueEditor(null)}
+                            className={`rounded-[8px] border border-[#e3e6eb] px-4 py-2 text-[13px] ${commonStyles.focus}`}
+                          >
+                            취소
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={reviewSaving || revisionSaving}
+                            className={`rounded-[8px] bg-[#2563eb] px-4 py-2 text-[13px] font-semibold text-white ${commonStyles.focus}`}
+                          >
+                            저장
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <h3 className="text-[21px] font-semibold">{selectedIssue.title}</h3>
+                          <p className="mt-2 text-[14px] text-[#6b7280]">
+                            {selectedIssue.author}님이 남긴 검토 항목입니다.
+                          </p>
+                          {selectedIssue.description && (
+                            <p className="mt-2 text-[14px] break-words whitespace-pre-wrap">
+                              {selectedIssue.description}
+                            </p>
+                          )}
+                        </div>
+                        {selectedIssue.ownerId === ownerId && (
+                          <div className="flex shrink-0 gap-3 text-[12px]">
+                            <button
+                              type="button"
+                              disabled={reviewSaving}
+                              onClick={() => beginIssueEdit(selectedIssue, 'detail')}
+                              aria-label="선택한 이슈 수정"
+                              className={`text-[#2563eb] hover:underline ${commonStyles.focus}`}
+                            >
+                              수정
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteIssue(selectedIssue)}
+                              aria-label="선택한 이슈 삭제"
+                              className={`text-[#6b7280] hover:text-[#e64c50] ${commonStyles.focus}`}
+                            >
+                              삭제
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ) : video ? (
+                  <div className="mt-5 flex min-h-[82px] items-center gap-4 rounded-[8px] bg-[#f8fafc] px-[18px] py-4 text-[13px]">
+                    <span className="flex size-[33px] shrink-0 items-center justify-center rounded-full bg-[#2563eb] font-semibold text-white">
+                      {author.slice(0, 1)}
+                    </span>
+                    <div>
+                      <p className="font-semibold">팀 피드백</p>
+                      <p className="mt-1 text-[#6b7280]">
+                        {issues.length
+                          ? '오른쪽 이슈의 댓글 버튼을 누르면 댓글을 확인할 수 있습니다.'
+                          : '현재 영상 시점에 이슈를 추가하면 코멘트를 남길 수 있습니다.'}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="py-10 text-center text-[14px] text-[#6b7280]">
+                    영상을 선택하면 해당 장면의 검토 내용을 확인할 수 있습니다.
+                  </p>
+                )}
+                <p className="text-[12px] text-[#6b7280]">
+                  {serverBacked
+                    ? '등록된 이슈는 같은 영상 버전을 보는 팀원의 화면에 자동으로 반영됩니다.'
+                    : '로컬에서 작성한 이슈와 코멘트는 이 화면을 벗어나면 사라집니다.'}
+                </p>
+              </section>
+            ) : (
+              <section className="space-y-5">
+                <div className="flex items-center justify-between border-b border-[#e3e6eb] pb-4">
+                  <h2 className="text-[20px] font-semibold">현재 영상</h2>
+                  {video && (
+                    <span className="rounded-[6px] bg-[#eff5ff] px-3 py-1 text-[12px] text-[#2563eb]">
+                      Version {String(currentVersion?.versionNumber ?? 1).padStart(2, '0')}
+                    </span>
+                  )}
+                </div>
+                {video ? (
+                  <div className="grid grid-cols-2 gap-5 text-[13px] sm:grid-cols-4">
+                    <div>
+                      <p className="text-[#6b7280]">업로드 버전</p>
+                      <p className="mt-2 font-medium">v{currentVersion?.versionNumber ?? 1}</p>
+                    </div>
+                    <div>
+                      <p className="text-[#6b7280]">영상 길이</p>
+                      <p className="mt-2 font-medium">{formatTime(duration)}</p>
+                    </div>
+                    <div>
+                      <p className="text-[#6b7280]">검토 상태</p>
+                      <p className="mt-2 font-medium">{serverBacked ? '현재 버전' : '로컬 작업'}</p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-[14px] text-[#6b7280]">
+                    영상을 선택하면 버전 정보가 표시됩니다.
+                  </p>
+                )}
+                <div className="rounded-[8px] bg-[#f8fafc] p-[18px] text-[13px]">
+                  <p className="font-semibold">버전 반영 과정</p>
+                  <p className="mt-3 text-[#6b7280]">
+                    {serverBacked
+                      ? '수정본 선택 → 새 버전 등록 → 현재 영상 변경'
+                      : '수정본 선택 → 검토 요청 → 승인 후 버전 기록'}
+                  </p>
+                  <p className="mt-2 text-[12px] text-[#6b7280]">
+                    {serverBacked
+                      ? '수정본을 등록하면 이전 영상은 버전 기록에 남습니다.'
+                      : '현재는 파일을 브라우저에서만 선택할 수 있습니다.'}
+                  </p>
+                </div>
+              </section>
+            )}
+          </div>
         </div>
       </main>
     </div>

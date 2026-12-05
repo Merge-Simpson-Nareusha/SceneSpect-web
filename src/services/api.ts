@@ -164,6 +164,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     ensureSession()
     return result
   } catch (error) {
+    if (fetchOptions.signal?.aborted) throw error
     console.error(`[API] ${options.method ?? 'GET'} ${path} 요청 실패`, error)
     if (error instanceof ApiError) throw error
     throw new ApiError('서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.', 0)

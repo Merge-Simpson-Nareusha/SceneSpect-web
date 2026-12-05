@@ -13,7 +13,10 @@ import { login } from '../services/auth'
 import { passwordResetWindowName } from '../services/passwordResetPopup'
 import { getPendingTeamInvitation, teamInvitationPath } from '../services/pendingTeamInvitation'
 
-function LoginPage() {
+function LoginPage({ authenticate = login, onPasswordReset }: {
+  authenticate?: typeof login
+  onPasswordReset?: () => void
+} = {}) {
   const navigate = useNavigate()
   const { state } = useLocation()
   const passwordResetComplete = (state as { passwordResetComplete?: boolean } | null)
@@ -33,8 +36,8 @@ function LoginPage() {
     setSubmitting(true)
     setLoginError('')
     try {
-      const user = await login(email.trim(), password)
-      navigate(getPendingTeamInvitation() ? teamInvitationPath : '/teams', {
+      const user = await authenticate(email.trim(), password)
+      navigate(authenticate === login && getPendingTeamInvitation() ? teamInvitationPath : '/teams', {
         replace: true,
         state: { accountName: user.nickname },
       })
@@ -113,7 +116,7 @@ function LoginPage() {
                   name="password"
                   label="비밀번호"
                   labelActionText="비밀번호 찾기"
-                  onLabelActionClick={handlePasswordResetRequest}
+                  onLabelActionClick={onPasswordReset ?? handlePasswordResetRequest}
                   type="password"
                   placeholder="비밀번호를 입력해주세요"
                   required

@@ -7,26 +7,6 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
-    css: {
-      postcss: {
-        plugins: [{
-          postcssPlugin: 'scenespect-desktop-layout',
-          OnceExit(root) {
-            root.walkDecls((declaration) => {
-              if (declaration.prop === '--site-pixel' || declaration.prop === 'initial-value') return
-
-              // Scale fixed layout lengths, including Tailwind utilities, without changing
-              // viewport units, breakpoints, quoted content, or embedded assets.
-              declaration.value = declaration.value.replace(
-                /url\([^)]*\)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|(?<![\w.#\\])(-?(?:\d*\.)?\d+)px\b/g,
-                (match, length: string | undefined) =>
-                  length && Number(length) !== 0 ? `calc(${length} * var(--site-pixel, 1px))` : match,
-              )
-            })
-          },
-        }],
-      },
-    },
     server: {
       proxy: env.VITE_API_BASE_URL
         ? {

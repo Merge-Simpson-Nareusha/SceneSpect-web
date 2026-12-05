@@ -38,7 +38,15 @@ import {
 
 type SignupError = 'invalidCredentials' | 'alreadyRegistered'
 
+const signupRequests = {
+  startSignup, updateSignupEmail, setSignupPassword, sendSignupVerificationCode,
+  verifySignupEmail, getSignupTerms, completeSignup,
+}
+export type SignupRequests = typeof signupRequests
+
 type SignupPageProps = {
+  requests?: SignupRequests
+  onOpenTeams?: () => void
   error?: SignupError | null
 }
 
@@ -55,7 +63,7 @@ const errorMessages = {
 
 const VERIFICATION_CODE_EXPIRES_IN = 300
 
-const SignupPage = ({ error = null }: SignupPageProps) => {
+const SignupPage = ({ error = null, requests = signupRequests, onOpenTeams }: SignupPageProps) => {
   const navigate = useNavigate()
   const selectedError = error ? errorMessages[error] : null
   const [currentStep, setCurrentStep] = useState(1)
@@ -115,7 +123,7 @@ const SignupPage = ({ error = null }: SignupPageProps) => {
 
     try {
       const normalizedEmail = email.trim()
-      const result = await startSignup(normalizedEmail)
+      const result = await requests.startSignup(normalizedEmail)
       setSignupSessionId(result.signupSessionId)
       setSignupSessionEmail(normalizedEmail)
       setCurrentStep(2)
@@ -154,14 +162,14 @@ const SignupPage = ({ error = null }: SignupPageProps) => {
 
       // 이메일을 바꾸지 않았다면 기존 세션을 사용하고, 바뀌었다면 해당 세션의 이메일을 먼저 수정합니다.
       if (normalizedEmail !== signupSessionEmail) {
-        const result = await updateSignupEmail(signupSessionId, normalizedEmail)
+        const result = await requests.updateSignupEmail(signupSessionId, normalizedEmail)
         activeSignupSessionId = result.signupSessionId
         setSignupSessionId(activeSignupSessionId)
         setSignupSessionEmail(result.email)
         setEmail(result.email)
       }
 
-      await setSignupPassword({
+      await requests.setSignupPassword({
         signupSessionId: activeSignupSessionId,
         password,
         passwordConfirmation: passwordConfirm,
@@ -180,7 +188,7 @@ const SignupPage = ({ error = null }: SignupPageProps) => {
       // 발송에 실패해도 인증 화면에서 재전송할 수 있도록 비밀번호 요청과 분리합니다.
       setIsSendingVerification(true)
       try {
-        const result = await sendSignupVerificationCode(activeSignupSessionId)
+        const result = await requests.sendSignupVerificationCode(activeSignupSessionId)
         setVerificationExpiresIn(result.expiresIn)
         setResendCountdown(result.resendAfter)
         setVerificationTimerKey((key) => key + 1)
@@ -212,7 +220,7 @@ const SignupPage = ({ error = null }: SignupPageProps) => {
       if (!isEmailVerified) {
         let result: Awaited<ReturnType<typeof verifySignupEmail>>
         try {
-          result = await verifySignupEmail(signupSessionId, verificationCode)
+          result = await requests.verifySignupEmail(signupSessionId, verificationCode)
         } catch (error) {
           setIsVerificationCodeError(true)
           throw error
@@ -227,7 +235,7 @@ const SignupPage = ({ error = null }: SignupPageProps) => {
       }
 
       // 화면에 표시할 약관과 제출에 사용할 약관 ID를 서버에서 받습니다.
-      const result = await getSignupTerms()
+      const result = await requests.getSignupTerms()
       setSignupTerms(result.terms)
       setAgreements(Object.fromEntries(result.terms.map((term) => [term.id, false])))
       setCurrentStep(4)
@@ -253,7 +261,7 @@ const SignupPage = ({ error = null }: SignupPageProps) => {
     setIsSendingVerification(true)
 
     try {
-      const result = await sendSignupVerificationCode(signupSessionId)
+      const result = await requests.sendSignupVerificationCode(signupSessionId)
       setVerificationExpiresIn(result.expiresIn)
       setResendCountdown(result.resendAfter)
       setVerificationTimerKey((key) => key + 1)
@@ -289,7 +297,7 @@ const SignupPage = ({ error = null }: SignupPageProps) => {
         termId: term.id,
         accepted: Boolean(agreements[term.id]),
       }))
-      const result = await completeSignup(signupSessionId, consents)
+      const result = await requests.completeSignup(signupSessionId, consents)
       setCompletedUser(result.user)
       setCurrentStep(5)
     } catch (error) {
@@ -303,6 +311,7 @@ const SignupPage = ({ error = null }: SignupPageProps) => {
 
   const handleOpenTeams = async () => {
     if (!completedUser || isPreparingTeam) return
+    if (onOpenTeams) return onOpenTeams()
     if (getPendingTeamInvitation()) {
       navigate(teamInvitationPath, { replace: true })
       return
