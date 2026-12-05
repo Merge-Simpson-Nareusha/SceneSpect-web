@@ -54,7 +54,7 @@ export default function ErrorPage({
           </a>
         </div>
       </header>
-      <main className="flex flex-1 items-center justify-center px-[24px]">
+      <div className="flex flex-1 items-center justify-center px-[24px]">
         <ErrorState
           {...errorContent[kind]}
           actions={actions}
@@ -62,7 +62,7 @@ export default function ErrorPage({
           headingLevel={1}
           className="w-full max-w-[600px]"
         />
-      </main>
+      </div>
       <footer className="px-[24px] py-[24px] text-center text-[12px] text-[#9aa2af]">
         SceneSpect · 함께 만드는 더 안전한 영상
       </footer>

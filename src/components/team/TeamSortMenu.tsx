@@ -6,12 +6,16 @@ import TeamSortItem from './TeamSortItem'
 export type TeamSortMenuProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> & {
   value: TeamSort
   onChange: (value: TeamSort) => void
+  label?: string
+  showModified?: boolean
   ref?: Ref<HTMLDivElement>
 }
 
 export default function TeamSortMenu({
   value,
   onChange,
+  label = '팀',
+  showModified = false,
   className = '',
   ref,
   ...props
@@ -21,7 +25,7 @@ export default function TeamSortMenu({
       {...props}
       ref={ref}
       role="menu"
-      aria-label="팀 정렬 기준"
+      aria-label={`${label} 정렬 기준`}
       className={`flex w-[240px] max-w-[calc(100vw-32px)] flex-col gap-[4px] rounded-[12px] border border-[#e2e6ec] bg-white p-[4px] ${className}`}
       onKeyDown={(event) => {
         props.onKeyDown?.(event)
@@ -41,15 +45,17 @@ export default function TeamSortMenu({
         items[next]?.focus()
       }}
     >
-      {sortOptions.map((option) => (
-        <TeamSortItem
-          key={option.value}
-          sort={option.value}
-          selected={value === option.value}
-          tabIndex={-1}
-          onClick={() => onChange(option.value)}
-        />
-      ))}
+      {sortOptions
+        .filter((option) => showModified || option.value !== 'modified')
+        .map((option) => (
+          <TeamSortItem
+            key={option.value}
+            sort={option.value}
+            selected={value === option.value}
+            tabIndex={-1}
+            onClick={() => onChange(option.value)}
+          />
+        ))}
     </div>
   )
 }

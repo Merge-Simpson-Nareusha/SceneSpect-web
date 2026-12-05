@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { commonStyles } from '../common/styles'
+import InlineFeedback from '../feedback/InlineFeedback'
+import TeamAvatar from './TeamAvatar'
 import TeamCreateButton from './TeamCreateButton'
 import TeamMemberRow from './TeamMemberRow'
 import type { TeamDetails, TeamJoinRequest, TeamMember } from './types'
 import close from '../../assets/icons/team/close.svg'
 import edit from '../../assets/icons/team/avatar-edit.svg'
 import separator from '../../assets/icons/team/separator.svg'
-import transferArrow from '../../assets/icons/team/transfer-arrow.svg'
-import InlineFeedback from '../feedback/InlineFeedback'
 
 export type TeamSettingsDialogProps = {
   open: boolean
@@ -24,8 +24,14 @@ export type TeamSettingsDialogProps = {
   onMemberWarning?: (member: TeamMember) => void | Promise<void>
   onMemberRemove?: (member: TeamMember) => void | Promise<void>
   onReviewJoinRequest?: (requestId: string, accept: boolean) => void | Promise<void>
-  onTransferRequest: () => void
+  onTransferRequest: (userId: string) => void | Promise<void>
+  onLeaveRequest?: () => void | Promise<void>
   onDeleteRequest: () => void
+  canEditDetails?: boolean
+  canManageMembers?: boolean
+  canTransferLeadership?: boolean
+  canDeleteTeam?: boolean
+  canLeaveTeam?: boolean
   initialView?: 'info' | 'members'
   saving?: boolean
   saveError?: string
@@ -90,7 +96,13 @@ function SettingsContent({
   onMemberRemove,
   onReviewJoinRequest,
   onTransferRequest,
+  onLeaveRequest,
   onDeleteRequest,
+  canEditDetails = true,
+  canManageMembers = true,
+  canTransferLeadership = true,
+  canDeleteTeam = true,
+  canLeaveTeam = false,
   initialView = 'info',
   saving = false,
   saveError,
@@ -104,6 +116,18 @@ function SettingsContent({
   const [view, setView] = useState(initialView)
   const [validationError, setValidationError] = useState<FieldError | null>(null)
   const [closeNotice, setCloseNotice] = useState('')
+  const [selectedTransferTargetId, setSelectedTransferTargetId] = useState('')
+  const transferTargetId = members.some(
+    (member) =>
+      member.id === selectedTransferTargetId &&
+      member.apiRole !== 'LEADER' &&
+      member.role !== '팀장',
+  )
+    ? selectedTransferTargetId
+    : ''
+  const transferCandidates = members.filter(
+    (member) => member.apiRole !== 'LEADER' && member.role !== '팀장',
+  )
   const id = useId()
   const hasUnsavedChanges =
     value.name !== initialValue.name ||
@@ -146,7 +170,7 @@ function SettingsContent({
       setView('info')
       return
     }
-    onSave(value)
+    if (canEditDetails) onSave(value)
   }
 
   const requestClose = () => {
@@ -244,7 +268,7 @@ function SettingsContent({
             onClick={requestClose}
             className={`flex size-[36px] shrink-0 cursor-pointer items-center justify-end rounded-[8px] disabled:cursor-wait max-sm:size-8 ${commonStyles.focus}`}
           >
-            <img src={close} alt="" className="max-w-none shrink-0" />
+            <img src={close} alt="" className="w-[36.7696px] max-w-none shrink-0" />
           </button>
         </header>
         <div className="flex flex-col gap-[28px] max-sm:gap-5">
@@ -296,7 +320,7 @@ function SettingsContent({
                   ref={avatarInputRef}
                   type="file"
                   disabled={saving}
-                  accept="image/*"
+                  accept="image/jpeg,image/png,.jpg,.jpeg,.png"
                   aria-label="팀 프로필 이미지 선택"
                   className="sr-only"
                   tabIndex={-1}
@@ -306,26 +330,32 @@ function SettingsContent({
                     event.currentTarget.value = ''
                   }}
                 />
-                <button
-                  type="button"
-                  aria-label="팀 프로필 변경"
-                  disabled={saving}
-                  onClick={() => avatarInputRef.current?.click()}
-                  className={`group/avatar relative flex size-[64px] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[12px] bg-[#2563eb] text-[32px] leading-[normal] font-medium text-white enabled:hover:bg-[#6b98f0] enabled:focus-visible:bg-[#6b98f0] ${commonStyles.focus}`}
-                >
-                  <span className="group-enabled/avatar:group-hover/avatar:opacity-10 group-enabled/avatar:group-focus-visible/avatar:opacity-10">
-                    {value.avatarSrc ? (
-                      <img src={value.avatarSrc} alt="" className="size-[64px] object-cover" />
-                    ) : (
-                      value.name.trim().slice(0, 1) || 'S'
-                    )}
-                  </span>
-                  <img
-                    src={edit}
-                    alt=""
-                    className="absolute hidden size-[30px] max-w-none group-enabled/avatar:group-hover/avatar:block group-enabled/avatar:group-focus-visible/avatar:block"
+                {canEditDetails ? (
+                  <button
+                    type="button"
+                    aria-label="팀 프로필 변경"
+                    disabled={saving}
+                    onClick={() => avatarInputRef.current?.click()}
+                    className={`group/avatar relative flex size-[64px] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[12px] bg-[#2563eb] text-[32px] leading-[normal] font-medium text-white enabled:hover:bg-[#6b98f0] enabled:focus-visible:bg-[#6b98f0] ${commonStyles.focus}`}
+                  >
+                    <TeamAvatar
+                      src={value.avatarSrc}
+                      initial={Array.from(value.name.trim())[0] || 'S'}
+                      className="size-[64px] object-cover group-enabled/avatar:group-hover/avatar:opacity-10 group-enabled/avatar:group-focus-visible/avatar:opacity-10"
+                    />
+                    <img
+                      src={edit}
+                      alt=""
+                      className="absolute hidden size-[30px] max-w-none group-enabled/avatar:group-hover/avatar:block group-enabled/avatar:group-focus-visible/avatar:block"
+                    />
+                  </button>
+                ) : (
+                  <TeamAvatar
+                    src={value.avatarSrc}
+                    initial={Array.from(value.name.trim())[0] || 'S'}
+                    className="size-[64px] shrink-0 rounded-[12px] bg-[#2563eb] object-cover text-[32px] font-medium text-white"
                   />
-                </button>
+                )}
                 <div className="leading-[normal] font-medium tracking-[-0.02em]">
                   <p className="text-[20px]">팀 프로필</p>
                   <p className="text-[14px] text-[#6b7280]">목록에 표시되는 팀 아이콘</p>
@@ -357,7 +387,7 @@ function SettingsContent({
                           ? `${id}-${field.key}-error`
                           : undefined
                       }
-                      disabled={saving}
+                      disabled={saving || !canEditDetails}
                       placeholder={field.placeholder}
                       value={value[field.key]}
                       onChange={(event) => {
@@ -377,7 +407,7 @@ function SettingsContent({
                           ? `${id}-${field.key}-error`
                           : undefined
                       }
-                      disabled={saving}
+                      disabled={saving || !canEditDetails}
                       placeholder={field.placeholder}
                       value={value[field.key]}
                       onChange={(event) => {
@@ -390,21 +420,36 @@ function SettingsContent({
                   {validationError?.field === field.key && (
                     <InlineFeedback
                       id={`${id}-${field.key}-error`}
-                      variant="inline"
                       message={validationError.message}
+                      variant="inline"
+                      className="text-[14px] leading-[normal] text-[#ef4444]"
                     />
                   )}
                 </div>
               ))}
               <Divider />
-              <button
-                type="button"
-                disabled={saving}
-                onClick={onDeleteRequest}
-                className={`w-max cursor-pointer px-[16px] text-[16px] leading-[normal] font-medium tracking-[-0.02em] text-[#ef4444] disabled:cursor-wait ${commonStyles.focus}`}
-              >
-                팀 삭제
-              </button>
+              {canDeleteTeam && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={onDeleteRequest}
+                  className={`w-max cursor-pointer px-[16px] text-[16px] leading-[normal] font-medium tracking-[-0.02em] text-[#ef4444] disabled:cursor-wait ${commonStyles.focus}`}
+                >
+                  팀 삭제
+                </button>
+              )}
+              {canLeaveTeam && onLeaveRequest && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => {
+                    if (window.confirm('정말 이 팀에서 나가시겠어요?')) void onLeaveRequest()
+                  }}
+                  className={`w-max cursor-pointer px-[16px] text-[16px] leading-[normal] font-medium tracking-[-0.02em] text-[#ef4444] disabled:cursor-wait ${commonStyles.focus}`}
+                >
+                  팀 나가기
+                </button>
+              )}
               <Divider />
             </div>
           ) : (
@@ -423,14 +468,16 @@ function SettingsContent({
                     </span>
                   )}
                 </h3>
-                <TeamCreateButton
-                  icon="invite"
-                  onClick={onInvite}
-                  disabled={saving}
-                  className="max-sm:w-full"
-                >
-                  팀원 초대
-                </TeamCreateButton>
+                {canManageMembers && (
+                  <TeamCreateButton
+                    icon="invite"
+                    onClick={onInvite}
+                    disabled={saving}
+                    className="max-sm:w-full"
+                  >
+                    팀원 초대
+                  </TeamCreateButton>
+                )}
               </div>
               <ul className="flex flex-col gap-[20px] rounded-[12px] border-2 border-[#e5e7eb] p-[24px] max-sm:gap-3 max-sm:p-3">
                 {members.map((member) => (
@@ -438,10 +485,10 @@ function SettingsContent({
                     <TeamMemberRow
                       member={member}
                       disabled={saving}
-                      onMenuClick={onMemberMenu}
-                      onRoleChange={onMemberRoleChange}
-                      onWarning={onMemberWarning}
-                      onRemoveMember={onMemberRemove}
+                      onMenuClick={canManageMembers ? onMemberMenu : undefined}
+                      onRoleChange={canManageMembers ? onMemberRoleChange : undefined}
+                      onWarning={canManageMembers ? onMemberWarning : undefined}
+                      onRemoveMember={canManageMembers ? onMemberRemove : undefined}
                       size="compact"
                     />
                   </li>
@@ -463,7 +510,7 @@ function SettingsContent({
                     <div className="ml-auto flex shrink-0 gap-2">
                       <button
                         type="button"
-                        disabled={saving || !onReviewJoinRequest}
+                        disabled={saving || !canManageMembers || !onReviewJoinRequest}
                         onClick={() => void onReviewJoinRequest?.(request.id, true)}
                         className={`h-9 cursor-pointer rounded-[6px] bg-[#2563eb] px-3 text-[13px] font-medium text-white hover:bg-[#1d4ed8] disabled:cursor-wait disabled:opacity-50 ${commonStyles.focus}`}
                       >
@@ -471,7 +518,7 @@ function SettingsContent({
                       </button>
                       <button
                         type="button"
-                        disabled={saving || !onReviewJoinRequest}
+                        disabled={saving || !canManageMembers || !onReviewJoinRequest}
                         onClick={() => void onReviewJoinRequest?.(request.id, false)}
                         className={`h-9 cursor-pointer rounded-[6px] border border-[#e3e6eb] bg-white px-3 text-[13px] font-medium text-[#6b7280] hover:bg-[#f6f7f9] disabled:cursor-wait disabled:opacity-50 ${commonStyles.focus}`}
                       >
@@ -484,36 +531,77 @@ function SettingsContent({
                   <li className="text-[16px] text-[#6b7280]">아직 등록된 팀 멤버가 없습니다.</li>
                 )}
               </ul>
-              <Divider />
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => {
-                  if (window.confirm('정말 팀장을 이관하겠어요?')) onTransferRequest()
-                }}
-                className={`flex w-full cursor-pointer items-center justify-between gap-[20px] px-[10px] text-left leading-[normal] font-medium tracking-[-0.04em] disabled:cursor-wait ${commonStyles.focus}`}
-              >
-                <span className="flex flex-col gap-[6px]">
-                  <span className="text-[20px] text-black">팀장 이관</span>
-                  <span className="text-[14px] text-[#6b7280]">이관 조건은 팀 협의 후 결정</span>
-                </span>
-                <img
-                  src={transferArrow}
-                  alt=""
-                  className="size-[18px] max-w-none -scale-y-100 rotate-180"
-                />
-              </button>
-              <Divider />
+              {canTransferLeadership && (
+                <div className="contents">
+                  <Divider />
+                  <div className="flex flex-col gap-4 px-[10px] max-sm:px-0">
+                    <div className="flex flex-col gap-[6px]">
+                      <h3 className="text-[20px] font-medium text-black">팀장 이관</h3>
+                      <p className="text-[14px] text-[#6b7280]">
+                        새 팀장을 지정하면 팀 권한이 즉시 변경됩니다.
+                      </p>
+                    </div>
+                    <label className="flex flex-col gap-2 text-[14px] font-medium">
+                      이관 대상
+                      <select
+                        value={transferTargetId}
+                        disabled={saving}
+                        onChange={(event) => setSelectedTransferTargetId(event.currentTarget.value)}
+                        className={`h-11 rounded-[6px] border border-[#e3e6eb] bg-white px-3 ${commonStyles.focus}`}
+                      >
+                        <option value="">팀원을 선택해 주세요</option>
+                        {transferCandidates.map((member) => (
+                          <option key={member.id} value={member.id}>
+                            {member.name} · {member.role}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      disabled={saving || !transferTargetId}
+                      onClick={() => {
+                        const target = members.find((member) => member.id === transferTargetId)
+                        if (
+                          target &&
+                          window.confirm(`${target.name}님에게 팀장을 이관하시겠어요?`)
+                        ) {
+                          void onTransferRequest(target.id)
+                        }
+                      }}
+                      className={`w-max cursor-pointer rounded-[8px] bg-[#2563eb] px-5 py-3 text-[14px] font-semibold text-white hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:opacity-50 ${commonStyles.focus}`}
+                    >
+                      팀장 이관 확인
+                    </button>
+                    <Divider />
+                  </div>
+                </div>
+              )}
             </div>
           )}
-          <InlineFeedback message={statusMessage} tone="info" className="mx-[10px]" />
-          <InlineFeedback
-            ref={saveErrorRef}
-            message={saveError}
-            tabIndex={-1}
-            className="mx-[10px]"
-          />
-          <InlineFeedback message={closeNotice} tone="warning" className="mx-[10px]" />
+          {statusMessage && (
+            <InlineFeedback
+              message={statusMessage}
+              tone="info"
+              variant="inline"
+              className="px-[10px] text-[14px]"
+            />
+          )}
+          {saveError && (
+            <InlineFeedback
+              ref={saveErrorRef}
+              tabIndex={-1}
+              message={saveError}
+              className={`mx-[10px] px-[12px] py-[14px] text-[16px] leading-[24px] font-medium ${commonStyles.focus}`}
+            />
+          )}
+          {closeNotice && (
+            <InlineFeedback
+              message={closeNotice}
+              tone="warning"
+              className="mx-[10px] px-[12px] py-[14px] text-[16px] leading-[24px] font-medium"
+            />
+          )}
           <footer
             ref={footerRef}
             className="flex items-center justify-end gap-[12px] max-sm:flex-col-reverse max-sm:items-stretch"
@@ -526,14 +614,16 @@ function SettingsContent({
             >
               취소
             </button>
-            <TeamCreateButton
-              type="button"
-              disabled={saving}
-              onClick={saveChanges}
-              className="max-sm:w-full"
-            >
-              {saving ? '저장 중' : '변경사항 저장'}
-            </TeamCreateButton>
+            {canEditDetails && (
+              <TeamCreateButton
+                type="button"
+                disabled={saving}
+                onClick={saveChanges}
+                className="max-sm:w-full"
+              >
+                {saving ? '저장 중' : '변경사항 저장'}
+              </TeamCreateButton>
+            )}
           </footer>
         </div>
       </form>

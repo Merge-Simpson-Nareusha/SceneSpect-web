@@ -25,6 +25,8 @@ type AuthFormFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | '
   placeholder?: string
   // true이면 제목 오른쪽에 비밀번호 조건 안내를 표시합니다.
   showPasswordRule?: boolean
+  // 제목 오른쪽에 입력 상태를 표시합니다.
+  labelStatus?: { message: string; tone: 'error' | 'success' }
   // 제목 오른쪽에 보조 동작 문구를 표시합니다. onLabelActionClick으로 동작을 연결할 수 있습니다.
   labelActionText?: string
   onLabelActionClick?: () => void
@@ -192,6 +194,7 @@ function AuthFormField({
   type = 'text',
   placeholder,
   showPasswordRule = false,
+  labelStatus,
   labelActionText,
   onLabelActionClick,
   showPasswordToggle = false,
@@ -262,6 +265,14 @@ function AuthFormField({
               특수문자 포함
             </span>
           </div>
+        )}
+        {labelStatus && (
+          <span
+            aria-live="polite"
+            className={`shrink-0 text-right text-[clamp(0.75rem,1.11cqw,1rem)] font-normal leading-tight ${labelStatus.tone === 'success' ? 'text-[#16A34A]' : 'text-[#EF4444]'}`}
+          >
+            {labelStatus.message}
+          </span>
         )}
         {labelActionText && (
           <button

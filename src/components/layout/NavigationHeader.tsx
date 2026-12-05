@@ -9,7 +9,7 @@ type HeaderAccountState =
   | { accountOpen?: undefined; onAccountOpenChange?: never }
 
 type HeaderAuthProps =
-  | { auth: 'guest'; loginHref: string }
+  | { auth: 'guest'; loginHref: string; signupHref?: string }
   | ({ auth: 'signedIn' } & Pick<
       AccountButtonProps,
       'userName' | 'email' | 'profileHref' | 'settingsHref' | 'onLogout'
@@ -18,30 +18,59 @@ type HeaderAuthProps =
 
 export type NavigationHeaderProps = HeaderAuthProps & {
   homeHref: string
-  links: { label: string; href: string }[]
+  onHomeClick?: () => void
+  links: { label: string; href: string; showOnMobile?: boolean }[]
   activeHref?: string
   sticky?: boolean
+  analysisTheme?: boolean
+  className?: string
 }
 
-/** 데스크톱 공통 헤더. API 대신 props로 사용자 정보와 동작을 전달합니다. */
+/** 공통 헤더. API 대신 props로 사용자 정보와 동작을 전달합니다. */
 export default function NavigationHeader(props: NavigationHeaderProps) {
-  const { homeHref, links, activeHref, sticky = false } = props
+  const { homeHref, links, activeHref, sticky = false, className = '' } = props
+  const mobileLinks = links.filter(({ showOnMobile }) => showOnMobile)
   const focusClasses = commonStyles.focus
+  const logoSize = 'max-lg:w-[clamp(104px,22vw,164px)]'
   const accountState =
     props.auth === 'signedIn' && props.accountOpen !== undefined
       ? { open: props.accountOpen, onOpenChange: props.onAccountOpenChange }
       : {}
   return (
     <header
-      className={`${sticky ? 'sticky top-0 z-50' : 'relative z-10'} w-full bg-white/80 text-[#16181d] backdrop-blur-[20px]`}
+      className={`${sticky ? 'sticky top-0 z-50' : 'relative z-10'} w-full bg-white/80 text-[#16181d] backdrop-blur-[20px] ${className}`}
     >
-      <div className="mx-auto grid h-[80px] max-w-[1512px] grid-cols-[minmax(0,1fr)_minmax(0,160px)] items-center gap-x-[16px] px-5 py-[12px] lg:grid-cols-[minmax(164px,1fr)_auto_minmax(164px,1fr)] lg:gap-x-[24px] lg:px-[clamp(24px,3.97vw,60px)]">
+      <div
+        className={`mx-auto grid min-h-[80px] w-full grid-cols-[minmax(0,1fr)_minmax(0,160px)] grid-rows-[56px_auto] items-center gap-x-[16px] gap-y-1 px-5 py-[12px] lg:h-[80px] lg:grid-cols-[minmax(164px,1fr)_auto_minmax(164px,1fr)] lg:grid-rows-1 lg:gap-x-[24px] lg:gap-y-0 ${props.analysisTheme ? 'max-w-[1512px] lg:px-[clamp(24px,3.97vw,60px)]' : 'sm:px-6 xl:px-8 2xl:px-10'} ${mobileLinks.length ? '' : 'max-lg:grid-rows-[56px]'}`}
+      >
         <a
           href={homeHref}
+          onClick={(event) => {
+            if (
+              props.onHomeClick &&
+              !event.metaKey &&
+              !event.ctrlKey &&
+              !event.shiftKey &&
+              !event.altKey
+            ) {
+              event.preventDefault()
+              props.onHomeClick()
+            }
+          }}
           aria-label="SceneSpect 홈"
           className={`flex min-h-[44px] w-fit items-center ${commonStyles.controlRadius} ${focusClasses}`}
         >
-          <BrandLogo width={164} decorative className="max-lg:w-[clamp(104px,22vw,164px)]" />
+          <BrandLogo
+            width={164}
+            decorative
+            className={`${logoSize}${props.analysisTheme ? ' intro-nav__logo--default' : ' account-theme-logo-light'}`}
+          />
+          <BrandLogo
+            variant="fullOnDark"
+            width={164}
+            decorative
+            className={`${logoSize} ${props.analysisTheme ? 'intro-nav__logo--dark' : 'account-theme-logo-dark hidden'}`}
+          />
         </a>
         <nav
           aria-label="주 메뉴"
@@ -58,21 +87,51 @@ export default function NavigationHeader(props: NavigationHeaderProps) {
             </a>
           ))}
         </nav>
-        <div className="flex min-w-0 justify-end">
+        <div className="flex min-w-0 items-center justify-end gap-[8px]">
           {props.auth === 'guest' ? (
-            <CommonButtonLink href={props.loginHref}>로그인</CommonButtonLink>
+            <div className="flex items-center gap-2">
+              <CommonButtonLink className={props.analysisTheme ? 'intro-nav__action' : ''} href={props.loginHref}>
+                로그인
+              </CommonButtonLink>
+              {props.signupHref && (
+                <CommonButtonLink
+                  className={props.analysisTheme ? 'intro-nav__action' : ''}
+                  variant="compactDark"
+                  href={props.signupHref}
+                >
+                  회원가입
+                </CommonButtonLink>
+              )}
+            </div>
           ) : (
             <AccountButton
               align="end"
               userName={props.userName}
               email={props.email}
-              profileHref={props.profileHref}
-              settingsHref={props.settingsHref}
+              profileHref={props.profileHref ?? '/mypage'}
+              settingsHref={props.settingsHref ?? '/settings'}
               onLogout={props.onLogout}
               {...accountState}
             />
           )}
         </div>
+        {mobileLinks.length > 0 && (
+          <nav
+            aria-label="모바일 주 메뉴"
+            className="col-span-2 flex min-w-0 items-center gap-6 overflow-x-auto whitespace-nowrap text-[13px] leading-[20px] lg:hidden"
+          >
+            {mobileLinks.map(({ label, href }) => (
+              <a
+                key={href}
+                href={href}
+                aria-current={activeHref === href ? 'page' : undefined}
+                className={`flex min-h-[28px] shrink-0 items-center ${commonStyles.controlRadius} transition-colors duration-150 hover:text-[#2962ff] motion-reduce:transition-none ${activeHref === href ? 'text-[#2962ff]' : ''} ${focusClasses}`}
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
+        )}
       </div>
     </header>
   )

@@ -1,4 +1,5 @@
 import { apiRequest } from './api'
+export { uploadImage as uploadTeamAvatar } from './media'
 
 export type ApiTeamRole = 'LEADER' | 'DEPUTY' | 'MEMBER'
 
@@ -77,6 +78,20 @@ export function joinTeam(joinCode: string, nickname: string) {
   )
 }
 
+export function inviteTeamMember(teamId: string, email: string) {
+  return apiRequest<void>(`/api/v1/teams/${encodeURIComponent(teamId)}/invitations`, {
+    method: 'POST',
+    body: { email },
+  })
+}
+
+export function acceptTeamInvitation(token: string) {
+  return apiRequest<{ teamId: string }>('/api/v1/teams/invitations/accept', {
+    method: 'POST',
+    body: { token },
+  })
+}
+
 export function getTeam(teamId: string) {
   return apiRequest<{ team: ApiTeam }>(`/api/v1/teams/${encodeURIComponent(teamId)}`)
 }
@@ -128,7 +143,7 @@ export function reviewTeamJoinRequest(teamId: string, requestId: string, accept:
 export async function updateTeamMemberRole(
   teamId: string,
   userId: string,
-  role: 'DEPUTY' | 'MEMBER',
+  role: 'LEADER' | 'DEPUTY' | 'MEMBER',
   canCreateProjects?: boolean,
 ) {
   const memberPath = `/api/v1/teams/${encodeURIComponent(teamId)}/members/${encodeURIComponent(userId)}`
@@ -140,10 +155,4 @@ export async function updateTeamMemberRole(
       body: { canCreateProjects },
     })
   }
-}
-
-export function uploadTeamAvatar(file: File) {
-  const body = new FormData()
-  body.append('file', file)
-  return apiRequest<{ url: string }>('/api/v1/media/images', { method: 'POST', body })
 }

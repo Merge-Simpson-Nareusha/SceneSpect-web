@@ -50,6 +50,12 @@ export default function CommonPreviewPage() {
           <p className="mt-[12px] text-[16px] text-[#737b88]">
             로고 · 버튼 · 계정 드롭다운 · 로그인 전후 헤더
           </p>
+          <a
+            href="?preview=pages#/login"
+            className="mt-[12px] inline-block text-[14px] text-[#2864e9] underline underline-offset-4"
+          >
+            전체 화면 보기
+          </a>
         </div>
         <section
           id="preview-settings"

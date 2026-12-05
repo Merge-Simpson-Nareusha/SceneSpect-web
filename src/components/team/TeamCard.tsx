@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { commonStyles } from '../common/styles'
 import type { TeamMember } from './types'
-import avatar from '../../assets/icons/team/card-avatar.svg'
+import TeamAvatar from './TeamAvatar'
 import more from '../../assets/icons/team/card-more.svg'
-import memberPreview from '../../assets/icons/team/card-members.svg'
 import arrow from '../../assets/icons/team/card-arrow.svg'
+
+type CardMember = Pick<TeamMember, 'id' | 'name' | 'avatarSrc'>
 
 export type TeamCardProps = {
   name: string
@@ -11,10 +13,33 @@ export type TeamCardProps = {
   memberCount: number
   role: string
   avatarSrc?: string
-  members?: Pick<TeamMember, 'id' | 'name' | 'avatarSrc'>[]
+  members?: CardMember[]
   onOpen: () => void
   onSettings: () => void
   className?: string
+}
+
+function MemberAvatar({ name, avatarSrc }: CardMember) {
+  const [imageFailed, setImageFailed] = useState(false)
+  return (
+    <span
+      role="img"
+      aria-label={name}
+      className="flex size-[30px] shrink-0 items-center justify-center overflow-hidden rounded-full border border-white bg-[#1142b0] text-[13px] font-medium text-white"
+    >
+      {avatarSrc && !imageFailed ? (
+        <img
+          src={avatarSrc}
+          alt=""
+          loading="lazy"
+          onError={() => setImageFailed(true)}
+          className="size-full object-cover"
+        />
+      ) : (
+        (Array.from(name.trim())[0] ?? '?')
+      )}
+    </span>
+  )
 }
 
 export default function TeamCard({
@@ -29,7 +54,7 @@ export default function TeamCard({
   className = '',
 }: TeamCardProps) {
   const visibleMembers = members?.slice(0, 5)
-  const extraMembers = Math.max(0, memberCount - (visibleMembers?.length ?? 5))
+  const extraMembers = Math.max(0, memberCount - (visibleMembers?.length ?? 0))
   return (
     <article
       className={`group relative flex h-[244px] w-[400px] max-w-full flex-col gap-[12px] rounded-[12px] border border-[#e5e7eb] bg-white p-[4px] text-[#16181d] transition-colors focus-within:border-[#b7cbff] focus-within:bg-[#f8faff] hover:border-[#b7cbff] hover:bg-[#f8faff] motion-reduce:transition-none ${className}`}
@@ -41,11 +66,7 @@ export default function TeamCard({
         className={`absolute inset-0 cursor-pointer rounded-[12px] ${commonStyles.focus}`}
       />
       <div className="pointer-events-none flex h-[64px] shrink-0 items-center justify-between px-[18px] py-[9px]">
-        {avatarSrc ? (
-          <img src={avatarSrc} alt="" className="size-[46px] rounded-full object-cover" />
-        ) : (
-          <img src={avatar} alt="" className="size-[46px] max-w-none shrink-0" />
-        )}
+        <TeamAvatar src={avatarSrc} className="size-[46px] shrink-0 rounded-full object-cover" />
         <button
           type="button"
           aria-label={`${name} 팀 설정`}
@@ -64,28 +85,26 @@ export default function TeamCard({
             {description}
           </p>
         </div>
-        <div className="flex items-center gap-[4px]" aria-label={`팀 멤버 ${memberCount}명`}>
-          {visibleMembers ? (
-            <div className="flex -space-x-[10px]">
-              {visibleMembers.map((member) => (
-                <span
-                  key={member.id}
-                  title={member.name}
-                  className="flex size-[30px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#1142b0] text-[14px] text-white"
-                >
-                  {member.avatarSrc ? (
-                    <img src={member.avatarSrc} alt="" className="size-full object-cover" />
-                  ) : (
-                    member.name.slice(0, 1)
-                  )}
+        <div
+          role="group"
+          className="flex min-h-[30px] items-center gap-[6px]"
+          aria-label={`팀 멤버 ${memberCount}명`}
+        >
+          {visibleMembers?.length ? (
+            <>
+              <div className="flex -space-x-[8px]">
+                {visibleMembers.map((member) => (
+                  <MemberAvatar key={`${member.id}:${member.avatarSrc ?? ''}`} {...member} />
+                ))}
+              </div>
+              {extraMembers > 0 && (
+                <span className="text-[14px] leading-[normal] tracking-[-0.04em]">
+                  +{extraMembers}
                 </span>
-              ))}
-            </div>
+              )}
+            </>
           ) : (
-            <img src={memberPreview} alt="" className="h-[30px] max-w-none shrink-0" />
-          )}
-          {extraMembers > 0 && (
-            <span className="text-[14px] leading-[normal] tracking-[-0.04em]">+{extraMembers}</span>
+            <span className="text-sm text-[#646e7c]">팀원 {memberCount}명</span>
           )}
         </div>
         <div className="flex items-center justify-between text-[16px] leading-[normal] tracking-[-0.04em]">
@@ -95,7 +114,11 @@ export default function TeamCard({
             aria-hidden="true"
           >
             팀 열기
-            <img src={arrow} alt="" className="max-w-none -scale-y-100 rotate-180" />
+            <img
+              src={arrow}
+              alt=""
+              className="w-[14px] max-w-none shrink-0 -scale-y-100 rotate-180"
+            />
           </span>
         </div>
       </div>

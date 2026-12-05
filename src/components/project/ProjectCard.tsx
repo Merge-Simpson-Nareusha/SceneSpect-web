@@ -1,25 +1,55 @@
+import { useEffect, useRef, useState } from 'react'
 import workArrow from '../../assets/icons/project/work-arrow.svg'
-import { commonStyles } from '../common/styles'
+import { projectStatusLabels, type ProjectStatus } from './projectStatuses'
 import styles from './ProjectCard.module.css'
 
-const statusLabels = {
-  inProgress: '진행 중',
-  paused: '중지됨',
-  completed: '완료됨',
-}
-
-export type ProjectStatus = keyof typeof statusLabels
 export type ProjectCardPreviewState = 'hover' | 'actionHover'
 
 export type ProjectCardProps = {
   name: string
   description: string
-  status: ProjectStatus
+  status?: ProjectStatus
   updatedLabel: string
   coverSrc?: string
+  videoSrc?: string
   onOpen: () => void
   className?: string
   previewState?: ProjectCardPreviewState
+}
+
+function ProjectVideoThumbnail({ src }: { src: string }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [capturedSrc, setCapturedSrc] = useState<string>()
+
+  const captureFirstFrame = (video: HTMLVideoElement) => {
+    const canvas = canvasRef.current
+    const context = canvas?.getContext('2d')
+    if (!canvas || !context || !video.videoWidth || !video.videoHeight) return
+
+    const scale = Math.min(1, 854 / Math.max(video.videoWidth, video.videoHeight))
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale))
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale))
+    // Keep the decoded frame on the canvas after releasing the video.
+    context.drawImage(video, 0, 0, canvas.width, canvas.height)
+    setCapturedSrc(src)
+  }
+
+  return (
+    <>
+      <canvas ref={canvasRef} className="absolute inset-0 size-full object-cover" />
+      {capturedSrc !== src && (
+        <video
+          key={src}
+          src={src}
+          muted
+          playsInline
+          preload="auto"
+          className="sr-only"
+          onLoadedData={(event) => captureFirstFrame(event.currentTarget)}
+        />
+      )}
+    </>
+  )
 }
 
 export default function ProjectCard({
@@ -28,16 +58,41 @@ export default function ProjectCard({
   status,
   updatedLabel,
   coverSrc,
+  videoSrc,
   onOpen,
   className = '',
   previewState,
 }: ProjectCardProps) {
+  const cardRef = useRef<HTMLElement>(null)
+  const [videoVisible, setVideoVisible] = useState(false)
+
+  useEffect(() => {
+    if (coverSrc || !videoSrc || !cardRef.current) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVideoVisible(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin: '200px' },
+    )
+    observer.observe(cardRef.current)
+    return () => observer.disconnect()
+  }, [coverSrc, videoSrc])
+
   return (
     <article
-      data-status={status}
+      ref={cardRef}
       data-preview-state={previewState}
-      className={`${styles.card} relative isolate flex h-[240px] w-[427px] max-w-full flex-col justify-between overflow-hidden rounded-[12px] bg-[#1c2538] px-[18px] py-[34px] leading-[normal] text-white ${className}`}
+      className={`${styles.card} relative isolate flex h-[240px] w-[427px] max-w-full flex-col justify-between overflow-hidden rounded-[12px] bg-gradient-to-br from-[#3867c8] via-[#254c9a] to-[#172e60] px-[18px] py-[34px] leading-[normal] text-white focus-within:ring-2 focus-within:ring-[#2962ff] focus-within:ring-inset ${className}`}
     >
+      <button
+        type="button"
+        aria-label={`${name} 프로젝트 열기`}
+        onClick={onOpen}
+        className="absolute inset-0 cursor-pointer rounded-[12px] focus-visible:outline-none"
+      />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
         {coverSrc && (
           <img
@@ -50,9 +105,12 @@ export default function ProjectCard({
             className="absolute inset-0 size-full object-cover"
           />
         )}
-        <div className={`${styles.shade} absolute inset-0`} />
+        {!coverSrc && videoSrc && videoVisible && (
+          <ProjectVideoThumbnail src={videoSrc} />
+        )}
+        <div className={`${styles.shade} absolute inset-0 ${coverSrc ? '' : styles.noCover}`} />
       </div>
-      <div className={`${styles.details} min-w-0 space-y-[8px]`}>
+      <div className="pointer-events-none min-w-0 space-y-[8px]">
         <h3 className="truncate text-[32px] font-bold" title={name}>
           {name}
         </h3>
@@ -60,28 +118,27 @@ export default function ProjectCard({
           {description}
         </p>
       </div>
-      <div className="flex items-center justify-between gap-[8px]">
-        <div
-          className={`${styles.details} flex min-w-0 items-center gap-[12px] px-[4px] text-[14px] font-semibold`}
-        >
-          <span
-            className={`${styles.badge} shrink-0 rounded-[4px] px-[6px] py-[4px] whitespace-nowrap`}
-          >
-            {statusLabels[status]}
-          </span>
+      <div className="pointer-events-none flex items-center justify-between gap-[8px]">
+        <div className="flex min-w-0 items-center gap-[10px] text-[14px] font-semibold">
+          {status && (
+            <span
+              className={`inline-flex shrink-0 items-center gap-[5px] rounded-[4px] px-[7px] py-[4px] text-[12px] shadow-[0_1px_5px_rgb(0_0_0/30%)] ${status === 'paused' ? 'bg-[#ef4444] text-white' : status === 'completed' ? 'bg-[#2563eb] text-white' : 'bg-white text-[#2563eb]'}`}
+            >
+              <span aria-hidden="true" className="size-[6px] rounded-full bg-current" />
+              {projectStatusLabels[status]}
+            </span>
+          )}
           <span className="truncate" title={updatedLabel}>
             {updatedLabel}
           </span>
         </div>
-        <button
-          type="button"
-          aria-label={`${name} 작업하기`}
-          onClick={onOpen}
-          className={`${styles.action} flex h-[36px] w-[85px] shrink-0 cursor-pointer items-center justify-between rounded-[4px] px-[10px] text-[14px] font-bold tracking-[-0.56px] whitespace-nowrap text-[#f1f5f9] ${commonStyles.focus}`}
+        <span
+          aria-hidden="true"
+          className={`${styles.action} flex shrink-0 items-center gap-[4px] text-[14px] font-bold tracking-[-0.56px] whitespace-nowrap text-[#f1f5f9]`}
         >
-          <img src={workArrow} alt="" className="max-w-none shrink-0 -scale-y-100 rotate-180" />
           작업하기
-        </button>
+          <img src={workArrow} alt="" className="w-[14px] max-w-none shrink-0 -scale-y-100 rotate-180" />
+        </span>
       </div>
     </article>
   )

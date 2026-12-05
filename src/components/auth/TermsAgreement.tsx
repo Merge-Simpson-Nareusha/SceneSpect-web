@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useState } from 'react'
+import TermDetailsDialog from './TermDetailsDialog'
 import radioCheckedIcon from '../../assets/icons/form/radio-checked.svg'
 import radioUncheckedIcon from '../../assets/icons/form/radio-unchecked.svg'
 import type { SignupTerm } from '../../services/auth'
@@ -22,19 +23,6 @@ type TermsAgreementProps =
 
 function TermsAgreement(props: TermsAgreementProps) {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false)
-  const dialogRef = useRef<HTMLDialogElement>(null)
-  const titleId = useId()
-
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog || !isDetailsOpen) return
-
-    dialog.showModal()
-    return () => {
-      if (dialog.open) dialog.close()
-    }
-  }, [isDetailsOpen])
-
   const checkbox = (
     <input
       type="checkbox"
@@ -48,7 +36,7 @@ function TermsAgreement(props: TermsAgreementProps) {
       src={props.checked ? radioCheckedIcon : radioUncheckedIcon}
       alt=""
       aria-hidden="true"
-      className="h-[1.1875rem] w-[1.1875rem] shrink-0"
+      className="h-[1.1875rem] w-[1.1875rem] shrink-0 rounded-full peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#2563eb]"
     />
   )
 
@@ -100,32 +88,7 @@ function TermsAgreement(props: TermsAgreementProps) {
         </button>
       </div>
 
-      <dialog
-        ref={dialogRef}
-        aria-labelledby={titleId}
-        onClose={() => setIsDetailsOpen(false)}
-        onClick={(event) => {
-          if (event.target === event.currentTarget) setIsDetailsOpen(false)
-        }}
-        className="m-auto max-h-[min(80svh,43.75rem)] w-[min(40rem,calc(100%-2rem))] max-w-none overflow-y-auto rounded-[0.75rem] p-0 text-[#16181D] shadow-xl backdrop:bg-black/50"
-      >
-        <div className="flex flex-col gap-5 p-[clamp(1.25rem,3.33cqw,2rem)]">
-          <div className="flex items-start justify-between gap-4">
-            <h2 id={titleId} className="text-[1.25rem] font-semibold">
-              {term.title}
-            </h2>
-            <button
-              type="button"
-              aria-label="약관 상세 닫기"
-              onClick={() => setIsDetailsOpen(false)}
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center text-2xl leading-none text-[#777]"
-            >
-              ×
-            </button>
-          </div>
-          <p className="text-[1rem] leading-7 text-[#555]">{term.content}</p>
-        </div>
-      </dialog>
+      {isDetailsOpen && <TermDetailsDialog term={term} onClose={() => setIsDetailsOpen(false)} />}
     </>
   )
 }

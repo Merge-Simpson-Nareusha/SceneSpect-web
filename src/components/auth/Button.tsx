@@ -23,14 +23,26 @@ type ButtonProps = {
   children: React.ReactNode
   onClick?: React.MouseEventHandler<HTMLButtonElement>
   disabled?: boolean
+  type?: 'button' | 'submit'
 }
 
-function Button({ name = 'default', children, onClick, disabled = false }: ButtonProps) {
+function Button({
+  name = 'default',
+  children,
+  onClick,
+  disabled = false,
+  type = 'button',
+}: ButtonProps) {
   //네임에 맞는 설정 버튼스타일에서 골라서 selected에 넣고 스타일에서 점표기법으로 스타일 내용에서 점표기법으로 내용 넣음
   const selected = buttonStyles[name] ?? buttonStyles.default
 
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className={`group flex w-full items-center justify-center rounded-[0.3125rem] text-[clamp(1rem,1.39cqw,1.25rem)] font-medium [&_img]:size-[1em] ${selected.color} py-[0.4rem] transition-colors duration-200 ease-in-out cursor-pointer disabled:cursor-not-allowed max-md:min-h-12 max-md:py-3`}>
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+      className={`group flex w-full items-center justify-center rounded-[0.3125rem] text-[clamp(1rem,1.39cqw,1.25rem)] font-medium [&_img]:size-[1em] ${selected.color} cursor-pointer py-[0.4rem] transition-colors duration-200 ease-in-out disabled:cursor-not-allowed max-md:min-h-12 max-md:py-3`}
+    >
       {children}
     </button>
   )

@@ -1,5 +1,12 @@
 import axios from 'axios'
-import { apiRequest, API_ROOT, getApiErrorMessage, setAccessToken } from './api'
+import {
+  apiRequest,
+  API_ROOT,
+  getApiErrorMessage,
+  resolveApiResourceUrl,
+  setAccessToken,
+} from './api'
+import { uploadImage } from './media'
 
 // 모든 인증 요청은 같은 Axios 설정을 사용합니다.
 // 개발 환경에서는 Vite가 /api 요청을 백엔드 주소로 전달합니다.
@@ -27,6 +34,9 @@ type LoginResponse = {
   expiresIn: number
   user: AuthUser
 }
+export type DisplayTheme = 'LIGHT' | 'DARK' | 'SYSTEM'
+export const profileChangedEvent = 'scenespect:profile-changed'
+
 type CurrentUserResponse = { user: AuthUser }
 type PasswordResetRequestResponse = { message: string }
 type PasswordResetResponse = { reset: boolean }
@@ -93,9 +103,22 @@ export type SignupCompleteResponse = {
   }
 }
 
-// HTTP 상태에 맞는 공통 안내를 사용하고, 입력 관련 오류는 서버의 설명을 유지합니다.
+// 서버가 보내준 오류 문구가 있으면 화면에서 사용할 수 있도록 꺼냅니다.
 function getServerErrorMessage(error: unknown, fallback: string) {
-  return getApiErrorMessage(error, fallback)
+  if (axios.isAxiosError(error)) {
+    const responseData: unknown = error.response?.data
+
+    if (
+      typeof responseData === 'object' &&
+      responseData !== null &&
+      'error' in responseData &&
+      typeof responseData.error === 'string'
+    ) {
+      return responseData.error
+    }
+  }
+
+  return fallback
 }
 
 // 이메일로 가입 세션을 시작합니다. 이메일을 수정한 경우 새 세션을 발급받는 데도 사용합니다.
@@ -121,7 +144,7 @@ export async function startSignup(email: string): Promise<SignupStartResponse> {
     !('signupSessionId' in data) ||
     typeof data.signupSessionId !== 'string'
   ) {
-    throw new Error('가입 정보를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.')
+    throw new Error('서버 응답에서 가입 세션 ID를 찾지 못했습니다.')
   }
 
   return { signupSessionId: data.signupSessionId }
@@ -154,7 +177,7 @@ export async function updateSignupEmail(
     !('email' in data) ||
     typeof data.email !== 'string'
   ) {
-    throw new Error('변경된 이메일을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.')
+    throw new Error('서버 응답에서 수정된 이메일 정보를 확인하지 못했습니다.')
   }
 
   return { signupSessionId: data.signupSessionId, email: data.email }
@@ -205,11 +228,11 @@ export async function getSignupTerms(): Promise<SignupTermsResponse> {
           typeof term.required === 'boolean',
       )
     ) {
-      throw new Error('약관을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.')
+      throw new Error('서버 약관 응답 형식이 올바르지 않습니다.')
     }
 
     if (data.terms.length === 0) {
-      throw new Error('약관을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.')
+      throw new Error('현재 가입에 필요한 약관이 없습니다.')
     }
 
     return { terms: data.terms as SignupTerm[] }
@@ -223,7 +246,7 @@ export async function getSignupTerms(): Promise<SignupTermsResponse> {
       error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT'
         ? '약관 목록 서버가 15초 안에 응답하지 않았습니다. 잠시 후 다시 시도해 주세요.'
         : error.response
-          ? '약관 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'
+          ? `약관 목록 요청에 실패했습니다. (HTTP ${error.response.status})`
           : '약관 목록 서버에 연결할 수 없습니다. 네트워크를 확인해 주세요.'
 
     throw new Error(getServerErrorMessage(error, fallbackMessage), {
@@ -272,15 +295,16 @@ export async function completeSignup(
   consents: SignupConsent[],
 ): Promise<SignupCompleteResponse> {
   try {
-    const response = await api.post<SignupCompleteResponse>('/v1/auth/signup/terms', {
-      signupSessionId,
-      consents,
+    const response = await apiRequest<SignupCompleteResponse>('/api/v1/auth/signup/terms', {
+      method: 'POST',
+      authenticated: false,
+      body: { signupSessionId, consents },
     })
-    setAccessToken(response.data.accessToken)
-    sessionStorage.setItem(USER_CACHE_KEY, JSON.stringify(response.data.user))
-    return response.data
+    setAccessToken(response.accessToken)
+    cacheProfile(response.user)
+    return response
   } catch (error) {
-    throw new Error(getServerErrorMessage(error, '회원가입을 완료하지 못했습니다.'), {
+    throw new Error(getApiErrorMessage(error, '회원가입을 완료하지 못했습니다.'), {
       cause: error,
     })
   }
@@ -294,7 +318,7 @@ export async function login(loginId: string, password: string) {
   })
 
   setAccessToken(response.accessToken)
-  sessionStorage.setItem(USER_CACHE_KEY, JSON.stringify(response.user))
+  cacheProfile(response.user)
   return response.user
 }
 
@@ -306,11 +330,7 @@ export async function requestPasswordReset(email: string) {
   })
 }
 
-export async function resetPassword(
-  token: string,
-  password: string,
-  passwordConfirmation: string,
-) {
+export async function resetPassword(token: string, password: string, passwordConfirmation: string) {
   return apiRequest<PasswordResetResponse>('/api/v1/auth/password/reset', {
     method: 'POST',
     authenticated: false,
@@ -320,8 +340,76 @@ export async function resetPassword(
 
 export async function getCurrentUser() {
   const response = await apiRequest<CurrentUserResponse>('/api/v1/auth/me')
-  sessionStorage.setItem(USER_CACHE_KEY, JSON.stringify(response.user))
-  return response.user
+  return cacheProfile(response.user)
+}
+
+function cacheProfile(user: AuthUser) {
+  const profile = {
+    ...user,
+    avatarUrl: user.avatarUrl ? resolveApiResourceUrl(user.avatarUrl) : undefined,
+  }
+  sessionStorage.setItem(USER_CACHE_KEY, JSON.stringify(profile))
+  window.dispatchEvent(new Event(profileChangedEvent))
+  return profile
+}
+
+export async function updateNickname(nickname: string) {
+  const { user } = await apiRequest<CurrentUserResponse>('/api/v1/auth/me/nickname', {
+    method: 'PATCH',
+    body: { nickname },
+  })
+  return cacheProfile(user)
+}
+
+export async function updateProfile(nickname: string, avatarUrl: string) {
+  const { user } = await apiRequest<CurrentUserResponse>('/api/v1/auth/me/profile', {
+    method: 'PATCH',
+    body: { nickname, avatarUrl },
+  })
+  return cacheProfile(user)
+}
+
+export async function saveProfileAvatar(
+  nickname: string,
+  file: File,
+  uploadedUrl: string | undefined,
+  onUploaded: (url: string) => void,
+) {
+  const url = uploadedUrl ?? (await uploadImage(file)).url
+  onUploaded(url)
+  return updateProfile(nickname, url)
+}
+
+export async function updateDisplayTheme(displayTheme: DisplayTheme) {
+  const { user } = await apiRequest<{ user: { displayTheme: DisplayTheme } }>(
+    '/api/v1/auth/me/theme',
+    {
+      method: 'PATCH',
+      body: { displayTheme },
+    },
+  )
+  const profile = getCachedUser()
+  if (profile) cacheProfile({ ...profile, displayTheme: user.displayTheme })
+  return user.displayTheme
+}
+
+export async function changeAccountPassword(
+  currentPassword: string,
+  password: string,
+  passwordConfirmation: string,
+) {
+  await apiRequest<void>('/api/v1/auth/me/password', {
+    method: 'POST',
+    body: { currentPassword, password, passwordConfirmation },
+    retryAuthentication: false,
+  })
+  setAccessToken(null)
+  clearCachedUser()
+}
+
+export function persistAuthenticatedUser(accessToken: string, user: AuthUser) {
+  setAccessToken(accessToken)
+  cacheProfile(user)
 }
 
 export function getCachedUser(): AuthUser | null {
@@ -335,15 +423,17 @@ export function getCachedUser(): AuthUser | null {
   }
 }
 
+export function clearCachedUser() {
+  sessionStorage.removeItem(USER_CACHE_KEY)
+  window.dispatchEvent(new Event(profileChangedEvent))
+}
+
 export async function logout() {
-  try {
-    await apiRequest<void>('/api/v1/auth/logout', {
-      method: 'POST',
-      authenticated: false,
-      retryAuthentication: false,
-    })
-  } finally {
-    setAccessToken(null)
-    sessionStorage.removeItem(USER_CACHE_KEY)
-  }
+  await apiRequest<void>('/api/v1/auth/logout', {
+    method: 'POST',
+    authenticated: false,
+    retryAuthentication: false,
+  })
+  setAccessToken(null)
+  clearCachedUser()
 }

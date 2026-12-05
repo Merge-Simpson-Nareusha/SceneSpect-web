@@ -8,6 +8,8 @@ if (import.meta.env.DEV) {
   document.title =
     preview === 'errors'
       ? 'SceneSpect · 오류 화면 미리보기'
+      : preview === 'project-list'
+      ? 'SceneSpect · 프로젝트 목록 미리보기'
       : preview === 'project-settings'
         ? 'SceneSpect · 07 프로젝트 설정 컴포넌트 미리보기'
         : preview === 'work'
@@ -22,11 +24,17 @@ if (import.meta.env.DEV) {
                   ? 'SceneSpect · 01 소개 컴포넌트 미리보기'
                   : preview === 'header'
                     ? 'SceneSpect · 헤더 미리보기'
-                    : 'SceneSpect · 00 공통 컴포넌트 미리보기'
+                    : preview === 'personal-settings'
+                      ? 'SceneSpect · 개인 설정 전체 화면 미리보기'
+                      : preview === 'pages'
+                        ? 'SceneSpect · 전체 화면 미리보기'
+                        : 'SceneSpect · 00 공통 컴포넌트 미리보기'
 
   const { default: Preview } =
     preview === 'errors'
       ? await import('./ErrorPreviewPage')
+      : preview === 'project-list'
+      ? await import('./ProjectListPreviewPage')
       : preview === 'project-settings'
         ? await import('./ProjectSettingsPreviewPage')
         : preview === 'work'
@@ -41,7 +49,11 @@ if (import.meta.env.DEV) {
                   ? await import('./IntroPreviewPage')
                   : preview === 'header'
                     ? await import('./HeaderPreviewPage')
-                    : await import('./CommonPreviewPage')
+                    : preview === 'personal-settings'
+                      ? await import('./PersonalSettingsPreviewPage')
+                      : preview === 'pages'
+                        ? await import('./FullPagesPreview')
+                        : await import('./CommonPreviewPage')
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

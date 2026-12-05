@@ -1,0 +1,275 @@
+.intro-review__tutorial-dock {
+  --intro-review-dock-icon-size: clamp(32px, 4.35cqi, 41px);
+  --intro-review-dock-gap: clamp(8px, 1.05cqi, 11px);
+  --intro-review-dock-divider-gap: 8px;
+  --intro-review-dock-motion: 160ms cubic-bezier(0.22, 0.7, 0.34, 1);
+  --intro-review-dock-slide: translate 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease-out;
+  --intro-review-dock-travel: calc(var(--intro-review-dock-icon-size) + 35px);
+  --intro-review-dock-offset: var(--intro-review-dock-travel);
+  --intro-review-dock-opacity: 0;
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: clamp(5px, 0.85cqi, 10px);
+  display: flex;
+  align-items: end;
+  gap: var(--intro-review-dock-gap);
+  width: max-content;
+  margin-inline: auto;
+  padding: 5px 8px 8px;
+  visibility: hidden;
+  border: 1px solid transparent;
+  color: #fff;
+  pointer-events: none;
+  transition: visibility 0s linear 380ms;
+}
+
+/* The glass sits behind the window, while the icons sit in front of it. */
+.intro-review__tutorial-dock::before {
+  position: absolute;
+  z-index: 1;
+  inset: -1px;
+  border: 1px solid rgb(255 255 255 / 34%);
+  border-radius: 16px;
+  background: rgb(45 45 45 / 20%);
+  box-shadow:
+    0 4px 12px rgb(19 28 43 / 16%),
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    inset 0 -1px 0 rgb(19 28 43 / 16%);
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(32px);
+  backdrop-filter: blur(32px);
+  content: '';
+}
+
+.intro-review__tutorial-dock::before,
+.intro-review__tutorial-dock > :where(.intro-review__tutorial-app, .intro-review__tutorial-pricing, .intro-review__tutorial-error) {
+  opacity: var(--intro-review-dock-opacity);
+  translate: 0 var(--intro-review-dock-offset);
+  transition: var(--intro-review-dock-slide);
+}
+
+.intro-review__tutorial-dock[data-visible] {
+  --intro-review-dock-offset: 0px;
+  --intro-review-dock-opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+
+.intro-review__workspace-studio[data-tutorial-dock-exiting] .intro-review__tutorial-dock[data-visible] {
+  --intro-review-dock-offset: var(--intro-review-dock-travel);
+  --intro-review-dock-opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition-delay: 380ms;
+}
+
+/* The dock can still be reached by keyboard while the pointer is outside. */
+.intro-review__workspace-studio:not([data-tutorial-zoom])
+  .intro-review__workspace-display[data-dock-pointer-outside]:not([data-dock-revealing])
+  .intro-review__tutorial-dock[data-visible]:not(:has(:focus-visible)) {
+  --intro-review-dock-offset: var(--intro-review-dock-travel);
+  --intro-review-dock-opacity: 0;
+  pointer-events: none;
+}
+
+.intro-review__tutorial-app {
+  --intro-review-dock-scale: 1;
+  position: relative;
+  z-index: 5;
+  display: grid;
+  flex: none;
+  place-items: end center;
+  inline-size: calc(var(--intro-review-dock-icon-size) * var(--intro-review-dock-scale));
+  block-size: var(--intro-review-dock-icon-size);
+  padding: 0;
+  border-radius: 10px;
+  color: #fff;
+  cursor: pointer;
+  transition: inline-size var(--intro-review-dock-motion), var(--intro-review-dock-slide);
+}
+
+.intro-review__tutorial-app:focus-visible {
+  z-index: 6;
+  outline: 2px solid #1e54bd;
+  outline-offset: 3px;
+}
+
+.intro-review__tutorial-icon {
+  --intro-review-icon-top: #2b90fc;
+  --intro-review-icon-bottom: #1867d2;
+  display: grid;
+  place-items: center;
+  width: var(--intro-review-dock-icon-size);
+  aspect-ratio: 1;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: 10px;
+  background:
+    radial-gradient(ellipse at 32% -20%, rgb(255 255 255 / 34%), transparent 68%),
+    linear-gradient(155deg, var(--intro-review-icon-top), var(--intro-review-icon-bottom) 84%);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 42%),
+    inset 0 -2px 3px rgb(24 39 72 / 12%),
+    0 2px 4px rgb(24 39 72 / 18%);
+  transform: scale(var(--intro-review-dock-scale));
+  transform-origin: center bottom;
+  transition: transform var(--intro-review-dock-motion);
+}
+
+.intro-review__tutorial-icon svg {
+  width: 86%;
+  height: 86%;
+  filter: drop-shadow(0 1px 1px rgb(24 39 72 / 25%));
+}
+
+.intro-review__tutorial-app:nth-of-type(2) .intro-review__tutorial-icon {
+  --intro-review-icon-top: #49ed61;
+  --intro-review-icon-bottom: #1dc632;
+}
+
+.intro-review__tutorial-app:nth-of-type(3) .intro-review__tutorial-icon {
+  --intro-review-icon-top: #fc2e52;
+  --intro-review-icon-bottom: #fe002c;
+}
+
+.intro-review__tutorial-pricing {
+  --intro-review-pricing-reveal: 0;
+  --intro-review-dock-scale: calc(0.65 + 0.35 * var(--intro-review-pricing-reveal));
+  position: relative;
+  z-index: 5;
+  flex: none;
+  inline-size: calc(var(--intro-review-dock-icon-size) * var(--intro-review-pricing-reveal));
+  block-size: var(--intro-review-dock-icon-size);
+  margin-inline-start: calc(var(--intro-review-dock-gap) * (var(--intro-review-pricing-reveal) - 1));
+  opacity: calc(var(--intro-review-pricing-reveal) * var(--intro-review-dock-opacity));
+  pointer-events: none;
+}
+
+.intro-review__tutorial-pricing .intro-review__tutorial-icon {
+  --intro-review-icon-top: #ffe35d;
+  --intro-review-icon-bottom: #ffb91f;
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 50%;
+  translate: -50% calc(8px * (1 - var(--intro-review-pricing-reveal)));
+}
+
+.intro-review__tutorial-app[aria-pressed='true']::after {
+  position: absolute;
+  inset-block-end: -6px;
+  inset-inline-start: 50%;
+  width: 4px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #183052;
+  translate: -50% 0;
+  content: '';
+}
+
+.intro-review__tutorial-app--playback {
+  margin-inline-start: var(--intro-review-dock-divider-gap);
+}
+
+.intro-review__tutorial-app--playback::before {
+  position: absolute;
+  inset-block: 4px;
+  inset-inline-start: calc((var(--intro-review-dock-divider-gap) + var(--intro-review-dock-gap)) / -2);
+  width: 1px;
+  border-radius: 1px;
+  background: rgb(255 255 255 / 56%);
+  box-shadow: 1px 0 0 rgb(23 36 54 / 20%);
+  content: '';
+}
+
+.intro-review__tutorial-app--playback .intro-review__tutorial-icon {
+  --intro-review-icon-top: #959596;
+  --intro-review-icon-bottom: #706f74;
+}
+
+.intro-review__tutorial-tooltip {
+  position: absolute;
+  inset-block-end: calc(var(--intro-review-dock-icon-size) * var(--intro-review-dock-scale) + 10px);
+  inset-inline-start: 50%;
+  width: max-content;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: #24324b;
+  box-shadow: 0 3px 10px rgb(15 23 42 / 17%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  opacity: 0;
+  pointer-events: none;
+  translate: -50% 3px;
+  transition:
+    inset-block-end var(--intro-review-dock-motion),
+    opacity 160ms ease-out,
+    translate 160ms ease-out;
+}
+
+.intro-review__tutorial-tooltip::after {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 50%;
+  border: 4px solid transparent;
+  border-block-start-color: #24324b;
+  translate: -50% 0;
+  content: '';
+}
+
+.intro-review__tutorial-app:focus-visible .intro-review__tutorial-tooltip {
+  opacity: 1;
+  translate: -50% 0;
+}
+
+@media (hover: hover) {
+  .intro-review__tutorial-app:hover {
+    z-index: 6;
+  }
+
+  .intro-review__tutorial-app:hover .intro-review__tutorial-tooltip {
+    opacity: 1;
+    translate: -50% 0;
+  }
+}
+
+.intro-review__tutorial-error {
+  position: absolute;
+  z-index: 7;
+  inset-inline: 0;
+  inset-block-end: calc(100% + 10px);
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #252c3a;
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-review__workspace-studio[data-tutorial-zoom] .intro-review__tutorial-pricing {
+    --intro-review-pricing-reveal: 1;
+  }
+
+  .intro-review__tutorial-dock,
+  .intro-review__tutorial-dock::before,
+  .intro-review__tutorial-app,
+  .intro-review__tutorial-pricing,
+  .intro-review__tutorial-error,
+  .intro-review__tutorial-icon,
+  .intro-review__tutorial-tooltip {
+    transition: none;
+  }
+
+  .intro-review__tutorial-app {
+    inline-size: var(--intro-review-dock-icon-size);
+  }
+
+  .intro-review__tutorial-icon {
+    transform: none;
+  }
+
+  .intro-review__tutorial-tooltip {
+    inset-block-end: calc(100% + 10px);
+  }
+}
