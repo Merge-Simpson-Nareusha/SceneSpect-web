@@ -6,6 +6,7 @@ import {
   resolveApiResourceUrl,
   setAccessToken,
 } from './api'
+import { uploadImage } from './media'
 
 // 모든 인증 요청은 같은 Axios 설정을 사용합니다.
 // 개발 환경에서는 Vite가 /api 요청을 백엔드 주소로 전달합니다.
@@ -366,6 +367,17 @@ export async function updateProfile(nickname: string, avatarUrl: string) {
     body: { nickname, avatarUrl },
   })
   return cacheProfile(user)
+}
+
+export async function saveProfileAvatar(
+  nickname: string,
+  file: File,
+  uploadedUrl: string | undefined,
+  onUploaded: (url: string) => void,
+) {
+  const url = uploadedUrl ?? (await uploadImage(file)).url
+  onUploaded(url)
+  return updateProfile(nickname, url)
 }
 
 export async function updateDisplayTheme(displayTheme: DisplayTheme) {

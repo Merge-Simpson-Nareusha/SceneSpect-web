@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { commonStyles } from '../common/styles'
+import TeamAvatar from './TeamAvatar'
 import TeamCreateButton from './TeamCreateButton'
 import TeamMemberRow from './TeamMemberRow'
 import type { TeamDetails, TeamJoinRequest, TeamMember } from './types'
@@ -318,7 +319,7 @@ function SettingsContent({
                   ref={avatarInputRef}
                   type="file"
                   disabled={saving}
-                  accept="image/*"
+                  accept="image/jpeg,image/png,.jpg,.jpeg,.png"
                   aria-label="팀 프로필 이미지 선택"
                   className="sr-only"
                   tabIndex={-1}
@@ -328,7 +329,7 @@ function SettingsContent({
                     event.currentTarget.value = ''
                   }}
                 />
-                {canEditDetails && (
+                {canEditDetails ? (
                   <button
                     type="button"
                     aria-label="팀 프로필 변경"
@@ -336,19 +337,23 @@ function SettingsContent({
                     onClick={() => avatarInputRef.current?.click()}
                     className={`group/avatar relative flex size-[64px] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[12px] bg-[#2563eb] text-[32px] leading-[normal] font-medium text-white enabled:hover:bg-[#6b98f0] enabled:focus-visible:bg-[#6b98f0] ${commonStyles.focus}`}
                   >
-                    <span className="group-enabled/avatar:group-hover/avatar:opacity-10 group-enabled/avatar:group-focus-visible/avatar:opacity-10">
-                      {value.avatarSrc ? (
-                        <img src={value.avatarSrc} alt="" className="size-[64px] object-cover" />
-                      ) : (
-                        value.name.trim().slice(0, 1) || 'S'
-                      )}
-                    </span>
+                    <TeamAvatar
+                      src={value.avatarSrc}
+                      initial={Array.from(value.name.trim())[0] || 'S'}
+                      className="size-[64px] object-cover group-enabled/avatar:group-hover/avatar:opacity-10 group-enabled/avatar:group-focus-visible/avatar:opacity-10"
+                    />
                     <img
                       src={edit}
                       alt=""
                       className="absolute hidden size-[30px] max-w-none group-enabled/avatar:group-hover/avatar:block group-enabled/avatar:group-focus-visible/avatar:block"
                     />
                   </button>
+                ) : (
+                  <TeamAvatar
+                    src={value.avatarSrc}
+                    initial={Array.from(value.name.trim())[0] || 'S'}
+                    className="size-[64px] shrink-0 rounded-[12px] bg-[#2563eb] object-cover text-[32px] font-medium text-white"
+                  />
                 )}
                 <div className="leading-[normal] font-medium tracking-[-0.02em]">
                   <p className="text-[20px]">팀 프로필</p>

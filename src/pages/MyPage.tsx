@@ -1,11 +1,21 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useHref, useNavigate } from 'react-router'
-import teamAvatar from '../assets/icons/team/card-avatar.svg'
+import TeamAvatar from '../components/team/TeamAvatar'
+import ProfileImageEditor, {
+  type SaveProfileImage,
+} from '../components/settings/ProfileImageEditor'
 import { commonStyles } from '../components/common/styles'
 import NavigationHeader from '../components/layout/NavigationHeader'
+import { useSignedInNavigationLinks } from '../components/layout/navigationLinks'
 import { ProjectCard } from '../components/project'
 import { ApiError, getApiErrorMessage } from '../services/api'
-import { getCachedUser, getCurrentUser, logout, type AuthUser } from '../services/auth'
+import {
+  getCachedUser,
+  getCurrentUser,
+  logout,
+  saveProfileAvatar,
+  type AuthUser,
+} from '../services/auth'
 import { formatUpdatedLabel } from '../components/project/formatUpdatedLabel'
 import type { ProjectListItem } from './ProjectListPage'
 import { getTeamProjects, resolveProjectMediaUrl } from '../services/projects'
@@ -66,6 +76,7 @@ export function MyPageView({
   onRetry,
   onLogout,
   onRead,
+  onSaveAvatar,
 }: {
   user: AuthUser | null
   teams: MyTeam[]
@@ -77,6 +88,7 @@ export function MyPageView({
   onRetry?: () => void
   onLogout: () => void
   onRead?: (id: string) => void
+  onSaveAvatar?: SaveProfileImage
 }) {
   const navigate = useNavigate()
   const homeHref = useHref('/teams')
@@ -85,7 +97,7 @@ export function MyPageView({
   const loginHref = useHref('/login')
   const userName = user?.nickname || user?.username || '사용자'
   const newCount = notifications?.filter(({ unread }) => unread).length ?? 0
-  const headerProps = { homeHref, links: [{ label: '내 팀', href: homeHref }] }
+  const headerProps = { homeHref, links: useSignedInNavigationLinks(), sticky: true }
 
   return (
     <div className="min-h-svh bg-[#f5f6f8] text-[#171a21]">
@@ -117,23 +129,24 @@ export function MyPageView({
           aria-label="내 프로필"
           className={`${panel} mb-[28px] flex flex-wrap items-center gap-[18px] px-[24px] py-[22px]`}
         >
-          <div
-            aria-hidden="true"
-            className="grid size-[62px] shrink-0 place-items-center overflow-hidden rounded-full bg-[#edf2ff] text-[26px] font-semibold text-[#2864e9]"
-          >
-            {user?.avatarUrl ? (
-              <img src={user.avatarUrl} alt="" className="size-full object-cover" />
-            ) : (
-              Array.from(userName)[0]
-            )}
-          </div>
+          <ProfileImageEditor
+            avatarUrl={user?.avatarUrl}
+            initial={Array.from(userName)[0]}
+            onSave={onSaveAvatar}
+            className="size-[62px] text-[26px]"
+          />
           <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
             <h2 className="text-[21px] leading-tight font-bold">{userName}</h2>
             {user?.email && <p className="mt-1 text-[14px] text-[#646e7c]">{user.email}</p>}
           </div>
-          <Link to="/settings/profile" className={`${linkStyle} border border-[#e4e8ef] px-4 py-2`}>
-            프로필 보기
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/settings/profile"
+              className={`${linkStyle} border border-[#e4e8ef] px-4 py-2`}
+            >
+              프로필 보기
+            </Link>
+          </div>
         </section>
 
         <div
@@ -174,9 +187,8 @@ export function MyPageView({
                         state={{ teamName: team.name }}
                         className={`flex items-center gap-3 rounded-[12px] px-4 py-4 hover:bg-[#f8faff] ${commonStyles.focus}`}
                       >
-                        <img
-                          src={team.avatarUrl || teamAvatar}
-                          alt=""
+                        <TeamAvatar
+                          src={team.avatarUrl}
                           className="size-[40px] shrink-0 rounded-full object-cover"
                         />
                         <div className="min-w-0 flex-1">
@@ -352,7 +364,8 @@ export default function MyPage() {
     }
   }, [attempt, cachedUser, navigate])
 
-  const user = result?.user ?? cachedUser
+  const loadedUser = result?.user
+  const user = loadedUser ?? cachedUser
   const teams = result?.teams ?? []
   const visibleProjects = [...(result?.projects ?? [])].sort((a, b) =>
     b.updatedAt.localeCompare(a.updatedAt),
@@ -368,6 +381,21 @@ export default function MyPage() {
   return (
     <MyPageView
       user={user}
+      onSaveAvatar={
+        loadedUser
+          ? async (file, uploadedUrl, onUploaded) => {
+              const updated = await saveProfileAvatar(
+                loadedUser.nickname,
+                file,
+                uploadedUrl,
+                onUploaded,
+              )
+              setResult((current) =>
+                current?.user?.id === updated.id ? { ...current, user: updated } : current,
+              )
+            }
+          : undefined
+      }
       teams={teams}
       projects={visibleProjects}
       loading={result?.attempt !== attempt}

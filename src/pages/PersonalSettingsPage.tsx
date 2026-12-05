@@ -2,6 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useHref, useNavigate, useParams } from 'react-router'
 import { commonStyles } from '../components/common/styles'
 import NavigationHeader from '../components/layout/NavigationHeader'
+import { useSignedInNavigationLinks } from '../components/layout/navigationLinks'
+import ProfileImageEditor, {
+  type SaveProfileImage,
+} from '../components/settings/ProfileImageEditor'
 import TermDetailsDialog from '../components/auth/TermDetailsDialog'
 import {
   SettingsItem,
@@ -16,12 +20,11 @@ import {
   getSignupTerms,
   logout,
   updateNickname,
-  updateProfile,
+  saveProfileAvatar,
   updateDisplayTheme,
   type AuthUser,
   type SignupTerm,
 } from '../services/auth'
-import { uploadImage } from '../services/media'
 
 const sections = {
   profile: {
@@ -55,11 +58,7 @@ type SettingsLinks = Record<SettingsSection, string>
 type SettingsUser = Pick<AuthUser, 'nickname' | 'username' | 'email' | 'avatarUrl' | 'displayTheme'>
 type ProfileActions = {
   saveNickname: (value: string) => Promise<void>
-  saveAvatar: (
-    file: File,
-    uploadedUrl: string | undefined,
-    onUploaded: (url: string) => void,
-  ) => Promise<void>
+  saveAvatar: SaveProfileImage
   busy: boolean
 }
 
@@ -192,9 +191,7 @@ function ProfileSettings({
   actions?: ProfileActions
 }) {
   const name = user?.nickname || user?.username || '사용자 이름'
-  const imageInput = useRef<HTMLInputElement>(null)
   const [nickname, setNickname] = useState<string | null>(null)
-  const [avatar, setAvatar] = useState<{ file: File; uploadedUrl?: string } | null>(null)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const busy = actions?.busy
@@ -216,98 +213,24 @@ function ProfileSettings({
     }
   }
 
-  const saveAvatar = async () => {
-    if (!actions || !avatar || busy) return
-    setError('')
-    setStatus('')
-    try {
-      await actions.saveAvatar(avatar.file, avatar.uploadedUrl, (url) =>
-        setAvatar({ ...avatar, uploadedUrl: url }),
-      )
-      setAvatar(null)
-      setStatus('프로필 이미지를 저장했어요.')
-    } catch (reason) {
-      setError(
-        reason instanceof ApiError && reason.status === 413
-          ? '이미지 용량 제한을 초과했어요. 더 작은 파일을 선택해 주세요.'
-          : getApiErrorMessage(reason, '프로필 이미지를 저장하지 못했습니다.'),
-      )
-    }
-  }
-
   return (
     <>
       <section
         aria-label="프로필 정보"
         className={`${panel} flex min-h-[180px] flex-wrap items-center gap-x-[24px] gap-y-[18px] px-[24px] py-[24px] sm:pr-[64px]`}
       >
-        <div
-          aria-hidden="true"
-          className="grid size-[72px] shrink-0 place-items-center overflow-hidden rounded-full bg-[#edf2ff] text-[40px] font-semibold text-[#2864e9] sm:size-[98px]"
-        >
-          {user?.avatarUrl ? (
-            <img src={user.avatarUrl} alt="" className="size-full object-cover" />
-          ) : user ? (
-            Array.from(name)[0]
-          ) : (
-            'U'
-          )}
-        </div>
+        <ProfileImageEditor
+          avatarUrl={user?.avatarUrl}
+          initial={user ? Array.from(name)[0] : 'U'}
+          onSave={actions?.saveAvatar}
+          disabled={busy || nickname !== null}
+          className="size-[72px] text-[40px] sm:size-[98px]"
+        />
         <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
           <h2 className="text-[24px] leading-[30px] font-bold">{name}</h2>
           <p className={`mt-[4px] ${muted}`}>{user?.username ? `@${user.username}` : '—'}</p>
           <p className={`mt-[12px] ${muted}`}>이 정보는 서비스 내 프로필에 표시됩니다.</p>
         </div>
-        <button
-          type="button"
-          disabled={!actions || busy || nickname !== null}
-          onClick={() => imageInput.current?.click()}
-          className="min-h-[36px] rounded-[10px] border border-[#e4e8ef] px-[30px] text-[13px] font-medium text-[#2864e9]"
-        >
-          이미지 변경
-        </button>
-        <input
-          ref={imageInput}
-          hidden
-          type="file"
-          accept="image/jpeg,image/png"
-          onChange={(event) => {
-            const file = event.currentTarget.files?.[0]
-            event.currentTarget.value = ''
-            if (!file) return
-            setStatus('')
-            if (file.type !== 'image/jpeg' && file.type !== 'image/png') {
-              setAvatar(null)
-              setError('JPEG 또는 PNG 이미지를 선택해 주세요.')
-              return
-            }
-            setError('')
-            setAvatar({ file })
-          }}
-        />
-        {avatar && (
-          <div className="flex w-full flex-wrap items-center gap-3 text-[14px]">
-            <span className="min-w-0 [overflow-wrap:anywhere]">{avatar.file.name}</span>
-            <button
-              type="button"
-              className="font-semibold text-[#2864e9] disabled:opacity-50"
-              disabled={busy}
-              onClick={saveAvatar}
-            >
-              이미지 저장
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setAvatar(null)
-                setError('')
-              }}
-            >
-              취소
-            </button>
-          </div>
-        )}
       </section>
       {error ? (
         <p role="alert" className="text-[14px] text-[#b42318]">
@@ -326,7 +249,7 @@ function ProfileSettings({
           description="서비스에서 표시되는 이름입니다."
           actionLabel="수정"
           onAction={
-            actions && !busy && !avatar && nickname === null
+            actions && !busy && nickname === null
               ? () => {
                   setError('')
                   setStatus('')
@@ -595,8 +518,8 @@ export function PersonalSettingsView({
 }) {
   const profileHref = useHref(myPagePath ?? links.profile)
   const settingsHref = useHref(links.account)
-  const serviceHref = useHref(links.service)
   const loginHref = useHref('/login')
+  const navigationLinks = useSignedInNavigationLinks()
   const [selectedTheme, setTheme] = useState<SettingsTheme | null>(null)
   const [themeError, setThemeError] = useState('')
   const savedTheme = user?.displayTheme?.toLowerCase()
@@ -624,7 +547,8 @@ export function PersonalSettingsView({
 
   const headerProps = {
     homeHref,
-    links: [{ label: '서비스', href: serviceHref }],
+    links: navigationLinks,
+    sticky: true,
   }
 
   return (
@@ -776,21 +700,13 @@ export default function PersonalSettingsPage() {
 
   const loading = result?.attempt !== attempt
   const canEdit = Boolean(user && !loading && !result.error)
-  const profileActions =
+  const profileActions: ProfileActions | undefined =
     canEdit && user
       ? {
           busy: saving,
           saveNickname: (nickname: string) => save(() => updateNickname(nickname)),
-          saveAvatar: (
-            file: File,
-            uploadedUrl: string | undefined,
-            onUploaded: (url: string) => void,
-          ) =>
-            save(async () => {
-              const url = uploadedUrl ?? (await uploadImage(file)).url
-              onUploaded(url)
-              return updateProfile(user.nickname, url)
-            }),
+          saveAvatar: (file, uploadedUrl, onUploaded) =>
+            save(() => saveProfileAvatar(user.nickname, file, uploadedUrl, onUploaded)),
         }
       : undefined
 

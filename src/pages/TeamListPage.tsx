@@ -14,7 +14,7 @@ import {
   type TeamMember,
   type TeamSort,
 } from '../components/team'
-import { ApiError, getApiErrorMessage } from '../services/api'
+import { ApiError, getApiErrorMessage, resolveApiResourceUrl } from '../services/api'
 import { getCachedUser, getCurrentUser, logout, type AuthUser } from '../services/auth'
 import {
   addTeamMemberWarning,
@@ -76,7 +76,7 @@ function mapApiMember(member: ApiTeamMember): TeamMember {
     apiRole: member.role,
     canCreateProjects: member.canCreateProjects,
     warningCount: member.warningCount,
-    avatarSrc: member.avatarUrl,
+    avatarSrc: member.avatarUrl ? resolveApiResourceUrl(member.avatarUrl) : undefined,
   }
 }
 
@@ -159,6 +159,12 @@ export default function TeamListPage() {
   const accountEmail = user?.email || navigationState?.email || ''
   const settingsTeam = teams.find((team) => team.id === settingsTeamId)
   const inviteTeam = teams.find((team) => team.id === inviteTarget?.teamId)
+  const rosterKey = JSON.stringify(
+    teams
+      .filter((team) => team.id !== settingsTeamId)
+      .map((team) => [team.id, team.memberCount] as const)
+      .sort(([left], [right]) => left.localeCompare(right)),
+  )
 
   useEffect(() => {
     let active = true
@@ -200,6 +206,47 @@ export default function TeamListPage() {
       active = false
     }
   }, [navigate, reloadCount])
+
+  useEffect(() => {
+    const rosters = JSON.parse(rosterKey) as [teamId: string, memberCount: number][]
+    if (!rosters.length) return
+
+    let active = true
+    let fetching = false
+    const loadCardMembers = async () => {
+      if (fetching) return
+      fetching = true
+      const results = await Promise.allSettled(
+        rosters.map(async ([id, memberCount]) => {
+          const { members } = await getTeamMembers(id)
+          return { id, memberCount, members: members.map(mapApiMember) }
+        }),
+      )
+      fetching = false
+      if (!active) return
+
+      const byTeam = new Map(
+        results.flatMap((result) =>
+          result.status === 'fulfilled' ? [[result.value.id, result.value] as const] : [],
+        ),
+      )
+      setTeams((current) =>
+        current.map((team) => {
+          const roster = byTeam.get(team.id)
+          return roster && roster.memberCount === team.memberCount
+            ? { ...team, members: roster.members }
+            : team
+        }),
+      )
+    }
+
+    void loadCardMembers()
+    window.addEventListener('focus', loadCardMembers)
+    return () => {
+      active = false
+      window.removeEventListener('focus', loadCardMembers)
+    }
+  }, [rosterKey])
 
   useEffect(() => {
     let active = true
@@ -524,6 +571,7 @@ export default function TeamListPage() {
   const handleAvatarChange = async (team: TeamPreview, file: File) => {
     setSettingsSaving(true)
     setSettingsError('')
+    setSettingsMessage('')
     try {
       const response = await uploadTeamAvatar(file)
       updateTeamDraft(team.id, { ...getTeamDetails(team), avatarSrc: response.url })
@@ -533,7 +581,11 @@ export default function TeamListPage() {
         navigate('/login', { replace: true })
         return
       }
-      setSettingsError(getApiErrorMessage(error, '팀 프로필 이미지를 변경하지 못했습니다.'))
+      setSettingsError(
+        error instanceof ApiError && error.status === 413
+          ? '이미지 용량 제한을 초과했습니다. 더 작은 사진을 선택해 주세요.'
+          : getApiErrorMessage(error, '팀 프로필 이미지를 변경하지 못했습니다.'),
+      )
     } finally {
       setSettingsSaving(false)
     }

@@ -72,13 +72,12 @@
   }
 
   .brand-logo {
-    width: calc(var(--brand-logo-width) * var(--site-pixel));
+    width: var(--brand-logo-width);
     height: auto;
   }
 }
 
 :root {
-  --site-pixel: 1px;
   color: #111827;
   background: #ffffff;
   font-synthesis: none;
@@ -92,14 +91,6 @@ body,
 #root {
   min-width: 320px;
   min-height: 100%;
-}
-
-/* Preserve the MacBook browser layout at the same desktop viewport proportions. */
-@media (min-width: 1024px) and (orientation: landscape) {
-  :root {
-    --site-pixel: min(100vw / 1352, 100svh / 727);
-    font-size: calc(16 * var(--site-pixel));
-  }
 }
 
 @keyframes signup-complete-float {

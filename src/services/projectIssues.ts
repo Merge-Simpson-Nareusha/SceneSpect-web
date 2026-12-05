@@ -33,6 +33,7 @@ const commentPath = (projectId: string, issueId: string, commentId: string) =>
 
 export function getVersionIssues(projectId: string, versionId: string, signal: AbortSignal) {
   return apiRequest<{ issues: ApiProjectIssue[] }>(versionIssuesPath(projectId, versionId), {
+    cache: 'no-store',
     signal,
   })
 }

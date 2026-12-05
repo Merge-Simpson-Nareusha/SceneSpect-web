@@ -13,6 +13,7 @@ import {
   useSearchParams,
 } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
+import { useSignedInNavigationLinks } from '../components/layout/navigationLinks'
 import type { ProjectCreateInput } from '../components/project/ProjectCreateDialog'
 import { TeamCard, TeamCreateDialog, TeamListHeader, type TeamSort } from '../components/team'
 import LoginPage from '../pages/LoginPage'
@@ -59,6 +60,7 @@ function PreviewHeader({ onLogout }: { onLogout: () => void }) {
   const homeHref = useHref('/teams')
   const profileHref = useHref('/mypage')
   const settingsHref = useHref('/settings')
+  const links = useSignedInNavigationLinks()
   return (
     <NavigationHeader
       sticky
@@ -68,7 +70,7 @@ function PreviewHeader({ onLogout }: { onLogout: () => void }) {
       homeHref={homeHref}
       profileHref={profileHref}
       settingsHref={settingsHref}
-      links={[{ label: '내 팀', href: homeHref }]}
+      links={links}
       onLogout={onLogout}
     />
   )
@@ -76,16 +78,19 @@ function PreviewHeader({ onLogout }: { onLogout: () => void }) {
 
 function TeamListPreview({
   teams,
+  user,
   onCreate,
   onLogout,
 }: {
   teams: ApiTeam[]
+  user: typeof sampleUser & { avatarUrl?: string }
   onCreate: (input: Pick<ApiTeam, 'name' | 'description'>) => void
   onLogout: () => void
 }) {
   const navigate = useNavigate()
   const [sort, setSort] = useState<TeamSort>('recent')
   const [createOpen, setCreateOpen] = useState(false)
+  const exampleMemberNames = ['이서윤', '박준호', '최유진', '정민재']
   const visibleTeams = [...teams].sort((a, b) => {
     if (sort === 'name') return a.name.localeCompare(b.name, 'ko')
     return sort === 'created'
@@ -111,6 +116,12 @@ function TeamListPreview({
               description={team.description}
               memberCount={team.memberCount}
               role={team.role === 'LEADER' ? '팀장' : '팀원'}
+              members={[
+                { id: user.id, name: user.nickname, avatarSrc: user.avatarUrl },
+                ...exampleMemberNames
+                  .slice(0, team.memberCount - 1)
+                  .map((name) => ({ id: name, name })),
+              ]}
               onOpen={() => navigate(`/teams/${encodeURIComponent(team.id)}/projects`)}
               onSettings={() => window.location.assign('?preview=team')}
             />
@@ -176,13 +187,24 @@ function ProjectWorkPreview({
   )
 }
 
-function SettingsPreview({ onLogout }: { onLogout: () => void }) {
+function SettingsPreview({
+  onLogout,
+  user,
+  onAvatarSave,
+  onNicknameSave,
+}: {
+  onLogout: () => void
+  user: typeof sampleUser
+  onAvatarSave: (file: File) => Promise<void>
+  onNicknameSave: (nickname: string) => Promise<void>
+}) {
   const { section } = useParams()
   const homeHref = useHref('/teams')
   return (
     <PersonalSettingsView
       section={section}
-      user={sampleUser}
+      user={user}
+      profileActions={{ busy: false, saveAvatar: onAvatarSave, saveNickname: onNicknameSave }}
       links={settingsLinks}
       homeHref={homeHref}
       myPagePath="/mypage"
@@ -200,6 +222,9 @@ function PreviewScreens() {
   const [teams, setTeams] = useState(sampleTeams)
   const [projects, setProjects] = useState(sampleProjects)
   const [notifications, setNotifications] = useState(sampleNotifications)
+  const [previewUser, setPreviewUser] = useState<typeof sampleUser & { avatarUrl?: string }>(
+    sampleUser,
+  )
   const objectUrls = useRef(new Set<string>())
   useEffect(() => {
     const urls = objectUrls.current
@@ -210,6 +235,14 @@ function PreviewScreens() {
   }, [pathname])
 
   const onLogout = () => navigate('/login', { replace: true })
+  const saveAvatar = async (file: File) => {
+    const avatarUrl = URL.createObjectURL(file)
+    if (previewUser.avatarUrl && objectUrls.current.delete(previewUser.avatarUrl)) {
+      URL.revokeObjectURL(previewUser.avatarUrl)
+    }
+    objectUrls.current.add(avatarUrl)
+    setPreviewUser((current) => ({ ...current, avatarUrl }))
+  }
   const createTeam = ({ name, description }: Pick<ApiTeam, 'name' | 'description'>) => {
     const now = new Date().toISOString()
     setTeams((previous) => [
@@ -334,7 +367,14 @@ function PreviewScreens() {
         />
         <Route
           path="/teams"
-          element={<TeamListPreview teams={teams} onCreate={createTeam} onLogout={onLogout} />}
+          element={
+            <TeamListPreview
+              teams={teams}
+              user={previewUser}
+              onCreate={createTeam}
+              onLogout={onLogout}
+            />
+          }
         />
         <Route
           path="/teams/:teamId/projects"
@@ -355,7 +395,8 @@ function PreviewScreens() {
           path="/mypage"
           element={
             <MyPageView
-              user={sampleUser}
+              user={previewUser}
+              onSaveAvatar={saveAvatar}
               teams={teams}
               projects={projects.filter((project) => project.status === 'inProgress')}
               notifications={notifications}
@@ -370,7 +411,19 @@ function PreviewScreens() {
             />
           }
         />
-        <Route path="/settings/:section?" element={<SettingsPreview onLogout={onLogout} />} />
+        <Route
+          path="/settings/:section?"
+          element={
+            <SettingsPreview
+              onLogout={onLogout}
+              user={previewUser}
+              onAvatarSave={saveAvatar}
+              onNicknameSave={async (nickname) =>
+                setPreviewUser((current) => ({ ...current, nickname }))
+              }
+            />
+          }
+        />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </>
