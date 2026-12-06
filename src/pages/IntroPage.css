@@ -43,7 +43,7 @@
   line-height: 1.5;
 }
 
-.intro-nav a > img {
+.intro-nav :is(.intro-nav__logo--default, .intro-nav__logo--dark) {
   width: max(104px, calc(164 * var(--intro-unit)));
   height: auto;
   max-width: 100%;
