@@ -87,7 +87,7 @@ export default function ProjectSettingsDialog({
         event.preventDefault()
         if (!saving) onClose()
       }}
-      className="m-auto max-h-[calc(100svh-32px)] w-[860px] max-w-[calc(100vw-32px)] overflow-y-auto rounded-[11px] border border-[#e3e6eb] bg-white p-0 text-[#16181d] backdrop:bg-black/40"
+      className="m-auto max-h-[calc(100svh-32px)] w-[860px] max-w-[calc(100vw-32px)] overflow-y-auto rounded-[11px] border border-[var(--theme-border,#e3e6eb)] bg-[var(--theme-surface,#fff)] p-0 text-[var(--theme-text,#16181d)] backdrop:bg-black/40"
     >
       <form
         noValidate
@@ -116,12 +116,12 @@ export default function ProjectSettingsDialog({
             aria-label="프로젝트 설정 닫기"
             onClick={onClose}
             disabled={saving}
-            className={`flex size-[35px] shrink-0 cursor-pointer items-center justify-center text-[27px] text-[#6b7280] disabled:cursor-wait ${commonStyles.focus}`}
+            className={`flex size-[35px] shrink-0 cursor-pointer items-center justify-center text-[27px] text-[var(--theme-muted,#6b7280)] disabled:cursor-wait ${commonStyles.focus}`}
           >
             ×
           </button>
         </header>
-        <div className="h-px shrink-0 bg-[#e3e6eb]" aria-hidden="true" />
+        <div className="h-px shrink-0 bg-[var(--theme-border,#e3e6eb)]" aria-hidden="true" />
         <div
           role="tablist"
           aria-label="프로젝트 설정 항목"
@@ -151,7 +151,7 @@ export default function ProjectSettingsDialog({
             tabIndex={view === 'info' ? 0 : -1}
             disabled={saving}
             onClick={() => changeView('info')}
-            className={`w-[102px] cursor-pointer border-b-[2px] text-[16px] disabled:cursor-wait ${view === 'info' ? 'border-[#2563eb] font-semibold text-[#2563eb]' : 'border-transparent font-medium text-[#6b7280]'} ${commonStyles.focus}`}
+            className={`w-[102px] cursor-pointer border-b-[2px] text-[16px] disabled:cursor-wait ${view === 'info' ? 'border-[var(--theme-focus,#2563eb)] font-semibold text-[var(--theme-link,#2563eb)]' : 'border-transparent font-medium text-[var(--theme-muted,#6b7280)]'} ${commonStyles.focus}`}
           >
             기본 정보
           </button>
@@ -165,7 +165,7 @@ export default function ProjectSettingsDialog({
             tabIndex={view === 'approval' ? 0 : -1}
             disabled={saving}
             onClick={() => changeView('approval')}
-            className={`w-[125px] cursor-pointer border-b-[2px] text-[16px] disabled:cursor-wait ${view === 'approval' ? 'border-[#2563eb] font-semibold text-[#2563eb]' : 'border-transparent font-medium text-[#6b7280]'} ${commonStyles.focus}`}
+            className={`w-[125px] cursor-pointer border-b-[2px] text-[16px] disabled:cursor-wait ${view === 'approval' ? 'border-[var(--theme-focus,#2563eb)] font-semibold text-[var(--theme-link,#2563eb)]' : 'border-transparent font-medium text-[var(--theme-muted,#6b7280)]'} ${commonStyles.focus}`}
           >
             승인 및 관리
           </button>
@@ -193,7 +193,7 @@ export default function ProjectSettingsDialog({
                 </div>
                 <div className="min-w-0 flex-1 space-y-[6px]">
                   <p className="text-[16px] font-semibold">대표 이미지</p>
-                  <p className="text-[13px] text-[#6b7280]">프로젝트 목록에 표시됩니다.</p>
+                  <p className="text-[13px] text-[var(--theme-muted,#6b7280)]">프로젝트 목록에 표시됩니다.</p>
                 </div>
                 <input
                   ref={imageInputRef}
@@ -221,13 +221,13 @@ export default function ProjectSettingsDialog({
                   type="button"
                   disabled={saving}
                   onClick={() => imageInputRef.current?.click()}
-                  className={`h-[40px] w-[100px] shrink-0 cursor-pointer rounded-[8px] border border-[#e3e6eb] text-[14px] font-semibold disabled:cursor-wait ${commonStyles.focus}`}
+                  className={`h-[40px] w-[100px] shrink-0 cursor-pointer rounded-[8px] border border-[var(--theme-border,#e3e6eb)] text-[14px] font-semibold disabled:cursor-wait ${commonStyles.focus}`}
                 >
                   변경
                 </button>
               </div>
               {imageError && (
-                <p id={`${id}-image-error`} role="alert" className="text-[12px] text-[#e64c50]">
+                <p id={`${id}-image-error`} role="alert" className="text-[12px] text-[var(--theme-danger,#e64c50)]">
                   {imageError}
                 </p>
               )}
@@ -244,10 +244,10 @@ export default function ProjectSettingsDialog({
                   aria-invalid={Boolean(nameError)}
                   aria-describedby={nameError ? `${id}-name-error` : undefined}
                   placeholder="프로젝트 이름"
-                  className={`h-[48px] w-full rounded-[6px] border border-[#e3e6eb] px-[14px] text-[14px] font-normal placeholder:text-[#6b7280] disabled:cursor-wait ${commonStyles.focus}`}
+                  className={`h-[48px] w-full rounded-[6px] border border-[var(--theme-border,#e3e6eb)] px-[14px] text-[14px] font-normal placeholder:text-[var(--theme-muted,#6b7280)] disabled:cursor-wait ${commonStyles.focus}`}
                 />
                 {nameError && (
-                  <span id={`${id}-name-error`} role="alert" className="text-[12px] text-[#e64c50]">
+                  <span id={`${id}-name-error`} role="alert" className="text-[12px] text-[var(--theme-danger,#e64c50)]">
                     {nameError}
                   </span>
                 )}
@@ -260,13 +260,13 @@ export default function ProjectSettingsDialog({
                   onChange={(event) => onChange({ ...value, description: event.target.value })}
                   placeholder="프로젝트 설명"
                   rows={2}
-                  className={`h-[74px] w-full resize-y rounded-[6px] border border-[#e3e6eb] px-[14px] py-[12px] text-[14px] font-normal placeholder:text-[#6b7280] disabled:cursor-wait ${commonStyles.focus}`}
+                  className={`h-[74px] w-full resize-y rounded-[6px] border border-[var(--theme-border,#e3e6eb)] px-[14px] py-[12px] text-[14px] font-normal placeholder:text-[var(--theme-muted,#6b7280)] disabled:cursor-wait ${commonStyles.focus}`}
                 />
               </label>
               <div className="grid gap-[20px] sm:grid-cols-2">
                 <div className="space-y-[8px]">
                   <p className="text-[15px] font-semibold">소속 팀</p>
-                  <p className="flex min-h-[46px] items-center rounded-[6px] bg-[#f8fafc] px-[14px] text-[14px] text-[#6b7280]">
+                  <p className="flex min-h-[46px] items-center rounded-[6px] bg-[var(--theme-canvas,#f8fafc)] px-[14px] text-[14px] text-[var(--theme-muted,#6b7280)]">
                     {teamName}
                   </p>
                 </div>
@@ -281,7 +281,7 @@ export default function ProjectSettingsDialog({
                     onChange={(event) =>
                       onChange({ ...value, status: event.target.value as ProjectStatus })
                     }
-                    className={`min-h-[46px] w-full rounded-[6px] border border-[#e3e6eb] bg-white px-[14px] text-[14px] disabled:cursor-wait ${commonStyles.focus}`}
+                    className={`min-h-[46px] w-full rounded-[6px] border border-[var(--theme-border,#e3e6eb)] bg-[var(--theme-surface,#fff)] px-[14px] text-[14px] disabled:cursor-wait ${commonStyles.focus}`}
                   >
                     {Object.entries(projectStatusLabels).map(([status, label]) => (
                       <option key={status} value={status}>
@@ -298,7 +298,7 @@ export default function ProjectSettingsDialog({
                 <h3 className="text-[20px] font-semibold">
                   {immediateVersions ? '버전 관리' : '버전 승인'}
                 </h3>
-                <p className="text-[14px] text-[#6b7280]">
+                <p className="text-[14px] text-[var(--theme-muted,#6b7280)]">
                   {immediateVersions
                     ? '새 영상 버전은 등록 즉시 현재 영상으로 지정됩니다.'
                     : '제출된 수정본은 승인 후 버전으로 기록됩니다.'}
@@ -308,36 +308,36 @@ export default function ProjectSettingsDialog({
                 <div className="space-y-[8px]">
                   <p className="text-[16px] font-semibold">승인 담당자</p>
                   {!reviewerName && (
-                    <p className="text-[13px] text-[#6b7280]">팀에서 승인 권한을 정해야 합니다.</p>
+                    <p className="text-[13px] text-[var(--theme-muted,#6b7280)]">팀에서 승인 권한을 정해야 합니다.</p>
                   )}
                 </div>
-                <span className="rounded-[6px] bg-[#f8fafc] px-[15px] py-[6px] text-[12px] text-[#6b7280]">
+                <span className="rounded-[6px] bg-[var(--theme-canvas,#f8fafc)] px-[15px] py-[6px] text-[12px] text-[var(--theme-muted,#6b7280)]">
                   {reviewerName || '미정'}
                 </span>
               </div>
-              <div className="h-px shrink-0 bg-[#e3e6eb]" aria-hidden="true" />
+              <div className="h-px shrink-0 bg-[var(--theme-border,#e3e6eb)]" aria-hidden="true" />
               <div className="flex items-center justify-between">
                 <h3 className="text-[19px] font-semibold">검토 요청</h3>
-                <span className="text-[13px] text-[#6b7280]">{approvalRequests.length}건</span>
+                <span className="text-[13px] text-[var(--theme-muted,#6b7280)]">{approvalRequests.length}건</span>
               </div>
               <div className="space-y-[10px]">
                 {approvalRequests.map((request) => (
                   <div
                     key={request.id}
-                    className="flex min-h-[84px] items-center justify-between gap-[12px] rounded-[8px] border border-[#e3e6eb] px-[17px]"
+                    className="flex min-h-[84px] items-center justify-between gap-[12px] rounded-[8px] border border-[var(--theme-border,#e3e6eb)] px-[17px]"
                   >
                     <div className="min-w-0 space-y-[7px]">
                       <p className="truncate text-[16px] font-semibold" title={request.title}>
                         {request.title}
                       </p>
                       <p
-                        className="truncate text-[13px] text-[#6b7280]"
+                        className="truncate text-[13px] text-[var(--theme-muted,#6b7280)]"
                         title={request.description}
                       >
                         {request.description}
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-[6px] bg-[#fff7ec] px-[20px] py-[6px] text-[12px] font-medium text-[#a66a29]">
+                    <span className="shrink-0 rounded-[6px] bg-[var(--theme-warning-surface,#fff7ec)] px-[20px] py-[6px] text-[12px] font-medium text-[var(--theme-warning,#a66a29)]">
                       {request.statusLabel}
                     </span>
                   </div>
@@ -345,7 +345,7 @@ export default function ProjectSettingsDialog({
               </div>
               <div className="space-y-[7px]">
                 <h3 className="text-[16px] font-semibold">버전 기록</h3>
-                <p className="text-[13px] text-[#6b7280]">
+                <p className="text-[13px] text-[var(--theme-muted,#6b7280)]">
                   {immediateVersions
                     ? '등록된 영상은 버전 목록에 남습니다.'
                     : '승인된 수정본만 버전 목록에 추가됩니다.'}
@@ -355,23 +355,23 @@ export default function ProjectSettingsDialog({
           )}
         </div>
 
-        <div className="h-px shrink-0 bg-[#e3e6eb]" aria-hidden="true" />
+        <div className="h-px shrink-0 bg-[var(--theme-border,#e3e6eb)]" aria-hidden="true" />
         <div className="flex min-h-[38px] items-center justify-between gap-[12px]">
           <button
             type="button"
             onClick={onDeleteRequest}
             disabled={!onDeleteRequest || saving}
-            className={`text-[14px] font-medium text-[#e64c50] disabled:cursor-not-allowed ${commonStyles.focus}`}
+            className={`text-[14px] font-medium text-[var(--theme-danger,#e64c50)] disabled:cursor-not-allowed ${commonStyles.focus}`}
           >
             프로젝트 삭제
           </button>
-          <span className="text-[12px] text-[#9ca3af]">
+          <span className="text-[12px] text-[var(--theme-muted,#9ca3af)]">
             {onDeleteRequest ? '' : '권한 정책 미정'}
           </span>
         </div>
-        <div className="h-px shrink-0 bg-[#e3e6eb]" aria-hidden="true" />
+        <div className="h-px shrink-0 bg-[var(--theme-border,#e3e6eb)]" aria-hidden="true" />
         {saveError && (
-          <p ref={saveErrorRef} role="alert" tabIndex={-1} className="text-[13px] text-[#e64c50]">
+          <p ref={saveErrorRef} role="alert" tabIndex={-1} className="text-[13px] text-[var(--theme-danger,#e64c50)]">
             {saveError}
           </p>
         )}
@@ -380,7 +380,7 @@ export default function ProjectSettingsDialog({
             type="button"
             onClick={onClose}
             disabled={saving}
-            className={`h-[44px] w-[105px] cursor-pointer rounded-[8px] border border-[#e3e6eb] text-[14px] font-semibold disabled:cursor-wait ${commonStyles.focus}`}
+            className={`h-[44px] w-[105px] cursor-pointer rounded-[8px] border border-[var(--theme-border,#e3e6eb)] text-[14px] font-semibold disabled:cursor-wait ${commonStyles.focus}`}
           >
             {view === 'info' ? '취소' : '닫기'}
           </button>
@@ -388,7 +388,7 @@ export default function ProjectSettingsDialog({
             <button
               type="submit"
               disabled={saving}
-              className={`h-[44px] w-[112px] cursor-pointer rounded-[8px] bg-[#2563eb] text-[14px] font-semibold text-white disabled:cursor-wait disabled:opacity-60 ${commonStyles.focus}`}
+              className={`h-[44px] w-[112px] cursor-pointer rounded-[8px] theme-primary bg-[#2563eb] text-[14px] font-semibold text-white disabled:cursor-wait disabled:opacity-60 ${commonStyles.focus}`}
             >
               {saving ? '저장 중' : '저장'}
             </button>

@@ -35,7 +35,7 @@ const buttonStyles = {
   },
   //구글 회원가입, 로그인 버튼
   google: {
-    color: 'bg-[#F5F5F5] text-[#16181D] hover:bg-[#ECECEC]',
+    color: 'bg-[var(--theme-raised,#F5F5F5)] text-[var(--theme-text,#16181D)] hover:bg-[var(--theme-hover,#ECECEC)]',
     content: <img src={googleLogo} alt="googleLogo" />,
   },
   //애플 회원가입, 로그인 버튼

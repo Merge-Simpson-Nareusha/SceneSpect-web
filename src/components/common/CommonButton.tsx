@@ -24,8 +24,8 @@ function buttonClasses({
     commonStyles.focus,
     cta ? commonStyles.ctaRadius : commonStyles.controlRadius,
     dark
-      ? `text-white ${disabled ? '' : 'hover:bg-[#2a2d34]'} ${showHover ? 'bg-[#2a2d34]' : 'bg-[#16181d]'}`
-      : `text-[#16181d] ${disabled ? '' : 'hover:bg-[#e2e8f0]'} ${showHover ? 'bg-[#e2e8f0]' : 'bg-[#f1f5f9]'}`,
+      ? `text-white ${disabled ? '' : 'hover:bg-[var(--theme-strong-hover,#2a2d34)]'} ${showHover ? 'bg-[var(--theme-strong-hover,#2a2d34)]' : 'bg-[var(--theme-strong,#16181d)]'}`
+      : `text-[var(--theme-text,#16181d)] ${disabled ? '' : 'hover:bg-[var(--theme-hover,#e2e8f0)]'} ${showHover ? 'bg-[var(--theme-hover,#e2e8f0)]' : 'bg-[var(--theme-raised,#f1f5f9)]'}`,
     cta
       ? size === 'design'
         ? 'h-[95px] w-[412px] justify-between px-[40px] text-[40px] leading-[48px] font-medium tracking-[-0.8px]'
@@ -53,7 +53,7 @@ function ButtonContent({
         <img
           src={variant === 'ctaDark' ? lightArrow : darkArrow}
           alt=""
-          className={`${size === 'design' ? 'h-[28.5px] w-[34.2px]' : 'h-[18px] w-[22px]'} shrink-0`}
+          className={`${size === 'design' ? 'h-[28.5px] w-[34.2px]' : 'h-[18px] w-[22px]'} shrink-0 ${variant === 'ctaLight' ? 'theme-icon' : ''}`}
         />
       )}
     </>

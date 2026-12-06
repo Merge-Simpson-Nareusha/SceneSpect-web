@@ -118,17 +118,17 @@ function PasswordChangePage({
         event.preventDefault()
         if (!submitting) closeReset()
       }}
-      className="m-auto max-h-[calc(100svh-32px)] w-[calc(100%-32px)] max-w-[480px] overflow-y-auto rounded-2xl bg-white p-6 backdrop:bg-[#111827]/50 sm:p-8"
+      className="m-auto max-h-[calc(100svh-32px)] w-[calc(100%-32px)] max-w-[480px] overflow-y-auto rounded-2xl bg-[var(--theme-surface,#fff)] p-6 backdrop:bg-[#111827]/50 sm:p-8"
     >
       <header className="mb-8 flex flex-col items-start gap-3">
         <img src={scenespectLogoSymbol} alt="SceneSpect 심볼" className="h-8 w-auto" />
-        <img src={scenespectLogoLight} alt="SceneSpect" className="h-10 w-auto" />
+        <img src={scenespectLogoLight} alt="SceneSpect" className="theme-icon h-10 w-auto" />
       </header>
 
-      <h1 id="password-change-title" className="text-2xl font-semibold text-[#16181D]">
+      <h1 id="password-change-title" className="text-2xl font-semibold text-[var(--theme-text,#16181D)]">
         {changeAuthenticatedPassword ? '계정 비밀번호 변경' : '새 비밀번호 설정'}
       </h1>
-      <p className="mt-3 text-sm leading-6 text-[#6B7280]">
+      <p className="mt-3 text-sm leading-6 text-[var(--theme-muted,#6B7280)]">
         새 비밀번호를 입력해 주세요. 비밀번호는 12자 이상 72자 이하이며, 영문과 특수문자를 포함해야
         합니다.
       </p>
@@ -188,14 +188,14 @@ function PasswordChangePage({
         />
 
         {tokenError && (
-          <p role="alert" className="text-sm text-[#EF4444]">
+          <p role="alert" className="text-sm text-[var(--theme-danger,#EF4444)]">
             {tokenError}
           </p>
         )}
         <p
           aria-live="polite"
           aria-atomic="true"
-          className={`min-h-[1.5em] text-sm ${error ? 'text-[#EF4444]' : 'invisible'}`}
+          className={`min-h-[1.5em] text-sm ${error ? 'text-[var(--theme-danger,#EF4444)]' : 'invisible'}`}
         >
           {error || '\u00a0'}
         </p>
@@ -208,7 +208,7 @@ function PasswordChangePage({
           type="button"
           disabled={submitting}
           onClick={() => closeReset()}
-          className="text-center text-sm text-[#6B7280] hover:text-[#16181D]"
+          className="text-center text-sm text-[var(--theme-muted,#6B7280)] hover:text-[var(--theme-text,#16181D)]"
         >
           {changeAuthenticatedPassword ? '설정으로 돌아가기' : '로그인으로 돌아가기'}
         </button>

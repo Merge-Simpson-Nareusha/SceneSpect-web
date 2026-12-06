@@ -38,8 +38,8 @@ export type MyNotification = {
 }
 
 const roles = { LEADER: '팀장', DEPUTY: '부팀장', MEMBER: '팀원' }
-const panel = 'rounded-[12px] border border-[#e4e8ef] bg-white'
-const linkStyle = `rounded-sm text-[14px] font-semibold text-[#2864e9] hover:underline ${commonStyles.focus}`
+const panel = 'rounded-[12px] border border-[var(--theme-border,#e4e8ef)] bg-[var(--theme-surface,#fff)]'
+const linkStyle = `rounded-sm text-[14px] font-semibold text-[var(--theme-link,#2864e9)] hover:underline ${commonStyles.focus}`
 
 function DashboardSection({
   title,
@@ -62,7 +62,7 @@ function DashboardSection({
 }
 
 function EmptyState({ children }: { children: ReactNode }) {
-  return <p className={`${panel} px-5 py-8 text-center text-[14px] text-[#646e7c]`}>{children}</p>
+  return <p className={`${panel} px-5 py-8 text-center text-[14px] text-[var(--theme-muted,#646e7c)]`}>{children}</p>
 }
 
 export function MyPageView({
@@ -100,7 +100,7 @@ export function MyPageView({
   const headerProps = { homeHref, links: useSignedInNavigationLinks(), sticky: true }
 
   return (
-    <div className="min-h-svh bg-[#f5f6f8] text-[#171a21]">
+    <div className="min-h-svh bg-[var(--theme-canvas,#f5f6f8)] text-[var(--theme-text,#171a21)]">
       {user ? (
         <NavigationHeader
           {...headerProps}
@@ -118,7 +118,7 @@ export function MyPageView({
       <div className="mx-auto max-w-[1372px] px-5 pt-[36px] pb-[56px] md:px-[clamp(24px,4vw,60px)]">
         <header className="mb-[26px] space-y-[8px]">
           <h1 className="text-[32px] leading-tight font-bold">마이페이지</h1>
-          <p className="text-[15px] text-[#646e7c]">
+          <p className="text-[15px] text-[var(--theme-muted,#646e7c)]">
             {notifications
               ? '내 팀, 프로젝트와 새 의견을 확인하세요.'
               : '내 팀과 진행 중인 프로젝트를 확인하세요.'}
@@ -137,12 +137,12 @@ export function MyPageView({
           />
           <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
             <h2 className="text-[21px] leading-tight font-bold">{userName}</h2>
-            {user?.email && <p className="mt-1 text-[14px] text-[#646e7c]">{user.email}</p>}
+            {user?.email && <p className="mt-1 text-[14px] text-[var(--theme-muted,#646e7c)]">{user.email}</p>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/settings/profile"
-              className={`${linkStyle} border border-[#e4e8ef] px-4 py-2`}
+              className={`${linkStyle} border border-[var(--theme-border,#e4e8ef)] px-4 py-2`}
             >
               프로필 보기
             </Link>
@@ -156,7 +156,7 @@ export function MyPageView({
         >
           <div className="min-w-0 space-y-[28px]">
             {loading && (
-              <p role="status" className="text-[14px] text-[#646e7c]">
+              <p role="status" className="text-[14px] text-[var(--theme-muted,#646e7c)]">
                 팀과 프로젝트를 불러오는 중입니다.
               </p>
             )}
@@ -179,13 +179,13 @@ export function MyPageView({
               }
             >
               {teams.length > 0 ? (
-                <ul className={`${panel} divide-y divide-[#edf0f4]`}>
+                <ul className={`${panel} divide-y divide-[var(--theme-border,#edf0f4)]`}>
                   {teams.map((team) => (
                     <li key={team.id}>
                       <Link
                         to={`/teams/${encodeURIComponent(team.id)}/projects`}
                         state={{ teamName: team.name }}
-                        className={`flex items-center gap-3 rounded-[12px] px-4 py-4 hover:bg-[#f8faff] ${commonStyles.focus}`}
+                        className={`flex items-center gap-3 rounded-[12px] px-4 py-4 hover:bg-[var(--theme-hover,#f8faff)] ${commonStyles.focus}`}
                       >
                         <TeamAvatar
                           src={team.avatarUrl}
@@ -194,15 +194,15 @@ export function MyPageView({
                         <div className="min-w-0 flex-1">
                           <h3 className="truncate text-[16px] font-semibold">{team.name}</h3>
                           {team.description && (
-                            <p className="truncate text-[13px] text-[#646e7c]">
+                            <p className="truncate text-[13px] text-[var(--theme-muted,#646e7c)]">
                               {team.description}
                             </p>
                           )}
                         </div>
-                        <p className="shrink-0 text-right text-[13px] text-[#646e7c]">
+                        <p className="shrink-0 text-right text-[13px] text-[var(--theme-muted,#646e7c)]">
                           {roles[team.role]} · {team.memberCount}명
                         </p>
-                        <span aria-hidden="true" className="text-[#2864e9]">
+                        <span aria-hidden="true" className="text-[var(--theme-link,#2864e9)]">
                           ›
                         </span>
                       </Link>
@@ -243,21 +243,21 @@ export function MyPageView({
               title="새 알림"
               action={
                 newCount > 0 && (
-                  <span className="rounded-md bg-[#edf2ff] px-2 py-1 text-[13px] font-semibold text-[#2864e9]">
+                  <span className="rounded-md bg-[var(--theme-selected,#edf2ff)] px-2 py-1 text-[13px] font-semibold text-[var(--theme-link,#2864e9)]">
                     읽지 않음 {newCount}개
                   </span>
                 )
               }
             >
               {notifications.length > 0 ? (
-                <ul className={`${panel} divide-y divide-[#edf0f4]`}>
+                <ul className={`${panel} divide-y divide-[var(--theme-border,#edf0f4)]`}>
                   {notifications.map((notice) => (
                     <li key={notice.id}>
                       <Link
                         to={`/projects/work?project=${encodeURIComponent(notice.projectId)}`}
                         state={{ projectName: notice.projectName }}
                         onClick={() => onRead?.(notice.id)}
-                        className={`block rounded-[12px] px-4 py-4 hover:bg-[#f8faff] ${commonStyles.focus}`}
+                        className={`block rounded-[12px] px-4 py-4 hover:bg-[var(--theme-hover,#f8faff)] ${commonStyles.focus}`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-1">
                           <p className="flex items-center gap-2 text-[14px] font-semibold">
@@ -269,9 +269,9 @@ export function MyPageView({
                             )}
                             새 의견 · {notice.projectName}
                           </p>
-                          <p className="text-[12px] text-[#646e7c]">{notice.timeLabel}</p>
+                          <p className="text-[12px] text-[var(--theme-muted,#646e7c)]">{notice.timeLabel}</p>
                         </div>
-                        <p className="mt-2 text-[14px] text-[#475364]">
+                        <p className="mt-2 text-[14px] text-[var(--theme-muted,#475364)]">
                           {notice.author} · {notice.message}
                         </p>
                       </Link>

@@ -13,7 +13,7 @@ export default function TeamSortIcon({ sort, selected = false }: TeamSortIconPro
       <img
         src={selected ? option.selectedIcon : option.icon}
         alt=""
-        className="absolute -top-[1px] -left-[1px] size-[22px] max-w-none"
+        className={`absolute -top-[1px] -left-[1px] size-[22px] max-w-none ${selected ? 'theme-accent-icon' : 'theme-icon'}`}
       />
     </span>
   )

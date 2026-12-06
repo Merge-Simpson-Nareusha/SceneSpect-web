@@ -56,37 +56,37 @@ export default function ErrorState({
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-description`}
       aria-busy={pendingAction !== null}
-      className={`flex min-w-0 flex-col items-center text-center text-[#16181d] ${size === 'page' ? 'py-[40px] sm:py-[64px]' : size === 'compact' ? 'px-[20px] py-[28px]' : 'px-[24px] py-[56px] sm:py-[72px]'} ${className}`}
+      className={`flex min-w-0 flex-col items-center text-center text-[var(--theme-text,#16181d)] ${size === 'page' ? 'py-[40px] sm:py-[64px]' : size === 'compact' ? 'px-[20px] py-[28px]' : 'px-[24px] py-[56px] sm:py-[72px]'} ${className}`}
     >
       {size === 'page' ? (
         <div aria-hidden="true" className="relative mb-[32px] w-[244px] sm:mb-[40px] sm:w-[280px]">
-          <div className="relative -rotate-3 overflow-hidden rounded-[14px] border border-[#d8dfea] bg-white shadow-[0_12px_40px_-18px_#bac6dc]">
-            <div className="flex h-[28px] items-center gap-[5px] border-b border-[#e5ebf4] bg-[#f8fafc] px-[12px]">
-              <span className="size-[5px] rounded-full bg-[#c9d2e2]" />
-              <span className="size-[5px] rounded-full bg-[#c9d2e2]" />
-              <span className="size-[5px] rounded-full bg-[#c9d2e2]" />
-              <span className="ml-auto h-[3px] w-[38px] rounded-full bg-[#dce3ee]" />
+          <div className="relative -rotate-3 overflow-hidden rounded-[14px] border border-[var(--theme-border,#d8dfea)] bg-[var(--theme-surface,#fff)] shadow-[0_12px_40px_-18px_#bac6dc]">
+            <div className="flex h-[28px] items-center gap-[5px] border-b border-[var(--theme-border,#e5ebf4)] bg-[var(--theme-canvas,#f8fafc)] px-[12px]">
+              <span className="size-[5px] rounded-full bg-[var(--theme-control-border,#c9d2e2)]" />
+              <span className="size-[5px] rounded-full bg-[var(--theme-control-border,#c9d2e2)]" />
+              <span className="size-[5px] rounded-full bg-[var(--theme-control-border,#c9d2e2)]" />
+              <span className="ml-auto h-[3px] w-[38px] rounded-full bg-[var(--theme-border,#dce3ee)]" />
             </div>
-            <div className="flex h-[120px] items-center justify-center bg-[#f8faff] text-[68px] leading-none font-semibold tracking-[-5px] text-[#d0dbef] sm:h-[136px] sm:text-[80px]">
+            <div className="flex h-[120px] items-center justify-center bg-[var(--theme-raised,#f8faff)] text-[68px] leading-none font-semibold tracking-[-5px] text-[var(--theme-muted,#d0dbef)] sm:h-[136px] sm:text-[80px]">
               {code && /^\d+$/.test(code) ? (
                 code
               ) : (
-                <FeedbackIcon name={icon} className="size-[64px] text-[#9cb4e2]" />
+                <FeedbackIcon name={icon} className="size-[64px] text-[var(--theme-link,#9cb4e2)]" />
               )}
             </div>
-            <div className="flex h-[22px] items-center gap-[4px] border-t border-[#e5ebf4] px-[12px]">
+            <div className="flex h-[22px] items-center gap-[4px] border-t border-[var(--theme-border,#e5ebf4)] px-[12px]">
               <span className="h-[3px] w-[38%] rounded-full bg-[#2962ff]" />
-              <span className="h-[3px] flex-1 rounded-full bg-[#e5ebf4]" />
+              <span className="h-[3px] flex-1 rounded-full bg-[var(--theme-border,#e5ebf4)]" />
             </div>
           </div>
-          <span className="absolute -right-[14px] bottom-[20px] flex size-[52px] rotate-6 items-center justify-center rounded-[15px] border-[5px] border-white bg-[#2962ff] text-white shadow-sm">
+          <span className="absolute -right-[14px] bottom-[20px] flex size-[52px] rotate-6 items-center justify-center rounded-[15px] border-[5px] border-[var(--theme-surface,#fff)] bg-[#2962ff] text-white shadow-sm">
             <FeedbackIcon name={icon} className="size-[25px]" />
           </span>
         </div>
       ) : (
         <span
           aria-hidden="true"
-          className={`mb-[20px] flex items-center justify-center rounded-[16px] border border-[#e1e8f5] bg-[#f3f6fc] text-[#2962ff] ${size === 'compact' ? 'size-[48px]' : 'size-[60px]'}`}
+          className={`mb-[20px] flex items-center justify-center rounded-[16px] border border-[var(--theme-border,#e1e8f5)] bg-[var(--theme-selected,#f3f6fc)] text-[var(--theme-link,#2962ff)] ${size === 'compact' ? 'size-[48px]' : 'size-[60px]'}`}
         >
           <FeedbackIcon
             name={icon}
@@ -95,7 +95,7 @@ export default function ErrorState({
         </span>
       )}
       {code && (
-        <p className="mb-[12px] text-[11px] leading-[16px] font-semibold tracking-[0.14em] text-[#66758d]">
+        <p className="mb-[12px] text-[11px] leading-[16px] font-semibold tracking-[0.14em] text-[var(--theme-muted,#66758d)]">
           {code}
         </p>
       )}
@@ -107,7 +107,7 @@ export default function ErrorState({
       </Heading>
       <p
         id={`${id}-description`}
-        className={`mt-[12px] max-w-[440px] [overflow-wrap:anywhere] whitespace-pre-line text-[#737b88] ${size === 'compact' ? 'text-[14px] leading-[23px]' : 'text-[15px] leading-[25px] sm:text-[16px] sm:leading-[27px]'}`}
+        className={`mt-[12px] max-w-[440px] [overflow-wrap:anywhere] whitespace-pre-line text-[var(--theme-muted,#737b88)] ${size === 'compact' ? 'text-[14px] leading-[23px]' : 'text-[15px] leading-[25px] sm:text-[16px] sm:leading-[27px]'}`}
       >
         {description}
       </p>

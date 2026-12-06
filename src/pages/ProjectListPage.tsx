@@ -95,7 +95,7 @@ export function ProjectListView({
 
   return (
     <>
-      <main className="mx-auto min-h-[calc(100svh-80px)] w-full max-w-[1512px] px-5 pb-16 text-[#16181d] lg:px-[40px]">
+      <main className="mx-auto min-h-[calc(100svh-80px)] w-full max-w-[1512px] px-5 pb-16 text-[var(--theme-text,#16181d)] lg:px-[40px]">
         <header className="flex flex-wrap items-center justify-between gap-4 py-4 sm:py-6">
           <h1 className="text-[28px] font-semibold tracking-[-0.04em] sm:text-[32px]">
             {teamName}
@@ -113,13 +113,13 @@ export function ProjectListView({
         </header>
 
         {error && (
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-[14px] text-[#b42318]">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--theme-danger-border,#fecaca)] bg-[var(--theme-danger-surface,#fef2f2)] px-4 py-3 text-[14px] text-[var(--theme-danger,#b42318)]">
             <p role="alert">{error}</p>
             {onRetry && (
               <button
                 type="button"
                 onClick={onRetry}
-                className={`rounded-[6px] border border-[#fca5a5] px-3 py-1.5 font-semibold hover:bg-white ${commonStyles.focus}`}
+                className={`rounded-[6px] border border-[var(--theme-danger-border,#fca5a5)] px-3 py-1.5 font-semibold hover:bg-[var(--theme-surface,#fff)] ${commonStyles.focus}`}
               >
                 다시 시도
               </button>
@@ -130,7 +130,7 @@ export function ProjectListView({
         {loading ? (
           <p
             role="status"
-            className="rounded-[12px] border border-[#e4e7eb] px-5 py-16 text-center text-[15px] text-[#6b7280]"
+            className="rounded-[12px] border border-[var(--theme-border,#e4e7eb)] px-5 py-16 text-center text-[15px] text-[var(--theme-muted,#6b7280)]"
           >
             프로젝트를 불러오는 중입니다.
           </p>
@@ -160,9 +160,9 @@ export function ProjectListView({
             </div>
           </div>
         ) : (
-          <div className="rounded-[12px] border border-[#e4e7eb] px-5 py-16 text-center">
+          <div className="rounded-[12px] border border-[var(--theme-border,#e4e7eb)] px-5 py-16 text-center">
             <h2 className="text-[20px] font-semibold">아직 프로젝트가 없습니다.</h2>
-            <p className="mt-2 text-[15px] text-[#6b7280]">
+            <p className="mt-2 text-[15px] text-[var(--theme-muted,#6b7280)]">
               새 프로젝트를 만들면 이곳에서 확인할 수 있습니다.
             </p>
           </div>
@@ -400,7 +400,7 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
   }
 
   return (
-    <div className="min-h-svh bg-white">
+    <div className="min-h-svh bg-[var(--theme-surface,#fff)]">
       <NavigationHeader
         sticky
         auth="signedIn"
@@ -413,7 +413,7 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
         links={SIGNED_IN_NAVIGATION_LINKS}
       />
       {error && (
-        <p role="alert" className="mx-auto max-w-[1372px] px-5 py-8 text-[#b42318]">
+        <p role="alert" className="mx-auto max-w-[1372px] px-5 py-8 text-[var(--theme-danger,#b42318)]">
           {error}
         </p>
       )}
@@ -421,7 +421,7 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
         <div
           key={entry.projectId}
           role="alert"
-          className="mx-auto flex max-w-[1372px] flex-wrap items-center gap-3 px-5 py-4 text-[14px] text-[#b42318]"
+          className="mx-auto flex max-w-[1372px] flex-wrap items-center gap-3 px-5 py-4 text-[14px] text-[var(--theme-danger,#b42318)]"
         >
           <span>
             {entry.projectName} 프로젝트는 생성됐지만 {entry.memberIds.length}명의 접근 권한을
@@ -438,7 +438,7 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
         </div>
       ))}
       {listError ? (
-        <main className="mx-auto max-w-[1372px] px-5 py-16 text-center text-[#16181d]">
+        <main className="mx-auto max-w-[1372px] px-5 py-16 text-center text-[var(--theme-text,#16181d)]">
           <p role="alert">{listError}</p>
           <button
             type="button"
@@ -447,14 +447,14 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
               setLoading(true)
               setReloadKey((key) => key + 1)
             }}
-            className="mt-4 cursor-pointer rounded-[7px] border border-[#e3e6eb] px-5 py-2.5 text-[14px] font-semibold"
+            className="mt-4 cursor-pointer rounded-[7px] border border-[var(--theme-border,#e3e6eb)] px-5 py-2.5 text-[14px] font-semibold"
           >
             다시 시도
           </button>
         </main>
       ) : loading ? (
         <main
-          className="mx-auto max-w-[1372px] px-5 py-16 text-center text-[#6b7280]"
+          className="mx-auto max-w-[1372px] px-5 py-16 text-center text-[var(--theme-muted,#6b7280)]"
           role="status"
         >
           프로젝트 목록을 불러오는 중입니다.

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import scenespectLogo from '../assets/logos/scenespect-logo-full.svg'
+import BrandLogo from '../components/common/BrandLogo'
 import Button from '../components/auth/Button'
 import { ExceptionState, InlineFeedback } from '../components/feedback'
 import { ApiError, getApiErrorMessage } from '../services/api'
@@ -85,8 +85,8 @@ export default function TeamInvitationPage() {
   }
 
   return (
-    <section className="mx-auto flex min-h-svh max-w-md flex-col justify-center gap-5 px-5 py-10 text-[#16181d]">
-      <img src={scenespectLogo} alt="SceneSpect" className="w-36" />
+    <section className="mx-auto flex min-h-svh max-w-md flex-col justify-center gap-5 px-5 py-10 text-[var(--theme-text,#16181d)]">
+      <BrandLogo variant="adaptive" width={144} />
       <h1 className="text-3xl font-semibold">팀 초대</h1>
       {!hasInvite ? (
         <ExceptionState kind="invalidInvitation" reason="invalid" />
@@ -109,7 +109,7 @@ export default function TeamInvitationPage() {
           {error && (
             <InlineFeedback message={error} />
           )}
-          <div className="flex flex-wrap gap-4 text-sm font-medium text-[#2563eb]">
+          <div className="flex flex-wrap gap-4 text-sm font-medium text-[var(--theme-link,#2563eb)]">
             <Link to="/login">{account?.email ? '다른 계정으로 로그인' : '로그인'}</Link>
             <Link to="/signup">회원가입</Link>
           </div>
@@ -119,7 +119,7 @@ export default function TeamInvitationPage() {
         <Link
           to="/teams"
           onClick={clearPendingTeamInvitation}
-          className="w-fit text-sm text-[#555f6e] underline underline-offset-2"
+          className="w-fit text-sm text-[var(--theme-muted,#555f6e)] underline underline-offset-2"
         >
           내 팀으로 돌아가기
         </Link>

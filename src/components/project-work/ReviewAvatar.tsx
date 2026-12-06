@@ -7,7 +7,7 @@ export default function ReviewAvatar({ src, size }: { src?: string; size: 'issue
 
   return (
     <span
-      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#f0f1f2] ${size === 'issue' ? 'size-[28px]' : 'size-[24px]'}`}
+      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--theme-raised,#f0f1f2)] ${size === 'issue' ? 'size-[28px]' : 'size-[24px]'}`}
     >
       {photo ? (
         <img
@@ -20,7 +20,7 @@ export default function ReviewAvatar({ src, size }: { src?: string; size: 'issue
         <img
           src={userIcon}
           alt=""
-          className={`opacity-70 ${size === 'issue' ? 'size-[13px]' : 'size-[11px]'}`}
+          className={`theme-icon opacity-70 ${size === 'issue' ? 'size-[13px]' : 'size-[11px]'}`}
         />
       )}
     </span>

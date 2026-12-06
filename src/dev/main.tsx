@@ -1,10 +1,14 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../index.css'
+import '../components/layout/displayTheme.css'
 
 // 이 HTML은 개발 서버에서만 사용하며 기본 배포 빌드의 진입점에 포함하지 않습니다.
 if (import.meta.env.DEV) {
-  const preview = new URLSearchParams(window.location.search).get('preview')
+  const params = new URLSearchParams(window.location.search)
+  const preview = params.get('preview')
+  const dark = params.get('theme') === 'dark'
+  if (dark) document.documentElement.dataset.colorScheme = 'dark'
   document.title =
     preview === 'errors'
       ? 'SceneSpect · 오류 화면 미리보기'
@@ -57,7 +61,13 @@ if (import.meta.env.DEV) {
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <Preview />
+      {dark ? (
+        <div id="site-page-content" className="min-h-svh">
+          <Preview />
+        </div>
+      ) : (
+        <Preview />
+      )}
     </StrictMode>,
   )
 }

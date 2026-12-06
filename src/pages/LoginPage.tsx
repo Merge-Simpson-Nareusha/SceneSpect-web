@@ -85,7 +85,7 @@ function LoginPage({ authenticate = login, onPasswordReset }: {
                   alt="SceneSpect"
                   className="h-[clamp(2rem,4.44cqw,4rem)] w-auto object-contain"
                 />
-                <h1 className="text-[clamp(1.5rem,3.47cqw,3.125rem)] font-semibold whitespace-nowrap text-[#16181D]">
+                <h1 className="text-[clamp(1.5rem,3.47cqw,3.125rem)] font-semibold whitespace-nowrap text-[var(--theme-text,#16181D)]">
                   다시하기
                 </h1>
               </div>
@@ -132,7 +132,7 @@ function LoginPage({ authenticate = login, onPasswordReset }: {
 
               <div className="login-page-actions flex flex-col">
                 {passwordResetComplete && (
-                  <p role="status" className="text-sm text-[#15803D]">
+                  <p role="status" className="text-sm text-[var(--theme-success,#15803D)]">
                     비밀번호를 변경했습니다. 새 비밀번호로 로그인해 주세요.
                   </p>
                 )}
@@ -141,7 +141,7 @@ function LoginPage({ authenticate = login, onPasswordReset }: {
                     aria-live="polite"
                     aria-atomic="true"
                     title={loginError || undefined}
-                    className={`h-[1.2em] min-h-[1.2em] overflow-hidden text-ellipsis whitespace-nowrap text-[16px] leading-[1.2] text-[#EF4444] max-md:h-[2.4em] max-md:min-h-[2.4em] ${loginError ? 'visible' : 'invisible'}`}
+                    className={`h-[1.2em] min-h-[1.2em] overflow-hidden text-ellipsis whitespace-nowrap text-[16px] leading-[1.2] text-[var(--theme-danger,#EF4444)] max-md:h-[2.4em] max-md:min-h-[2.4em] ${loginError ? 'visible' : 'invisible'}`}
                   >
                     {loginError || '\u00a0'}
                   </p>

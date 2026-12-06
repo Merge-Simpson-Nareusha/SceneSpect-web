@@ -25,7 +25,7 @@ function MemberAvatar({ name, avatarSrc }: CardMember) {
     <span
       role="img"
       aria-label={name}
-      className="flex size-[30px] shrink-0 items-center justify-center overflow-hidden rounded-full border border-white bg-[#1142b0] text-[13px] font-medium text-white"
+      className="flex size-[30px] shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--theme-control-border,#fff)] bg-[#1142b0] text-[13px] font-medium text-white"
     >
       {avatarSrc && !imageFailed ? (
         <img
@@ -57,7 +57,7 @@ export default function TeamCard({
   const extraMembers = Math.max(0, memberCount - (visibleMembers?.length ?? 0))
   return (
     <article
-      className={`group relative flex h-[244px] w-[400px] max-w-full flex-col gap-[12px] rounded-[12px] border border-[#e5e7eb] bg-white p-[4px] text-[#16181d] transition-colors focus-within:border-[#b7cbff] focus-within:bg-[#f8faff] hover:border-[#b7cbff] hover:bg-[#f8faff] motion-reduce:transition-none ${className}`}
+      className={`group relative flex h-[244px] w-[400px] max-w-full flex-col gap-[12px] rounded-[12px] border border-[var(--theme-border,#e5e7eb)] bg-[var(--theme-surface,#fff)] p-[4px] text-[var(--theme-text,#16181d)] transition-colors focus-within:border-[var(--theme-selected-border,#b7cbff)] focus-within:bg-[var(--theme-hover,#f8faff)] hover:border-[var(--theme-selected-border,#b7cbff)] hover:bg-[var(--theme-hover,#f8faff)] motion-reduce:transition-none ${className}`}
     >
       <button
         type="button"
@@ -73,7 +73,7 @@ export default function TeamCard({
           onClick={onSettings}
           className={`pointer-events-auto relative z-10 flex size-[32px] translate-x-[5px] cursor-pointer items-center justify-center rounded-[8px] ${commonStyles.focus}`}
         >
-          <img src={more} alt="" className="h-auto w-[22px] max-w-none shrink-0" />
+          <img src={more} alt="" className="theme-icon h-auto w-[22px] max-w-none shrink-0" />
         </button>
       </div>
       <div className="pointer-events-none flex min-h-0 flex-1 flex-col justify-between px-[18px] pb-[18px]">
@@ -104,7 +104,7 @@ export default function TeamCard({
               )}
             </>
           ) : (
-            <span className="text-sm text-[#646e7c]">팀원 {memberCount}명</span>
+            <span className="text-sm text-[var(--theme-muted,#646e7c)]">팀원 {memberCount}명</span>
           )}
         </div>
         <div className="flex items-center justify-between text-[16px] leading-[normal] tracking-[-0.04em]">
@@ -117,7 +117,7 @@ export default function TeamCard({
             <img
               src={arrow}
               alt=""
-              className="w-[14px] max-w-none shrink-0 -scale-y-100 rotate-180"
+              className="theme-icon w-[14px] max-w-none shrink-0 -scale-y-100 rotate-180"
             />
           </span>
         </div>

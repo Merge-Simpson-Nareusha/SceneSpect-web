@@ -12,7 +12,7 @@ type ReviewPlayerControlsProps = {
 
 const playbackRates = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
 
-const controlButton = `flex size-7 shrink-0 items-center justify-center rounded-[5px] text-white hover:bg-white/10 ${commonStyles.focus}`
+const controlButton = `flex size-7 shrink-0 items-center justify-center rounded-[5px] text-white hover:bg-[var(--theme-surface,#fff)]/10 ${commonStyles.focus}`
 
 export default function ReviewPlayerControls({
   videoRef,
@@ -105,7 +105,7 @@ export default function ReviewPlayerControls({
               video.volume = Number(event.target.value)
               video.muted = false
             }}
-            className={`h-5 w-[30px] min-w-0 cursor-pointer accent-[#2563eb] sm:w-[58px] ${commonStyles.focus}`}
+            className={`h-5 w-[30px] min-w-0 cursor-pointer accent-[var(--theme-focus,#2563eb)] sm:w-[58px] ${commonStyles.focus}`}
           />
         </div>
         <span className="shrink-0 whitespace-nowrap text-[#e2e6ee] tabular-nums">{timeLabel}</span>
@@ -118,7 +118,7 @@ export default function ReviewPlayerControls({
           onChange={(event) => {
             if (videoRef.current) videoRef.current.playbackRate = Number(event.target.value)
           }}
-          className={`h-7 w-[38px] cursor-pointer appearance-none rounded-[5px] bg-transparent text-center font-medium text-white tabular-nums hover:bg-white/10 ${commonStyles.focus}`}
+          className={`h-7 w-[38px] cursor-pointer appearance-none rounded-[5px] bg-transparent text-center font-medium text-white tabular-nums hover:bg-[var(--theme-surface,#fff)]/10 ${commonStyles.focus}`}
         >
           {playbackRates.map((speed) => (
             <option key={speed} value={speed} className="bg-[#131923]">

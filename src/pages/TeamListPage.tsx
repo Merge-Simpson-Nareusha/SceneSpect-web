@@ -837,7 +837,7 @@ export default function TeamListPage() {
   }
 
   return (
-    <div className="min-h-svh bg-white text-[#16181d]">
+    <div className="min-h-svh bg-[var(--theme-surface,#fff)] text-[var(--theme-text,#16181d)]">
       <NavigationHeader
         sticky
         auth="signedIn"
@@ -864,7 +864,7 @@ export default function TeamListPage() {
           />
 
           {notice && (
-            <p role="status" className="px-5 pb-4 text-sm text-[#2563eb] md:px-[70px]">
+            <p role="status" className="px-5 pb-4 text-sm text-[var(--theme-link,#2563eb)] md:px-[70px]">
               {notice}
             </p>
           )}
@@ -872,7 +872,7 @@ export default function TeamListPage() {
           {loading ? (
             <div
               role="status"
-              className="px-5 py-16 text-center text-[16px] text-[#6b7280] md:px-[70px]"
+              className="px-5 py-16 text-center text-[16px] text-[var(--theme-muted,#6b7280)] md:px-[70px]"
             >
               팀 목록을 불러오는 중입니다.
             </div>
@@ -927,7 +927,7 @@ export default function TeamListPage() {
           ) : (
             <div className="px-5 py-16 text-center md:px-[70px]">
               <h3 className="text-[20px] font-semibold">아직 참여 중인 팀이 없습니다.</h3>
-              <p className="mt-2 text-[16px] text-[#6b7280]">
+              <p className="mt-2 text-[16px] text-[var(--theme-muted,#6b7280)]">
                 새 팀을 만들거나 초대받은 팀에 참가해 보세요.
               </p>
             </div>

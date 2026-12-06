@@ -35,12 +35,12 @@ export default function OAuthCallbackPage() {
   }, [location.search, navigate])
 
   return (
-    <main className="flex min-h-svh items-center justify-center px-6 text-center text-[#16181d]">
+    <main className="flex min-h-svh items-center justify-center px-6 text-center text-[var(--theme-text,#16181d)]">
       <section className="w-full max-w-md">
         {error ? (
           <>
             <h1 className="text-2xl font-semibold">소셜 로그인 실패</h1>
-            <p role="alert" className="mt-4 text-sm text-[#b42318]">
+            <p role="alert" className="mt-4 text-sm text-[var(--theme-danger,#b42318)]">
               {error}
             </p>
             <Link
@@ -51,7 +51,7 @@ export default function OAuthCallbackPage() {
             </Link>
           </>
         ) : (
-          <p role="status" className="text-[16px] text-[#475569]">
+          <p role="status" className="text-[16px] text-[var(--theme-muted,#475569)]">
             소셜 로그인 정보를 확인하고 있습니다.
           </p>
         )}

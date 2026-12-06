@@ -19,17 +19,17 @@ export default function VersionRow({
   action,
   className = '',
 }: VersionRowProps) {
-  const layout = `flex min-h-[94px] w-[402px] max-w-full items-center gap-[13px] rounded-[9px] border px-[16px] py-[12px] text-left ${isCurrent ? 'border-[#bfdbfe] bg-[#f5f9ff]' : 'border-[#e3e6eb] bg-white'} ${className}`
+  const layout = `flex min-h-[94px] w-[402px] max-w-full items-center gap-[13px] rounded-[9px] border px-[16px] py-[12px] text-left ${isCurrent ? 'border-[var(--theme-selected-border,#bfdbfe)] bg-[var(--theme-selected,#f5f9ff)]' : 'border-[var(--theme-border,#e3e6eb)] bg-[var(--theme-surface,#fff)]'} ${className}`
   const content = (
     <>
-      <span className="flex size-[46px] shrink-0 items-center justify-center rounded-[8px] bg-[#eff5ff]">
-        <img src={versionLayers} alt="" width="22" height="22" />
+      <span className="flex size-[46px] shrink-0 items-center justify-center rounded-[8px] bg-[var(--theme-selected,#eff5ff)]">
+        <img src={versionLayers} alt="" className="theme-accent-icon" width="22" height="22" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-[7px] leading-[normal]">
-        <span className="truncate text-[15px] font-semibold text-[#16181d]" title={title}>
+        <span className="truncate text-[15px] font-semibold text-[var(--theme-text,#16181d)]" title={title}>
           {title}
         </span>
-        <span className="truncate text-[12px] text-[#6b7280]" title={detail}>
+        <span className="truncate text-[12px] text-[var(--theme-muted,#6b7280)]" title={detail}>
           {detail}
         </span>
       </span>
@@ -48,7 +48,7 @@ export default function VersionRow({
       type="button"
       onClick={onSelect}
       aria-current={isCurrent ? 'true' : undefined}
-      className={`${layout} cursor-pointer hover:border-[#b9c9e7] ${commonStyles.focus}`}
+      className={`${layout} cursor-pointer hover:border-[var(--theme-selected-border,#b9c9e7)] ${commonStyles.focus}`}
     >
       {content}
     </button>

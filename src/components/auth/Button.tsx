@@ -6,11 +6,11 @@
 const buttonStyles = {
   // 일반 버튼
   default: {
-    color: 'bg-[#16181D] text-white hover:bg-[#2A2D34]',
+    color: 'bg-[var(--theme-strong,#16181D)] text-white hover:bg-[var(--theme-strong-hover,#2A2D34)]',
   },
   // 다음으로 조건에 따라 다음으로 안넘어가지는 버튼
   disabled: {
-    color: 'bg-[#B0B0B0] text-white',
+    color: 'bg-[var(--theme-disabled,#B0B0B0)] text-[var(--theme-muted,#fff)]',
   },
 }
 

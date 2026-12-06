@@ -40,15 +40,15 @@ export default function ErrorPage({
           ]
 
   return (
-    <div className="flex min-h-svh flex-col bg-white">
-      <header className="border-b border-[#eef0f4]">
+    <div className="flex min-h-svh flex-col bg-[var(--theme-surface,#fff)]">
+      <header className="border-b border-[var(--theme-border,#eef0f4)]">
         <div className="mx-auto flex h-[80px] max-w-[1280px] items-center justify-between gap-[20px] px-[24px] sm:px-[40px]">
           <a href="/" aria-label="SceneSpect 홈" className={`rounded-[5px] ${commonStyles.focus}`}>
-            <BrandLogo width={146} decorative />
+            <BrandLogo variant="adaptive" width={146} decorative />
           </a>
           <a
             href={teamHref}
-            className={`flex min-h-[44px] items-center gap-[8px] rounded-[5px] text-[13px] font-medium text-[#737b88] hover:text-[#2962ff] ${commonStyles.focus}`}
+            className={`flex min-h-[44px] items-center gap-[8px] rounded-[5px] text-[13px] font-medium text-[var(--theme-muted,#737b88)] hover:text-[var(--theme-link,#2962ff)] ${commonStyles.focus}`}
           >
             내 팀으로 <span aria-hidden="true">↗</span>
           </a>
@@ -63,7 +63,7 @@ export default function ErrorPage({
           className="w-full max-w-[600px]"
         />
       </div>
-      <footer className="px-[24px] py-[24px] text-center text-[12px] text-[#9aa2af]">
+      <footer className="px-[24px] py-[24px] text-center text-[12px] text-[var(--theme-muted,#9aa2af)]">
         SceneSpect · 함께 만드는 더 안전한 영상
       </footer>
     </div>

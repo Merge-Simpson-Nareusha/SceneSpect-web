@@ -143,7 +143,7 @@ export default function IssueCommentThread({
     <div className="min-w-0 space-y-4">
       {loadError ? (
         <div className="text-[13px]">
-          <p role="alert" className="text-[#c33740]">
+          <p role="alert" className="text-[var(--theme-danger,#c33740)]">
             {loadError}
           </p>
           <button
@@ -152,13 +152,13 @@ export default function IssueCommentThread({
               setLoadError('')
               setLoadAttempt((attempt) => attempt + 1)
             }}
-            className={`mt-1 text-[#2563eb] underline ${commonStyles.focus}`}
+            className={`mt-1 text-[var(--theme-link,#2563eb)] underline ${commonStyles.focus}`}
           >
             다시 불러오기
           </button>
         </div>
       ) : !comments ? (
-        <p role="status" className="text-[13px] text-[#6b7280]">
+        <p role="status" className="text-[13px] text-[var(--theme-muted,#6b7280)]">
           댓글을 불러오는 중입니다.
         </p>
       ) : (
@@ -174,11 +174,11 @@ export default function IssueCommentThread({
                     <div
                       className={`flex min-h-6 flex-wrap items-baseline gap-x-2 ${comment.createdBy === ownerId && !isEditing ? 'pr-8' : ''}`}
                     >
-                      <span className="text-[13px] font-medium break-words text-[#16181d]">
+                      <span className="text-[13px] font-medium break-words text-[var(--theme-text,#16181d)]">
                         {comment.authorNickname}
                       </span>
                       {Number.isFinite(createdAt.getTime()) && (
-                        <time dateTime={comment.createdAt} className="text-[12px] text-[#6b7280]">
+                        <time dateTime={comment.createdAt} className="text-[12px] text-[var(--theme-muted,#6b7280)]">
                           {timestampFormat.format(createdAt)}
                         </time>
                       )}
@@ -200,28 +200,28 @@ export default function IssueCommentThread({
                           maxLength={4000}
                           rows={1}
                           disabled={disabled || saving}
-                          className={`[field-sizing:content] w-full resize-none rounded-[8px] bg-[#f0f2f5] p-2 text-[14px] ${commonStyles.focus}`}
+                          className={`[field-sizing:content] w-full resize-none rounded-[8px] bg-[var(--theme-raised,#f0f2f5)] p-2 text-[14px] ${commonStyles.focus}`}
                         />
                         <div className="flex justify-end gap-3 text-[12px]">
                           <button
                             type="button"
                             disabled={saving}
                             onClick={() => setEdit(null)}
-                            className={`text-[#6b7280] ${commonStyles.focus}`}
+                            className={`text-[var(--theme-muted,#6b7280)] ${commonStyles.focus}`}
                           >
                             취소
                           </button>
                           <button
                             type="submit"
                             disabled={disabled || saving || !edit.body.trim()}
-                            className={`font-semibold text-[#2563eb] disabled:opacity-50 ${commonStyles.focus}`}
+                            className={`font-semibold text-[var(--theme-link,#2563eb)] disabled:opacity-50 ${commonStyles.focus}`}
                           >
                             저장
                           </button>
                         </div>
                       </form>
                     ) : (
-                      <p className="text-[14px] leading-relaxed break-words whitespace-pre-wrap text-[#16181d]">
+                      <p className="text-[14px] leading-relaxed break-words whitespace-pre-wrap text-[var(--theme-text,#16181d)]">
                         {comment.body}
                       </p>
                     )}
@@ -245,12 +245,12 @@ export default function IssueCommentThread({
         )
       )}
       {saveError && (
-        <p role="alert" className="text-[13px] text-[#c33740]">
+        <p role="alert" className="text-[13px] text-[var(--theme-danger,#c33740)]">
           {saveError}
         </p>
       )}
       <form
-        className="flex items-end gap-1 rounded-[10px] bg-[#f0f2f5] p-1.5"
+        className="flex items-end gap-1 rounded-[10px] bg-[var(--theme-raised,#f0f2f5)] p-1.5"
         onSubmit={(event) => {
           event.preventDefault()
           addComment()
@@ -270,7 +270,7 @@ export default function IssueCommentThread({
           type="submit"
           aria-label="댓글 전송"
           disabled={disabled || saving || !comments || !draft.trim()}
-          className={`flex size-[30px] shrink-0 items-center justify-center rounded-[8px] bg-[#2563eb] disabled:cursor-not-allowed disabled:bg-[#c4cad4] ${commonStyles.focus}`}
+          className={`flex size-[30px] shrink-0 items-center justify-center rounded-[8px] bg-[#2563eb] disabled:cursor-not-allowed disabled:bg-[var(--theme-disabled,#c4cad4)] ${commonStyles.focus}`}
         >
           <img src={sendIcon} alt="" className="size-[14px] rotate-90" />
         </button>

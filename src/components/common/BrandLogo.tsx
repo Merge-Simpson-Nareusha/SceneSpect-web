@@ -12,7 +12,7 @@ const logos = {
 }
 
 export type BrandLogoProps = {
-  variant?: keyof typeof logos
+  variant?: keyof typeof logos | 'adaptive'
   width?: number
   decorative?: boolean
   className?: string
@@ -24,6 +24,25 @@ export default function BrandLogo({
   decorative = false,
   className = '',
 }: BrandLogoProps) {
+  if (variant === 'adaptive') {
+    return (
+      <>
+        <BrandLogo
+          variant="full"
+          width={width}
+          decorative={decorative}
+          className={`account-theme-logo-light ${className}`}
+        />
+        <BrandLogo
+          variant="fullOnDark"
+          width={width}
+          decorative={decorative}
+          className={`account-theme-logo-dark hidden ${className}`}
+        />
+      </>
+    )
+  }
+
   const logo = logos[variant]
   const renderedWidth = width ?? logo.width
   return (

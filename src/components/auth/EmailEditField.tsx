@@ -24,7 +24,7 @@ function EmailEditField({ value, onChange, isEditing, onEdit, onDone }: EmailEdi
 
   return (
     <div
-      className={`flex h-[3.25rem] w-full items-center justify-between gap-4 rounded-[0.3125rem] px-[clamp(0.75rem,1.39cqw,1.25rem)] text-[clamp(0.875rem,1.11cqw,1rem)] text-[#16181D] ${isEditing ? 'border border-[#ECECEC] bg-white' : 'bg-[#ECECEC]'}`}
+      className={`flex h-[3.25rem] w-full items-center justify-between gap-4 rounded-[0.3125rem] px-[clamp(0.75rem,1.39cqw,1.25rem)] text-[clamp(0.875rem,1.11cqw,1rem)] text-[var(--theme-text,#16181D)] ${isEditing ? 'border border-[var(--theme-border,#ECECEC)] bg-[var(--theme-surface,#fff)]' : 'bg-[var(--theme-raised,#ECECEC)]'}`}
     >
       {isEditing ? (
         <input
@@ -34,7 +34,7 @@ function EmailEditField({ value, onChange, isEditing, onEdit, onDone }: EmailEdi
           aria-label="이메일"
           value={value}
           onChange={(event) => onChange(event.currentTarget.value)}
-          className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-[#B0B0B0]"
+          className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-[var(--theme-muted,#B0B0B0)]"
         />
       ) : (
         <span className="min-w-0 flex-1 truncate">{value}</span>
@@ -43,7 +43,7 @@ function EmailEditField({ value, onChange, isEditing, onEdit, onDone }: EmailEdi
         type="button"
         onClick={handleEdit}
         disabled={isEditing && !isEmailValid}
-        className="shrink-0 text-[#2563EB] disabled:cursor-not-allowed disabled:opacity-50"
+        className="shrink-0 text-[var(--theme-link,#2563EB)] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isEditing ? '완료' : '수정'}
       </button>

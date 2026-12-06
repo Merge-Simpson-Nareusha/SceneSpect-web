@@ -156,7 +156,7 @@ function VerificationCodeInput({
 
   return (
     <div className="flex w-full flex-col gap-[clamp(0.375rem,0.56cqw,0.5rem)]">
-      <p className="text-[1.125rem] font-medium text-[#16181D]">{label}</p>
+      <p className="text-[1.125rem] font-medium text-[var(--theme-text,#16181D)]">{label}</p>
       <div className="grid w-full grid-cols-6 gap-[0.3125rem]" role="group" aria-label={label}>
         {digits.map((digit, index) => (
           <input
@@ -178,11 +178,11 @@ function VerificationCodeInput({
             onChange={(event) => enterDigits(index, event.currentTarget.value)}
             onPaste={(event) => handlePaste(index, event)}
             onKeyDown={(event) => handleKeyDown(index, event)}
-            className={`h-[3.125rem] w-full min-w-0 rounded-[0.375rem] border bg-white text-center text-[clamp(0.875rem,1.39cqw,1.25rem)] font-normal outline-none placeholder:text-[#B0B0B0] ${isError ? 'border-[#EF4444] text-[#EF4444] focus:border-[#EF4444]' : 'border-[#ECECEC] text-[#16181D] focus:border-[#2563EB]'}`}
+            className={`h-[3.125rem] w-full min-w-0 rounded-[0.375rem] border bg-[var(--theme-surface,#fff)] text-center text-[clamp(0.875rem,1.39cqw,1.25rem)] font-normal outline-none placeholder:text-[var(--theme-muted,#B0B0B0)] ${isError ? 'border-[var(--theme-danger-border,#EF4444)] text-[var(--theme-danger,#EF4444)] focus:border-[var(--theme-danger-border,#EF4444)]' : 'border-[var(--theme-border,#ECECEC)] text-[var(--theme-text,#16181D)] focus:border-[var(--theme-focus,#2563EB)]'}`}
           />
         ))}
       </div>
-      <p className="text-[clamp(0.75rem,1.11cqw,1rem)] text-[#B0B0B0]">
+      <p className="text-[clamp(0.75rem,1.11cqw,1rem)] text-[var(--theme-muted,#B0B0B0)]">
         인증코드 유효시간 {minutes}:{seconds}
       </p>
     </div>
@@ -246,21 +246,21 @@ function AuthFormField({
   return (
     <div className="flex w-full flex-col gap-[clamp(0.375rem,0.56cqw,0.5rem)]">
       <div className="flex w-full items-center justify-between gap-4">
-        <label htmlFor={inputId} className="text-[1.125rem] font-medium text-[#16181D]">
+        <label htmlFor={inputId} className="text-[1.125rem] font-medium text-[var(--theme-text,#16181D)]">
           {label}
         </label>
         {showPasswordRule && type === 'password' && (
           <div className="flex items-center gap-1 text-right text-[clamp(0.75rem,1.11cqw,1rem)] font-normal">
-            <span className={passwordRules.hasMinimumLength ? 'text-[#16A34A]' : 'text-[#EF4444]'}>
+            <span className={passwordRules.hasMinimumLength ? 'text-[var(--theme-success,#16A34A)]' : 'text-[var(--theme-danger,#EF4444)]'}>
               12자 이상
             </span>
-            <span className="text-[#B0B0B0]">·</span>
-            <span className={passwordRules.hasEnglishLetter ? 'text-[#16A34A]' : 'text-[#EF4444]'}>
+            <span className="text-[var(--theme-muted,#B0B0B0)]">·</span>
+            <span className={passwordRules.hasEnglishLetter ? 'text-[var(--theme-success,#16A34A)]' : 'text-[var(--theme-danger,#EF4444)]'}>
               영문
             </span>
-            <span className="text-[#B0B0B0]">·</span>
+            <span className="text-[var(--theme-muted,#B0B0B0)]">·</span>
             <span
-              className={passwordRules.hasSpecialCharacter ? 'text-[#16A34A]' : 'text-[#EF4444]'}
+              className={passwordRules.hasSpecialCharacter ? 'text-[var(--theme-success,#16A34A)]' : 'text-[var(--theme-danger,#EF4444)]'}
             >
               특수문자 포함
             </span>
@@ -269,7 +269,7 @@ function AuthFormField({
         {labelStatus && (
           <span
             aria-live="polite"
-            className={`shrink-0 text-right text-[clamp(0.75rem,1.11cqw,1rem)] font-normal leading-tight ${labelStatus.tone === 'success' ? 'text-[#16A34A]' : 'text-[#EF4444]'}`}
+            className={`shrink-0 text-right text-[clamp(0.75rem,1.11cqw,1rem)] font-normal leading-tight ${labelStatus.tone === 'success' ? 'text-[var(--theme-success,#16A34A)]' : 'text-[var(--theme-danger,#EF4444)]'}`}
           >
             {labelStatus.message}
           </span>
@@ -278,7 +278,7 @@ function AuthFormField({
           <button
             type="button"
             onClick={onLabelActionClick}
-            className="shrink-0 cursor-pointer text-[clamp(0.75rem,1.11cqw,1rem)] font-normal text-[#2563EB]"
+            className="shrink-0 cursor-pointer text-[clamp(0.75rem,1.11cqw,1rem)] font-normal text-[var(--theme-link,#2563EB)]"
           >
             {labelActionText}
           </button>
@@ -293,7 +293,7 @@ function AuthFormField({
           placeholder={placeholder}
           {...(value !== undefined ? { value } : { defaultValue })}
           onChange={handleChange}
-          className={`h-[3.25rem] w-full rounded-[0.3125rem] border border-[#ECECEC] bg-white px-[clamp(0.75rem,1.39cqw,1.25rem)] text-[clamp(0.875rem,1.39cqw,1.25rem)] font-normal text-[#16181D] outline-none placeholder:text-[1rem] placeholder:text-[#B0B0B0] focus:border-[#2563EB] ${canTogglePassword ? 'pr-12' : ''} ${className}`}
+          className={`h-[3.25rem] w-full rounded-[0.3125rem] border border-[var(--theme-border,#ECECEC)] bg-[var(--theme-surface,#fff)] px-[clamp(0.75rem,1.39cqw,1.25rem)] text-[clamp(0.875rem,1.39cqw,1.25rem)] font-normal text-[var(--theme-text,#16181D)] outline-none placeholder:text-[1rem] placeholder:text-[var(--theme-muted,#B0B0B0)] focus:border-[var(--theme-focus,#2563EB)] ${canTogglePassword ? 'pr-12' : ''} ${className}`}
         />
         {canTogglePassword && (
           <button
@@ -301,12 +301,12 @@ function AuthFormField({
             onClick={() => setIsPasswordVisible((visible) => !visible)}
             aria-label={isPasswordVisible ? '비밀번호 숨기기' : '비밀번호 표시'}
             aria-pressed={isPasswordVisible}
-            className="absolute inset-y-0 right-[clamp(0.75rem,1.39cqw,1.25rem)] flex items-center justify-center text-[#B0B0B0]"
+            className="absolute inset-y-0 right-[clamp(0.75rem,1.39cqw,1.25rem)] flex items-center justify-center text-[var(--theme-muted,#B0B0B0)]"
           >
             <img
               src={isPasswordVisible ? eyeOffIcon : eyeIcon}
               alt=""
-              className="h-auto w-[clamp(1.25rem,1.67cqw,1.5rem)]"
+              className="theme-icon h-auto w-[clamp(1.25rem,1.67cqw,1.5rem)]"
             />
           </button>
         )}

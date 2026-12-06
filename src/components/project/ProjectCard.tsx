@@ -85,7 +85,7 @@ export default function ProjectCard({
     <article
       ref={cardRef}
       data-preview-state={previewState}
-      className={`${styles.card} relative isolate flex h-[240px] w-[427px] max-w-full flex-col justify-between overflow-hidden rounded-[12px] bg-gradient-to-br from-[#3867c8] via-[#254c9a] to-[#172e60] px-[18px] py-[34px] leading-[normal] text-white focus-within:ring-2 focus-within:ring-[#2962ff] focus-within:ring-inset ${className}`}
+      className={`${styles.card} relative isolate flex h-[240px] w-[427px] max-w-full flex-col justify-between overflow-hidden rounded-[12px] bg-gradient-to-br from-[#3867c8] via-[#254c9a] to-[#172e60] px-[18px] py-[34px] leading-[normal] text-white focus-within:ring-2 focus-within:ring-[var(--theme-focus,#2962ff)] focus-within:ring-inset ${className}`}
     >
       <button
         type="button"
@@ -122,7 +122,7 @@ export default function ProjectCard({
         <div className="flex min-w-0 items-center gap-[10px] text-[14px] font-semibold">
           {status && (
             <span
-              className={`inline-flex shrink-0 items-center gap-[5px] rounded-[4px] px-[7px] py-[4px] text-[12px] shadow-[0_1px_5px_rgb(0_0_0/30%)] ${status === 'paused' ? 'bg-[#ef4444] text-white' : status === 'completed' ? 'bg-[#2563eb] text-white' : 'bg-white text-[#2563eb]'}`}
+              className={`inline-flex shrink-0 items-center gap-[5px] rounded-[4px] px-[7px] py-[4px] text-[12px] shadow-[0_1px_5px_rgb(0_0_0/30%)] ${status === 'paused' ? 'bg-[#ef4444] text-white' : status === 'completed' ? 'bg-[#2563eb] text-white' : 'bg-[var(--theme-surface,#fff)] text-[var(--theme-link,#2563eb)]'}`}
             >
               <span aria-hidden="true" className="size-[6px] rounded-full bg-current" />
               {projectStatusLabels[status]}

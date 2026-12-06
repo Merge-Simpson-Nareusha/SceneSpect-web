@@ -62,15 +62,15 @@ function PasswordResetPage({ requestReset = requestPasswordReset, onClose }: {
   }
 
   return (
-    <main className="flex min-h-svh items-center justify-center bg-white px-6 py-10">
+    <main className="flex min-h-svh items-center justify-center bg-[var(--theme-surface,#fff)] px-6 py-10">
       <section className="w-full max-w-[420px]">
         <header className="mb-8 flex flex-col items-start gap-3">
           <img src={scenespectLogoSymbol} alt="SceneSpect 심볼" className="h-8 w-auto" />
           <img src={scenespectLogoLight} alt="SceneSpect" className="h-10 w-auto" />
         </header>
 
-        <h1 className="text-2xl font-semibold text-[#16181D]">비밀번호 찾기</h1>
-        <p className="mt-3 text-sm leading-6 text-[#6B7280]">
+        <h1 className="text-2xl font-semibold text-[var(--theme-text,#16181D)]">비밀번호 찾기</h1>
+        <p className="mt-3 text-sm leading-6 text-[var(--theme-muted,#6B7280)]">
           가입한 이메일을 입력하면, 계정이 존재하는 경우 비밀번호 재설정 안내를 보내드립니다.
         </p>
 
@@ -99,7 +99,7 @@ function PasswordResetPage({ requestReset = requestPasswordReset, onClose }: {
           <p
             aria-live="polite"
             aria-atomic="true"
-            className={`min-h-[1.5em] text-sm ${error ? 'text-[#EF4444]' : notice ? 'text-[#16A34A]' : 'invisible'}`}
+            className={`min-h-[1.5em] text-sm ${error ? 'text-[var(--theme-danger,#EF4444)]' : notice ? 'text-[var(--theme-success,#16A34A)]' : 'invisible'}`}
           >
             {error || notice || '\u00a0'}
           </p>
@@ -115,7 +115,7 @@ function PasswordResetPage({ requestReset = requestPasswordReset, onClose }: {
               if (window.opener) window.close()
               navigate('/login', { replace: true })
             }}
-            className="w-full cursor-pointer py-2 text-sm text-[#6B7280] hover:text-[#16181D]"
+            className="w-full cursor-pointer py-2 text-sm text-[var(--theme-muted,#6B7280)] hover:text-[var(--theme-text,#16181D)]"
           >
             창 닫기
           </button>
