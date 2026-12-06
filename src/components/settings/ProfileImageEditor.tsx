@@ -68,7 +68,7 @@ const resizeHandles = [
   { x: 0, y: 1, placement: 'top-full left-1/2 cursor-ns-resize', dot: 'h-1.5 w-5' },
   { x: 1, y: 1, placement: 'top-full left-full cursor-nwse-resize', dot: 'size-3.5' },
 ]
-const control = `rounded-md border border-[#e4e8ef] px-3 py-2 text-sm font-medium disabled:opacity-50 ${commonStyles.focus}`
+const control = `rounded-md border border-[var(--theme-border,#e4e8ef)] px-3 py-2 text-sm font-medium disabled:opacity-50 ${commonStyles.focus}`
 
 function CropDialog({
   onSave,
@@ -216,12 +216,12 @@ function CropDialog({
         event.preventDefault()
         if (!saving) close()
       }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(440px,calc(100%-2rem))] max-w-none overflow-y-auto rounded-xl border border-[#e4e8ef] bg-white p-5 text-[#171a21] shadow-xl backdrop:bg-black/60 sm:p-6"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(440px,calc(100%-2rem))] max-w-none overflow-y-auto rounded-xl border border-[var(--theme-border,#e4e8ef)] bg-[var(--theme-surface,#fff)] p-5 text-[var(--theme-text,#171a21)] shadow-xl backdrop:bg-black/60 sm:p-6"
     >
       <h2 id={titleId} className="text-xl font-semibold">
         프로필 이미지 변경
       </h2>
-      <p id={helpId} className="mt-2 text-sm text-[#6e7887]">
+      <p id={helpId} className="mt-2 text-sm text-[var(--theme-muted,#6e7887)]">
         선택 영역 안을 끌어 위치를 옮기고, 손잡이를 끌어 크기를 조절하세요.
       </p>
       <div className="my-4">
@@ -242,7 +242,7 @@ function CropDialog({
           aria-label="1:1 자르기 미리보기"
           aria-describedby={imageSize ? keyboardHelpId : undefined}
           tabIndex={imageSize && !saving ? 0 : undefined}
-          className={`relative mx-auto grid aspect-square w-full max-w-[min(100%,352px,48dvh)] place-items-center rounded-xl border border-[#e4e8ef] bg-[#f5f7fb] ${imageSize ? 'touch-none' : ''} ${commonStyles.focus}`}
+          className={`relative mx-auto grid aspect-square w-full max-w-[min(100%,352px,48dvh)] place-items-center rounded-xl border border-[var(--theme-border,#e4e8ef)] bg-[var(--theme-raised,#f5f7fb)] ${imageSize ? 'touch-none' : ''} ${commonStyles.focus}`}
           onPointerDown={(event) => {
             const active = pointers.current
             const isSelection = event.target === selection.current
@@ -355,7 +355,7 @@ function CropDialog({
                     <div
                       ref={selection}
                       aria-hidden="true"
-                      className={`absolute outline-2 -outline-offset-1 outline-[#2962ff] ${saving ? 'pointer-events-none' : 'cursor-move'}`}
+                      className={`absolute outline-2 -outline-offset-1 outline-[var(--theme-focus,#2962ff)] ${saving ? 'pointer-events-none' : 'cursor-move'}`}
                       style={cropBounds}
                     >
                       {!saving &&
@@ -384,7 +384,7 @@ function CropDialog({
                             }}
                           >
                             <span
-                              className={`pointer-events-none rounded-full border border-[#2962ff] bg-white shadow-sm ${handle.dot}`}
+                              className={`pointer-events-none rounded-full border border-[var(--theme-focus,#2962ff)] bg-[var(--theme-surface,#fff)] shadow-sm ${handle.dot}`}
                             />
                           </div>
                         ))}
@@ -408,7 +408,7 @@ function CropDialog({
         </div>
       </div>
       {error && (
-        <p role="alert" className="mb-3 text-sm text-[#b42318]">
+        <p role="alert" className="mb-3 text-sm text-[var(--theme-danger,#b42318)]">
           {error}
         </p>
       )}
@@ -431,7 +431,7 @@ function CropDialog({
             type="button"
             disabled={saving || !imageSize}
             onClick={() => void save()}
-            className={`rounded-md bg-[#2563eb] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50 ${commonStyles.focus}`}
+            className={`rounded-md theme-primary bg-[#2563eb] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50 ${commonStyles.focus}`}
           >
             {saving ? '저장 중…' : '저장'}
           </button>
@@ -457,7 +457,7 @@ export default function ProfileImageEditor({
   const [open, setOpen] = useState(false)
   const [saved, setSaved] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
-  const avatarClassName = `grid shrink-0 place-items-center overflow-hidden rounded-full bg-[#edf2ff] font-semibold text-[#2864e9] ${className}`
+  const avatarClassName = `grid shrink-0 place-items-center overflow-hidden rounded-full bg-[var(--theme-selected,#edf2ff)] font-semibold text-[var(--theme-link,#2864e9)] ${className}`
   const avatar = avatarUrl ? (
     <img src={avatarUrl} alt="" className="size-full object-cover" />
   ) : (

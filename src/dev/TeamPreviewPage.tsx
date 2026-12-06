@@ -88,12 +88,12 @@ export default function TeamPreviewPage() {
     if (sort === 'modified') return 0
     return b[sort] - a[sort]
   })
-  const actionClass = `rounded-[8px] border border-[#e3e6eb] bg-white px-[18px] py-[12px] text-[16px] text-[#16181d] hover:bg-[#f6f7f9] ${commonStyles.focus}`
+  const actionClass = `rounded-[8px] border border-[var(--theme-border,#e3e6eb)] bg-[var(--theme-surface,#fff)] px-[18px] py-[12px] text-[16px] text-[var(--theme-text,#16181d)] hover:bg-[var(--theme-hover,#f6f7f9)] ${commonStyles.focus}`
 
   return (
-    <main className="mx-auto w-full max-w-[1512px] space-y-[40px] py-[40px] text-[#16181d]">
+    <main className="mx-auto w-full max-w-[1512px] space-y-[40px] py-[40px] text-[var(--theme-text,#16181d)]">
       <header className="space-y-[12px] px-[70px]">
-        <p className="text-[14px] text-[#737b88]">04_Component / 03 팀 관리</p>
+        <p className="text-[14px] text-[var(--theme-muted,#737b88)]">04_Component / 03 팀 관리</p>
         <h1 className="text-[28px] font-semibold">팀 관리 컴포넌트 미리보기</h1>
         <p className="text-[16px]">
           피그마 원본 크기의 컴포넌트입니다. 예시 데이터와 동작 안내는 개발용이며 서버 요청은 보내지
@@ -101,7 +101,7 @@ export default function TeamPreviewPage() {
         </p>
         <nav
           aria-label="컴포넌트 미리보기 이동"
-          className="flex gap-[24px] text-[14px] text-[#2962ff] underline underline-offset-4"
+          className="flex gap-[24px] text-[14px] text-[var(--theme-link,#2962ff)] underline underline-offset-4"
         >
           <a href="?preview=common">00 공통 보기</a>
           <a href="?preview=intro">01 소개 보기</a>
@@ -178,7 +178,7 @@ export default function TeamPreviewPage() {
           />
           저장 중, 저장 실패 상태 확인(개발용)
         </label>
-        <p className="text-[14px] text-[#737b88]">
+        <p className="text-[14px] text-[var(--theme-muted,#737b88)]">
           저장은 이 미리보기의 메모리에서만 확인할 수 있습니다. 취소하면 입력 내용은 반영하지
           않습니다.
         </p>

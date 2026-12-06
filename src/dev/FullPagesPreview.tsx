@@ -123,7 +123,11 @@ function TeamListPreview({
                   .map((name) => ({ id: name, name })),
               ]}
               onOpen={() => navigate(`/teams/${encodeURIComponent(team.id)}/projects`)}
-              onSettings={() => window.location.assign('?preview=team')}
+              onSettings={() => window.location.assign(
+                document.documentElement.dataset.colorScheme === 'dark'
+                  ? '?preview=team&theme=dark'
+                  : '?preview=team',
+              )}
             />
           ))}
         </div>
@@ -288,11 +292,11 @@ function PreviewScreens() {
 
   return (
     <>
-      <div className="border-b border-[#e4e8ef] bg-[#f5f6f8] px-5 py-3 text-[14px]">
+      <div className="border-b border-[var(--theme-border,#e4e8ef)] bg-[var(--theme-canvas,#f5f6f8)] px-5 py-3 text-[14px]">
         <div className="mx-auto max-w-[1372px]">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <p className="font-semibold">전체 화면 미리보기</p>
-            <a href="?preview=common" className="text-[#2864e9] underline underline-offset-2">
+            <a href="?preview=common" className="text-[var(--theme-link,#2864e9)] underline underline-offset-2">
               컴포넌트 보기
             </a>
           </div>
@@ -303,7 +307,7 @@ function PreviewScreens() {
                 end
                 to={route}
                 className={({ isActive }) =>
-                  `rounded-md px-2.5 py-1.5 hover:bg-white ${isActive ? 'bg-white font-semibold text-[#2864e9]' : 'text-[#475364]'}`
+                  `rounded-md px-2.5 py-1.5 hover:bg-[var(--theme-hover,#fff)] ${isActive ? 'bg-[var(--theme-surface,#fff)] font-semibold text-[var(--theme-link,#2864e9)]' : 'text-[var(--theme-muted,#475364)]'}`
                 }
               >
                 {label}
@@ -311,16 +315,16 @@ function PreviewScreens() {
             ))}
           </nav>
           {pathname === '/login' && (
-            <p className="mt-2 text-[#646e7c]">
+            <p className="mt-2 text-[var(--theme-muted,#646e7c)]">
               샘플 이메일과 비밀번호로 진행하거나{' '}
-              <Link to="/mypage" className="text-[#2864e9] underline">
+              <Link to="/mypage" className="text-[var(--theme-link,#2864e9)] underline">
                 마이페이지
               </Link>
               를 바로 열 수 있어요.
             </p>
           )}
           {pathname === '/signup' && (
-            <p className="mt-2 text-[#646e7c]">
+            <p className="mt-2 text-[var(--theme-muted,#646e7c)]">
               샘플 정보로 회원가입을 진행하세요. 미리보기 인증 코드는 <strong>123456</strong>입니다.
             </p>
           )}

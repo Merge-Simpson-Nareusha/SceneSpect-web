@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import scenespectLogo from '../assets/logos/scenespect-logo-full.svg'
+import BrandLogo from '../components/common/BrandLogo'
 import Button from '../components/auth/Button'
 
 export default function SignupCodePage() {
@@ -28,8 +28,8 @@ export default function SignupCodePage() {
   }
 
   return (
-    <section className="mx-auto flex min-h-svh max-w-md flex-col justify-center gap-5 px-6 py-10 text-[#16181d]">
-      <img src={scenespectLogo} alt="SceneSpect" className="w-36" />
+    <section className="mx-auto flex min-h-svh max-w-md flex-col justify-center gap-5 px-6 py-10 text-[var(--theme-text,#16181d)]">
+      <BrandLogo variant="adaptive" width={144} />
       <h1 className="text-2xl font-semibold">이메일 인증 코드</h1>
       {code ? (
         <>
@@ -38,15 +38,15 @@ export default function SignupCodePage() {
             aria-label="인증 코드"
             readOnly
             value={code}
-            className="w-full rounded-lg bg-[#eff6ff] px-4 py-5 text-center text-3xl font-bold tracking-[0.18em] text-[#2563eb]"
+            className="w-full rounded-lg bg-[var(--theme-selected,#eff6ff)] px-4 py-5 text-center text-3xl font-bold tracking-[0.18em] text-[var(--theme-link,#2563eb)]"
           />
           <Button onClick={copyCode}>복사</Button>
-          <p role="status" className="min-h-5 text-sm text-[#475569]">
+          <p role="status" className="min-h-5 text-sm text-[var(--theme-muted,#475569)]">
             {message}
           </p>
         </>
       ) : (
-        <p role="status" className="text-sm text-[#475569]">
+        <p role="status" className="text-sm text-[var(--theme-muted,#475569)]">
           인증 메일에서 복사 버튼을 다시 눌러 주세요.
         </p>
       )}

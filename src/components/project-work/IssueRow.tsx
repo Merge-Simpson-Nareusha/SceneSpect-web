@@ -42,7 +42,7 @@ export default function IssueRow({
 
   const content = (
     <>
-      <span className="col-start-1 row-start-1 self-start text-[15px] leading-6 font-semibold text-[#2563eb]">
+      <span className="col-start-1 row-start-1 self-start text-[15px] leading-6 font-semibold text-[var(--theme-link,#2563eb)]">
         {timecode}
       </span>
       {editor ? (
@@ -50,19 +50,19 @@ export default function IssueRow({
       ) : (
         <span className={`col-start-2 row-start-1 min-w-0 self-start ${showActions ? 'pr-8' : ''}`}>
           <span
-            className="line-clamp-2 text-[16px] leading-6 font-semibold break-words text-[#16181d]"
+            className="line-clamp-2 text-[16px] leading-6 font-semibold break-words text-[var(--theme-text,#16181d)]"
             title={title}
           >
             {title}
           </span>
           {description && (
-            <span className="mt-1 line-clamp-2 text-[13px] break-words text-[#6b7280]">
+            <span className="mt-1 line-clamp-2 text-[13px] break-words text-[var(--theme-muted,#6b7280)]">
               {description}
             </span>
           )}
         </span>
       )}
-      <span className="col-span-2 row-start-2 flex min-w-0 items-center gap-2 self-end pr-[76px] text-[13px] text-[#5f6368]">
+      <span className="col-span-2 row-start-2 flex min-w-0 items-center gap-2 self-end pr-[76px] text-[13px] text-[var(--theme-muted,#5f6368)]">
         <ReviewAvatar src={avatarUrl} size="issue" />
         <span className="truncate">{author}</span>
       </span>
@@ -74,7 +74,7 @@ export default function IssueRow({
 
   return (
     <div
-      className={`rounded-[10px] border bg-white pb-2.5 ${selected ? 'border-[#2563eb] ring-1 ring-[#2563eb]/15' : 'border-[#e3e6eb] hover:border-[#b9c9e7]'}`}
+      className={`rounded-[10px] border bg-[var(--theme-surface,#fff)] pb-2.5 ${selected ? 'border-[var(--theme-focus,#2563eb)] ring-1 ring-[var(--theme-focus,#2563eb)]/15' : 'border-[var(--theme-border,#e3e6eb)] hover:border-[var(--theme-selected-border,#b9c9e7)]'}`}
     >
       <div className="relative">
         {editor ? (
@@ -109,11 +109,11 @@ export default function IssueRow({
           aria-controls={threadId}
           aria-label={`${title} 댓글 ${commentCount}개`}
           onClick={toggleThread}
-          className={`absolute right-3 bottom-0 flex h-7 items-center gap-1.5 rounded-[6px] px-1.5 text-[12px] hover:bg-[#eff5ff] hover:text-[#2563eb] ${expanded ? 'text-[#2563eb]' : 'text-[#5f6368]'} ${commonStyles.focus}`}
+          className={`absolute right-3 bottom-0 flex h-7 items-center gap-1.5 rounded-[6px] px-1.5 text-[12px] hover:bg-[var(--theme-selected,#eff5ff)] hover:text-[var(--theme-link,#2563eb)] ${expanded ? 'text-[var(--theme-link,#2563eb)]' : 'text-[var(--theme-muted,#5f6368)]'} ${commonStyles.focus}`}
         >
           <span
             aria-hidden="true"
-            className="relative block size-[12px] rounded-full border border-current after:absolute after:bottom-[-1px] after:left-0 after:size-[3px] after:rotate-[-12deg] after:border-b after:border-l after:border-current after:bg-white after:content-['']"
+            className="relative block size-[12px] rounded-full border border-current after:absolute after:bottom-[-1px] after:left-0 after:size-[3px] after:rotate-[-12deg] after:border-b after:border-l after:border-current after:bg-[var(--theme-surface,#fff)] after:content-['']"
           />
           {commentCount}
           <svg
@@ -139,7 +139,7 @@ export default function IssueRow({
       >
         <div className="min-h-0 min-w-0 overflow-hidden">
           {threadState !== 'unopened' && (
-            <div className="mr-3 ml-[26px] border-l border-[#e3e6eb] pt-3 pl-3 sm:pl-4">
+            <div className="mr-3 ml-[26px] border-l border-[var(--theme-border,#e3e6eb)] pt-3 pl-3 sm:pl-4">
               {thread}
             </div>
           )}

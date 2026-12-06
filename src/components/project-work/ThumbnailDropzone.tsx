@@ -35,7 +35,7 @@ export default function ThumbnailDropzone({
 
   return (
     <div
-      className={`flex w-[402px] max-w-full flex-col gap-[13px] rounded-[10px] border border-[#e3e6eb] bg-white px-[18px] py-[16px] ${className}`}
+      className={`flex w-[402px] max-w-full flex-col gap-[13px] rounded-[10px] border border-[var(--theme-border,#e3e6eb)] bg-[var(--theme-surface,#fff)] px-[18px] py-[16px] ${className}`}
       onDragOver={(event) => {
         event.preventDefault()
         if (disabled) return
@@ -68,27 +68,27 @@ export default function ThumbnailDropzone({
         type="button"
         disabled={disabled}
         onClick={() => inputRef.current?.click()}
-        className={`flex h-[140px] w-full cursor-pointer flex-col items-center justify-center gap-[8px] overflow-hidden rounded-[8px] border border-[#cad5e4] bg-[#f8fafc] text-center disabled:cursor-wait disabled:opacity-60 ${dragging ? 'border-[#2563eb] bg-[#eff5ff]' : 'hover:border-[#9bb9f0]'} ${commonStyles.focus}`}
+        className={`flex h-[140px] w-full cursor-pointer flex-col items-center justify-center gap-[8px] overflow-hidden rounded-[8px] border border-[var(--theme-control-border,#cad5e4)] bg-[var(--theme-canvas,#f8fafc)] text-center disabled:cursor-wait disabled:opacity-60 ${dragging ? 'border-[var(--theme-focus,#2563eb)] bg-[var(--theme-selected,#eff5ff)]' : 'hover:border-[var(--theme-selected-border,#9bb9f0)]'} ${commonStyles.focus}`}
       >
         {imageUrl ? (
           <img src={imageUrl} alt="현재 썸네일" className="h-full w-full object-contain" />
         ) : (
           <>
-            <img src={uploadIcon} alt="" width="23" height="23" />
-            <span className="text-[14px] font-medium text-[#16181d]">썸네일 이미지 등록</span>
-            <span className="px-[8px] text-[12px] text-[#6b7280]">
+            <img src={uploadIcon} alt="" className="theme-icon" width="23" height="23" />
+            <span className="text-[14px] font-medium text-[var(--theme-text,#16181d)]">썸네일 이미지 등록</span>
+            <span className="px-[8px] text-[12px] text-[var(--theme-muted,#6b7280)]">
               이미지를 드래그하거나 파일을 선택하세요.
             </span>
           </>
         )}
       </button>
       <div className="flex min-h-[43px] flex-wrap items-center justify-between gap-[8px]">
-        <span className="text-[12px] text-[#6b7280]">권장 비율 16:9 · JPG, PNG</span>
+        <span className="text-[12px] text-[var(--theme-muted,#6b7280)]">권장 비율 16:9 · JPG, PNG</span>
         <button
           type="button"
           disabled={disabled}
           onClick={() => inputRef.current?.click()}
-          className={`h-[43px] w-[105px] shrink-0 cursor-pointer rounded-[8px] bg-[#2563eb] text-[14px] font-semibold text-white hover:bg-[#1d4ed8] disabled:cursor-wait disabled:opacity-60 ${commonStyles.focus}`}
+          className={`h-[43px] w-[105px] shrink-0 cursor-pointer rounded-[8px] theme-primary bg-[#2563eb] text-[14px] font-semibold text-white hover:bg-[#1d4ed8] disabled:cursor-wait disabled:opacity-60 ${commonStyles.focus}`}
         >
           파일 선택
         </button>

@@ -45,7 +45,7 @@ export default function SettingsThemeOption({
 
   return (
     <label
-      className={`relative block h-[200px] w-full shrink-0 cursor-pointer rounded-[12px] border bg-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-[#2962ff] ${selected ? 'border-[2px] border-[#2864e9] p-[14px]' : 'border-[#e8ebf0] p-[15px] hover:border-[#c9d0dc]'} ${className}`}
+      className={`relative block h-[200px] w-full shrink-0 cursor-pointer rounded-[12px] border bg-[var(--theme-surface,#fff)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-[var(--theme-focus,#2962ff)] ${selected ? 'border-[2px] border-[var(--theme-focus,#2864e9)] p-[14px]' : 'border-[var(--theme-border,#e8ebf0)] p-[15px] hover:border-[var(--theme-border,#c9d0dc)]'} ${className}`}
     >
       <input
         type="radio"
@@ -84,10 +84,10 @@ export default function SettingsThemeOption({
         </div>
       </div>
       <div className="mt-[12px] flex h-[38px] items-center justify-between">
-        <span className="text-[15px] font-semibold text-[#171a21]">{colors.label}</span>
+        <span className="text-[15px] font-semibold text-[var(--theme-text,#171a21)]">{colors.label}</span>
         <span
           aria-hidden="true"
-          className={`size-[19px] rounded-full border-solid bg-white ${selected ? 'border-[5px] border-[#2864e9]' : 'border-[2px] border-[#c9d0dc]'}`}
+          className={`size-[19px] rounded-full border-solid bg-[var(--theme-surface,#fff)] ${selected ? 'border-[5px] border-[var(--theme-focus,#2864e9)]' : 'border-[2px] border-[var(--theme-border,#c9d0dc)]'}`}
         />
       </div>
     </label>

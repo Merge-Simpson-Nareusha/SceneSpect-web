@@ -38,7 +38,7 @@ const signupSteps = {
 
 function SignupStepHeader({ currentStep }: SignupStepHeaderProps) {
   const step = signupSteps[currentStep as keyof typeof signupSteps] ?? signupSteps[1]
-  const titleClassName = `font-semibold text-[#16181D] ${
+  const titleClassName = `font-semibold text-[var(--theme-text,#16181D)] ${
     currentStep >= 2 && currentStep <= 4
       ? 'w-full whitespace-nowrap text-[clamp(1.5rem,2.92cqw,2.625rem)] max-md:whitespace-normal max-md:text-[clamp(1.5rem,6vw,2rem)]'
       : 'whitespace-nowrap text-[clamp(1.5rem,3.47cqw,3.125rem)]'
@@ -46,7 +46,7 @@ function SignupStepHeader({ currentStep }: SignupStepHeaderProps) {
     currentStep === 4 ? 'tracking-[-0.04em]' : ''
   }`
   const welcomeSuffixClassName =
-    'whitespace-nowrap text-[clamp(1.5rem,3.47cqw,3.125rem)] font-semibold text-[#16181D]'
+    'whitespace-nowrap text-[clamp(1.5rem,3.47cqw,3.125rem)] font-semibold text-[var(--theme-text,#16181D)]'
 
   if (step.layout === 'welcome') {
     return (
@@ -60,7 +60,7 @@ function SignupStepHeader({ currentStep }: SignupStepHeaderProps) {
           <span className={welcomeSuffixClassName}>에</span>
         </div>
         <h1 className={titleClassName}>{step.title}</h1>
-        <p className="text-[clamp(0.75rem,1.11cqw,1rem)] text-[#B0B0B0]">
+        <p className="text-[clamp(0.75rem,1.11cqw,1rem)] text-[var(--theme-muted,#B0B0B0)]">
           {step.description}
         </p>
       </div>
@@ -81,7 +81,7 @@ function SignupStepHeader({ currentStep }: SignupStepHeaderProps) {
           )}
           <h1 className={titleClassName}>{step.title}</h1>
         </div>
-        <p className="text-[clamp(0.75rem,1.11cqw,1rem)] text-[#B0B0B0]">
+        <p className="text-[clamp(0.75rem,1.11cqw,1rem)] text-[var(--theme-muted,#B0B0B0)]">
           {step.description}
         </p>
       </div>

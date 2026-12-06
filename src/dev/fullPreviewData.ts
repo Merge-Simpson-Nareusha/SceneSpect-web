@@ -1,4 +1,5 @@
 import previewCover from '../assets/images/project/preview-cover.jpg'
+import previewVideo from '../assets/intro/big-call-of-duty.mp4'
 import type { MyNotification, MyProject } from '../pages/MyPage'
 import type { ReviewIssue } from '../pages/ProjectWorkPage'
 import type { SignupRequests } from '../pages/SignupPage'
@@ -52,6 +53,7 @@ export const sampleProjects: MyProject[] = [
     status: 'inProgress',
     updatedLabel: '오늘 수정됨',
     coverSrc: previewCover,
+    draftVideo: { name: '서비스 소개 영상.mp4', url: previewVideo, shared: false },
     createdAt,
     updatedAt: '2026-11-20T00:00:00.000Z',
   },
@@ -104,10 +106,10 @@ export const sampleReviews: Record<string, ReviewIssue[]> = Object.fromEntries(
     [
       {
         id: 'fixture-issue',
-        time: index === 0 ? 8 : 42,
+        time: index === 0 ? 2 : 42,
         title: index === 0 ? '오프닝 자막' : '마지막 컷 로고',
         author: notice.author,
-        ownerId: notice.id,
+        ownerId: index === 0 ? sampleUser.id : notice.id,
         commentCount: 1,
         comments: [{ id: 'fixture-comment', authorNickname: notice.author, createdBy: notice.id, body: notice.message, createdAt }],
       },

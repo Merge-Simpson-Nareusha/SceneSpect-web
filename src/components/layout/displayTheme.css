@@ -1,84 +1,100 @@
-/* App surfaces share the account preference. The introduction and theme swatches keep their own artwork palettes. */
+/* Components supply their light colors as fallbacks. Dark colors are shared by role. */
+:root[data-color-scheme='dark']:has(#site-page-content):not(:has(.intro-page)) {
+  background-color: #151922;
+}
+
 :root[data-color-scheme='dark'] #site-page-content:not(:has(.intro-page)) {
   --theme-canvas: #151922;
   --theme-surface: #202632;
   --theme-raised: #2b3443;
-  --theme-border: #3d4859;
+  --theme-hover: #344154;
+  --theme-selected: #263b59;
+  --theme-border: #49566a;
+  --theme-control-border: #75849a;
+  --theme-selected-border: #647fa8;
   --theme-text: #f1f5f9;
   --theme-muted: #b1bdce;
-  --theme-link: #8fb5ff;
+  --theme-link: #a5c6ff;
+  --theme-focus: #8fb5ff;
+  --theme-strong: #39475c;
+  --theme-strong-hover: #495972;
+  --theme-primary-hover: #2459d3;
+  --theme-disabled: #354256;
+  --theme-danger: #ffb4b4;
+  --theme-danger-surface: #3a252e;
+  --theme-danger-border: #8d525a;
+  --theme-warning: #f3cd8e;
+  --theme-warning-surface: #372d23;
+  --theme-warning-border: #826642;
+  --theme-success: #8fdeb0;
+  --theme-success-surface: #20372d;
+  --theme-success-border: #537b65;
+  --theme-violet: #d7c2ff;
+  --theme-violet-surface: #302841;
+  --theme-violet-border: #6d5a8a;
+
   color-scheme: dark;
   background-color: var(--theme-canvas);
   color: var(--theme-text);
 
-  & [class~='bg-[#f5f6f8]'],
-  & [class~='bg-[#f8fafc]'] {
-    background-color: var(--theme-canvas);
+  & :where(input, select, textarea) {
+    accent-color: var(--theme-focus);
   }
 
-  & [class~='bg-white']:not([data-theme-preview] *),
-  & [class~='bg-white/80'] {
-    background-color: var(--theme-surface);
-  }
-
-  & :is([class~='bg-[#edf2ff]'], [class~='bg-[#f1f5f9]'], [class~='bg-[#eff5ff]']),
-  &
-    :is(
-      [class~='hover:bg-[#f8faff]'],
-      [class~='hover:bg-white/70'],
-      [class~='hover:bg-[#f1f5f9]'],
-      [class~='hover:bg-[#e2e8f0]']
-    ):hover {
-    background-color: var(--theme-raised);
-  }
-
-  &
-    :is(
-      [class~='border-[#e4e8ef]'],
-      [class~='border-[#e8ebf0]'],
-      [class~='border-[#e5e7eb]'],
-      [class~='border-[#f1f5f9]'],
-      [class~='border-[#cbd3e0]'],
-      [class~='divide-[#edf0f4]'] > :not(:last-child)
-    ) {
-    border-color: var(--theme-border);
-  }
-
-  &
-    :is(
-      [class~='text-[#171a21]'],
-      [class~='text-[#16181d]'],
-      [class~='text-[#16181D]'],
-      [class~='hover:text-[#16181D]']:hover
-    ) {
-    color: var(--theme-text);
-  }
-
-  &
-    :is(
-      [class~='text-[#646e7c]'],
-      [class~='text-[#6e7887]'],
-      [class~='text-[#475364]'],
-      [class~='text-[#555]'],
-      [class~='text-[#777]'],
-      [class~='text-[#6b7280]'],
-      [class~='text-[#6B7280]'],
-      [class~='text-[#838a94]'],
-      [class~='text-[#807d7d]']
-    ) {
+  & :where(input, textarea)::placeholder {
     color: var(--theme-muted);
   }
 
-  & :is([class~='text-[#2864e9]'], [class~='text-[#2563eb]'], [class~='text-[#2563EB]']) {
-    color: var(--theme-link);
+  & .theme-primary:disabled {
+    background-color: var(--theme-disabled);
+    color: var(--theme-muted);
+    opacity: 1;
   }
 
-  & [class~='text-[#b42318]'] {
-    color: #fca5a5;
+  & .theme-icon {
+    filter: brightness(0) invert(0.86);
   }
 
-  & .account-theme-icon {
-    filter: brightness(0) invert(1);
+  & .theme-accent-icon {
+    filter: brightness(1.65) saturate(0.65);
+  }
+
+  & .theme-divider {
+    filter: brightness(0.43);
+  }
+
+  @media (forced-colors: none) {
+    & .theme-review-checkbox {
+      display: grid;
+      appearance: none;
+      place-items: center;
+      border: 1px solid var(--theme-control-border);
+      border-radius: 3px;
+      background-color: var(--theme-canvas);
+    }
+
+    & .theme-review-checkbox:checked {
+      border-color: var(--theme-focus);
+      background-color: var(--theme-focus);
+    }
+
+    & .theme-review-checkbox:checked::after {
+      width: 5px;
+      height: 8px;
+      transform: translateY(-1px) rotate(45deg);
+      border: solid var(--theme-canvas);
+      border-width: 0 2px 2px 0;
+      content: '';
+    }
+
+    & .theme-review-checkbox:focus-visible {
+      outline: 2px solid var(--theme-focus);
+      outline-offset: 3px;
+    }
+
+    & .theme-review-checkbox:disabled {
+      opacity: 0.65;
+    }
   }
 
   & .account-theme-logo-light {

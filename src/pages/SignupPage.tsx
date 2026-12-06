@@ -384,7 +384,7 @@ const SignupPage = ({ error = null, requests = signupRequests, onOpenTeams }: Si
                 <div className="flex flex-col gap-[0.625rem] max-md:gap-4">
                   <div className="min-h-[1.25em] text-[clamp(0.75rem,1.11cqw,1rem)] leading-tight">
                     <p
-                      className={`text-[#ef4444] ${selectedError || requestError ? `visible ${selectedError?.textSize ?? 'text-[clamp(0.75rem,1.11cqw,1rem)]'}` : 'invisible'}`}
+                      className={`text-[var(--theme-danger,#ef4444)] ${selectedError || requestError ? `visible ${selectedError?.textSize ?? 'text-[clamp(0.75rem,1.11cqw,1rem)]'}` : 'invisible'}`}
                     >
                       {selectedError?.text ?? (requestError || '\u00a0')}
                     </p>
@@ -448,7 +448,7 @@ const SignupPage = ({ error = null, requests = signupRequests, onOpenTeams }: Si
                   <div className="min-h-[1.25em] text-[clamp(0.75rem,1.11cqw,1rem)] leading-tight">
                     <p
                       aria-live="polite"
-                      className={`text-[#ef4444] ${requestError ? 'visible' : 'invisible'}`}
+                      className={`text-[var(--theme-danger,#ef4444)] ${requestError ? 'visible' : 'invisible'}`}
                     >
                       {requestError || '\u00a0'}
                     </p>
@@ -497,7 +497,7 @@ const SignupPage = ({ error = null, requests = signupRequests, onOpenTeams }: Si
                 />
                 <p
                   aria-live="polite"
-                  className={`min-h-[1.25em] text-[clamp(0.75rem,1.11cqw,1rem)] text-[#EF4444] ${requestError ? 'visible' : 'invisible'}`}
+                  className={`min-h-[1.25em] text-[clamp(0.75rem,1.11cqw,1rem)] text-[var(--theme-danger,#EF4444)] ${requestError ? 'visible' : 'invisible'}`}
                 >
                   {requestError || '\u00a0'}
                 </p>
@@ -541,7 +541,7 @@ const SignupPage = ({ error = null, requests = signupRequests, onOpenTeams }: Si
                     setAgreements(Object.fromEntries(signupTerms.map((term) => [term.id, checked])))
                   }
                 />
-                <div className="border-y border-[#ECECEC] py-[clamp(0.5rem,1.11cqw,1rem)]">
+                <div className="border-y border-[var(--theme-border,#ECECEC)] py-[clamp(0.5rem,1.11cqw,1rem)]">
                   <div className="flex flex-col gap-[1.6875rem]">
                     {orderedSignupTerms.map((term) => (
                       <TermsAgreement
@@ -558,7 +558,7 @@ const SignupPage = ({ error = null, requests = signupRequests, onOpenTeams }: Si
               <div className="flex flex-col items-center gap-[clamp(0.625rem,1.11cqw,1rem)]">
                 <p
                   aria-live="polite"
-                  className={`min-h-[1.25em] text-center text-[clamp(0.75rem,1.11cqw,1rem)] text-[#EF4444] ${requestError ? 'visible' : 'invisible'}`}
+                  className={`min-h-[1.25em] text-center text-[clamp(0.75rem,1.11cqw,1rem)] text-[var(--theme-danger,#EF4444)] ${requestError ? 'visible' : 'invisible'}`}
                 >
                   {requestError || '\u00a0'}
                 </p>
@@ -569,7 +569,7 @@ const SignupPage = ({ error = null, requests = signupRequests, onOpenTeams }: Si
                 >
                   {isSubmittingTerms ? '가입 중...' : '동의하고 계속하기'}
                 </Button>
-                <p className="text-center text-[clamp(0.75rem,1.11cqw,1rem)] text-[#B0B0B0]">
+                <p className="text-center text-[clamp(0.75rem,1.11cqw,1rem)] text-[var(--theme-muted,#B0B0B0)]">
                   필수 약관에 동의하면 계속 할 수 있어요
                 </p>
               </div>
@@ -590,19 +590,19 @@ const SignupPage = ({ error = null, requests = signupRequests, onOpenTeams }: Si
                     alt="SceneSpect"
                     className="h-[clamp(2rem,4.5cqw,4rem)] w-auto object-contain"
                   />
-                  <span className="whitespace-nowrap text-[clamp(1.5rem,3.47cqw,3.125rem)] font-semibold text-[#16181D]">
+                  <span className="whitespace-nowrap text-[clamp(1.5rem,3.47cqw,3.125rem)] font-semibold text-[var(--theme-text,#16181D)]">
                     에
                   </span>
                 </div>
-                <h1 className="whitespace-nowrap text-[clamp(1.5rem,3.47cqw,3.125rem)] font-semibold tracking-[-0.04em] text-[#16181D]">
+                <h1 className="whitespace-nowrap text-[clamp(1.5rem,3.47cqw,3.125rem)] font-semibold tracking-[-0.04em] text-[var(--theme-text,#16181D)]">
                   오신 것을 환영해요
                 </h1>
-                <p className="mt-[clamp(0.5rem,1.11cqw,1rem)] text-[clamp(0.75rem,1.11cqw,1rem)] text-[#B0B0B0]">
+                <p className="mt-[clamp(0.5rem,1.11cqw,1rem)] text-[clamp(0.75rem,1.11cqw,1rem)] text-[var(--theme-muted,#B0B0B0)]">
                   이제 영상 분석을 시작해보세요.
                 </p>
               </div>
               {teamSetupError && (
-                <p role="alert" className="w-full text-center text-[14px] text-[#dc2626]">
+                <p role="alert" className="w-full text-center text-[14px] text-[var(--theme-danger,#dc2626)]">
                   {teamSetupError}
                 </p>
               )}

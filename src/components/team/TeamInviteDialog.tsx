@@ -91,14 +91,14 @@ export default function TeamInviteDialog({
         )
           onClose()
       }}
-      className="m-auto max-h-[calc(100svh-32px)] w-[720px] max-w-[calc(100vw-32px)] overflow-y-auto rounded-[16px] border border-[#e5e7eb] bg-white p-0 text-[#16181d] shadow-xl backdrop:bg-black/40"
+      className="m-auto max-h-[calc(100svh-32px)] w-[720px] max-w-[calc(100vw-32px)] overflow-y-auto rounded-[16px] border border-[var(--theme-border,#e5e7eb)] bg-[var(--theme-surface,#fff)] p-0 text-[var(--theme-text,#16181d)] shadow-xl backdrop:bg-black/40"
     >
       <form onSubmit={handleInvite} className="flex flex-col gap-6 p-4 sm:p-8">
         <header>
           <h2 id={`${emailInputId}-title`} className="text-2xl font-semibold">
             팀원 초대
           </h2>
-          <p className="mt-2 text-sm text-[#737b88]">{teamName}</p>
+          <p className="mt-2 text-sm text-[var(--theme-muted,#737b88)]">{teamName}</p>
         </header>
 
         <div className="flex flex-col gap-2">
@@ -110,10 +110,10 @@ export default function TeamInviteDialog({
                 aria-label="팀 코드 복사"
                 title="팀 코드 복사"
                 onClick={copyCode}
-                className={`group relative flex min-h-12 w-full cursor-pointer items-center justify-center rounded-lg bg-[#f1f5f9] px-3 py-3 text-[clamp(1rem,4vw,1.375rem)] font-semibold tracking-[0.08em] text-[#2563eb] ${commonStyles.focus}`}
+                className={`group relative flex min-h-12 w-full cursor-pointer items-center justify-center rounded-lg bg-[var(--theme-raised,#f1f5f9)] px-3 py-3 text-[clamp(1rem,4vw,1.375rem)] font-semibold tracking-[0.08em] text-[var(--theme-link,#2563eb)] ${commonStyles.focus}`}
               >
                 <span>{teamCode}</span>
-                <span className="absolute right-3 rounded-md bg-white px-2 py-1 text-xs font-medium tracking-normal text-[#2563eb] opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none">
+                <span className="absolute right-3 rounded-md bg-[var(--theme-surface,#fff)] px-2 py-1 text-xs font-medium tracking-normal text-[var(--theme-link,#2563eb)] opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none">
                   복사
                 </span>
               </button>
@@ -135,7 +135,7 @@ export default function TeamInviteDialog({
               }}
               placeholder="example@email.com"
               disabled={!onInviteEmail || sending}
-              className={`h-12 w-full rounded-lg border border-[#e3e6eb] px-3 text-base font-normal outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20 sm:px-4 sm:text-lg ${commonStyles.focus}`}
+              className={`h-12 w-full rounded-lg border border-[var(--theme-control-border,#e3e6eb)] px-3 text-base font-normal outline-none focus-visible:border-[var(--theme-focus,#2563eb)] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus,#2563eb)]/20 sm:px-4 sm:text-lg ${commonStyles.focus}`}
             />
             <div className="min-h-[28px]">
               {message && (
@@ -149,7 +149,7 @@ export default function TeamInviteDialog({
           <button
             type="button"
             onClick={onClose}
-            className={`h-11 cursor-pointer rounded-lg border border-[#e3e6eb] px-5 text-sm font-medium hover:bg-[#f6f7f9] ${commonStyles.focus}`}
+            className={`h-11 cursor-pointer rounded-lg border border-[var(--theme-border,#e3e6eb)] px-5 text-sm font-medium hover:bg-[var(--theme-hover,#f6f7f9)] ${commonStyles.focus}`}
           >
             닫기
           </button>

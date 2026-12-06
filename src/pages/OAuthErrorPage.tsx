@@ -10,10 +10,10 @@ export default function OAuthErrorPage() {
       : '소셜 인증을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.'
 
   return (
-    <main className="flex min-h-svh items-center justify-center px-6 text-center text-[#16181d]">
+    <main className="flex min-h-svh items-center justify-center px-6 text-center text-[var(--theme-text,#16181d)]">
       <section className="w-full max-w-md">
         <h1 className="text-2xl font-semibold">소셜 인증 실패</h1>
-        <p role="alert" className="mt-4 text-sm text-[#64748b]">
+        <p role="alert" className="mt-4 text-sm text-[var(--theme-muted,#64748b)]">
           {message}
         </p>
         <div className="mt-6 flex justify-center gap-3">
@@ -25,7 +25,7 @@ export default function OAuthErrorPage() {
           </Link>
           <Link
             to="/signup"
-            className="rounded-lg border border-[#cbd5e1] px-5 py-3 text-sm font-semibold"
+            className="rounded-lg border border-[var(--theme-control-border,#cbd5e1)] px-5 py-3 text-sm font-semibold"
           >
             회원가입
           </Link>

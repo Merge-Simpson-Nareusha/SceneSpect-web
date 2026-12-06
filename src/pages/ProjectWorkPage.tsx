@@ -1069,7 +1069,7 @@ export default function ProjectWorkPage({
   }
 
   return (
-    <div className="min-h-svh bg-white text-[#16181d]">
+    <div className="min-h-svh bg-[var(--theme-surface,#fff)] text-[var(--theme-text,#16181d)]">
       {user ? (
         <NavigationHeader
           auth="signedIn"
@@ -1093,7 +1093,7 @@ export default function ProjectWorkPage({
       )}
 
       <main className="mx-auto max-w-[1920px] px-4 pt-[18px] pb-[28px] sm:px-6 xl:px-8 2xl:px-10">
-        <nav aria-label="현재 위치" className="mb-[8px] text-[12px] text-[#6b7280]">
+        <nav aria-label="현재 위치" className="mb-[8px] text-[12px] text-[var(--theme-muted,#6b7280)]">
           <Link to={listPath} className="hover:underline">
             {currentTeamName}
           </Link>{' '}
@@ -1111,12 +1111,12 @@ export default function ProjectWorkPage({
                   '프로젝트 작업'}
               </h1>
               {video && !serverProject && (
-                <span className="rounded-[6px] bg-[#eff5ff] px-3 py-1 text-[12px] font-medium text-[#2563eb]">
+                <span className="rounded-[6px] bg-[var(--theme-selected,#eff5ff)] px-3 py-1 text-[12px] font-medium text-[var(--theme-link,#2563eb)]">
                   {serverBacked ? '프로젝트 작업' : '로컬 작업'}
                 </span>
               )}
             </div>
-            <p className="mt-1 text-[13px] text-[#6b7280]">영상 검토 작업</p>
+            <p className="mt-1 text-[13px] text-[var(--theme-muted,#6b7280)]">영상 검토 작업</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
@@ -1127,14 +1127,14 @@ export default function ProjectWorkPage({
                 setSettingsDraft(settingsValue)
                 setSettingsOpen(true)
               }}
-              className={`rounded-[7px] border border-[#e3e6eb] px-5 py-2.5 text-[14px] font-semibold hover:bg-[#f8fafc] ${commonStyles.focus}`}
+              className={`rounded-[7px] border border-[var(--theme-border,#e3e6eb)] px-5 py-2.5 text-[14px] font-semibold hover:bg-[var(--theme-canvas,#f8fafc)] ${commonStyles.focus}`}
             >
               프로젝트 설정
             </button>
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className={`rounded-[7px] border border-[#e3e6eb] px-5 py-2.5 text-[14px] font-semibold hover:bg-[#f8fafc] ${commonStyles.focus}`}
+              className={`rounded-[7px] border border-[var(--theme-border,#e3e6eb)] px-5 py-2.5 text-[14px] font-semibold hover:bg-[var(--theme-canvas,#f8fafc)] ${commonStyles.focus}`}
             >
               {video ? '영상 변경' : '영상 선택'}
             </button>
@@ -1145,7 +1145,7 @@ export default function ProjectWorkPage({
                 setActiveTab('versions')
                 revisionInputRef.current?.click()
               }}
-              className={`rounded-[7px] bg-[#2563eb] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
+              className={`rounded-[7px] theme-primary bg-[#2563eb] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
             >
               수정본 선택
             </button>
@@ -1208,7 +1208,7 @@ export default function ProjectWorkPage({
             {projectLoading && (
               <p
                 role="status"
-                className="mb-4 rounded-[8px] border border-[#e3e6eb] px-4 py-3 text-[14px] text-[#6b7280]"
+                className="mb-4 rounded-[8px] border border-[var(--theme-border,#e3e6eb)] px-4 py-3 text-[14px] text-[var(--theme-muted,#6b7280)]"
               >
                 프로젝트를 불러오는 중입니다.
               </p>
@@ -1224,7 +1224,7 @@ export default function ProjectWorkPage({
                 if (!event.currentTarget.contains(event.relatedTarget as Node)) setDragging(false)
               }}
               onDrop={handleDrop}
-              className={`${playerStyles.player} overflow-hidden rounded-[10px] bg-[#131923] text-white ${dragging ? 'ring-4 ring-[#2563eb]' : ''}`}
+              className={`${playerStyles.player} overflow-hidden rounded-[10px] bg-[#131923] text-white ${dragging ? 'ring-4 ring-[var(--theme-focus,#2563eb)]' : ''}`}
             >
               <div
                 className={`${playerStyles.viewport} relative flex aspect-video w-full items-center justify-center`}
@@ -1271,7 +1271,7 @@ export default function ProjectWorkPage({
                       className="brightness-0 invert"
                     />
                     <p className="text-[18px] font-semibold">작업할 영상을 선택해 주세요</p>
-                    <p className="text-[13px] text-[#aab3c1]">
+                    <p className="text-[13px] text-[var(--theme-muted,#aab3c1)]">
                       영상 파일을 끌어오거나 파일 선택 버튼을 누르세요.
                     </p>
                     <button
@@ -1336,9 +1336,9 @@ export default function ProjectWorkPage({
                           <span
                             ref={measureIssueMarker}
                             aria-hidden="true"
-                            className={`absolute bottom-[4px] max-h-[340px] w-[210px] max-w-[min(210px,calc(100vw-100px))] [scale:var(--issue-scale-x,0.05)_var(--issue-scale-y,0.1)] overflow-hidden rounded-[var(--marker-radius,8px)] border border-[#d1d5db] bg-white text-left text-[12px] leading-[1.5] transition-[scale,border-radius,box-shadow] duration-[250ms] ease-[cubic-bezier(0.25,0.1,0.25,1)] group-hover:[scale:1] group-hover:rounded-[8px] group-hover:shadow-md group-focus-visible:[scale:1] group-focus-visible:rounded-[8px] group-focus-visible:shadow-md motion-reduce:transition-none ${cardAlignment}`}
+                            className={`absolute bottom-[4px] max-h-[340px] w-[210px] max-w-[min(210px,calc(100vw-100px))] [scale:var(--issue-scale-x,0.05)_var(--issue-scale-y,0.1)] overflow-hidden rounded-[var(--marker-radius,8px)] border border-[var(--theme-border,#d1d5db)] bg-[var(--theme-surface,#fff)] text-left text-[12px] leading-[1.5] transition-[scale,border-radius,box-shadow] duration-[250ms] ease-[cubic-bezier(0.25,0.1,0.25,1)] group-hover:[scale:1] group-hover:rounded-[8px] group-hover:shadow-md group-focus-visible:[scale:1] group-focus-visible:rounded-[8px] group-focus-visible:shadow-md motion-reduce:transition-none ${cardAlignment}`}
                           >
-                            <span className="block px-3 py-2 text-[#16181d] opacity-0 transition-opacity duration-100 group-hover:opacity-100 group-hover:delay-100 group-focus-visible:opacity-100 group-focus-visible:delay-100 motion-reduce:transition-none">
+                            <span className="block px-3 py-2 text-[var(--theme-text,#16181d)] opacity-0 transition-opacity duration-100 group-hover:opacity-100 group-hover:delay-100 group-focus-visible:opacity-100 group-focus-visible:delay-100 motion-reduce:transition-none">
                               <span className="block font-semibold">
                                 {timecode} 이슈{group.length > 1 ? ` ${group.length}개` : ''}
                               </span>
@@ -1351,7 +1351,7 @@ export default function ProjectWorkPage({
                                 </span>
                               ))}
                               {group.length > 3 && (
-                                <span className="mt-1.5 block text-[#6b7280]">
+                                <span className="mt-1.5 block text-[var(--theme-muted,#6b7280)]">
                                   외 {group.length - 3}개
                                 </span>
                               )}
@@ -1376,11 +1376,11 @@ export default function ProjectWorkPage({
               )}
             </section>
             {error && (
-              <p role="alert" className="mt-3 text-[13px] text-[#e64c50]">
+              <p role="alert" className="mt-3 text-[13px] text-[var(--theme-danger,#e64c50)]">
                 {error}
               </p>
             )}
-            <div className="mt-3 text-[12px] text-[#6b7280]">
+            <div className="mt-3 text-[12px] text-[var(--theme-muted,#6b7280)]">
               <span className="min-w-0 truncate" title={video?.name}>
                 {video?.name ?? '선택한 영상 없음'}
               </span>
@@ -1391,7 +1391,7 @@ export default function ProjectWorkPage({
             <div
               role="tablist"
               aria-label="작업 정보"
-              className="grid grid-cols-2 rounded-[8px] border border-[#e3e6eb]"
+              className="grid grid-cols-2 rounded-[8px] border border-[var(--theme-border,#e3e6eb)]"
               onKeyDown={(event) => {
                 if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
                 event.preventDefault()
@@ -1415,7 +1415,7 @@ export default function ProjectWorkPage({
                 aria-controls={`${tabId}-panel`}
                 tabIndex={activeTab === 'issues' ? 0 : -1}
                 onClick={() => setActiveTab('issues')}
-                className={`h-[52px] border-b-2 text-[15px] font-semibold ${activeTab === 'issues' ? 'border-[#2563eb] text-[#2563eb]' : 'border-transparent text-[#6b7280]'} ${commonStyles.focus}`}
+                className={`h-[52px] border-b-2 text-[15px] font-semibold ${activeTab === 'issues' ? 'border-[var(--theme-focus,#2563eb)] text-[var(--theme-link,#2563eb)]' : 'border-transparent text-[var(--theme-muted,#6b7280)]'} ${commonStyles.focus}`}
               >
                 이슈
               </button>
@@ -1427,7 +1427,7 @@ export default function ProjectWorkPage({
                 aria-controls={`${tabId}-panel`}
                 tabIndex={activeTab === 'versions' ? 0 : -1}
                 onClick={() => setActiveTab('versions')}
-                className={`h-[52px] border-b-2 text-[15px] font-semibold ${activeTab === 'versions' ? 'border-[#2563eb] text-[#2563eb]' : 'border-transparent text-[#6b7280]'} ${commonStyles.focus}`}
+                className={`h-[52px] border-b-2 text-[15px] font-semibold ${activeTab === 'versions' ? 'border-[var(--theme-focus,#2563eb)] text-[var(--theme-link,#2563eb)]' : 'border-transparent text-[var(--theme-muted,#6b7280)]'} ${commonStyles.focus}`}
               >
                 버전
               </button>
@@ -1441,16 +1441,16 @@ export default function ProjectWorkPage({
               {activeTab === 'issues' ? (
                 <>
                   <h2 className="text-[20px] font-semibold">검토할 구간</h2>
-                  <p className="mt-1 text-[13px] text-[#6b7280]">
+                  <p className="mt-1 text-[13px] text-[var(--theme-muted,#6b7280)]">
                     이슈를 확인하고 현재 시점에 의견을 남겨 보세요.
                   </p>
                   {reviewSaveState?.status === 'error' ? (
-                    <p role="alert" className="mt-3 text-[13px] text-[#e64c50]">
+                    <p role="alert" className="mt-3 text-[13px] text-[var(--theme-danger,#e64c50)]">
                       {reviewSaveState.message}
                     </p>
                   ) : (
                     reviewSaveState && (
-                      <p role="status" className="mt-3 text-[13px] text-[#6b7280]">
+                      <p role="status" className="mt-3 text-[13px] text-[var(--theme-muted,#6b7280)]">
                         {reviewSaving ? '저장 중입니다.' : '저장했습니다.'}
                       </p>
                     )
@@ -1474,13 +1474,13 @@ export default function ProjectWorkPage({
                       setIssueFormOpen(true)
                       setIssueError('')
                     }}
-                    className={`mt-5 w-full rounded-[8px] border border-[#e3e6eb] px-4 py-3 text-[13px] font-semibold text-[#2563eb] hover:border-[#2563eb] disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
+                    className={`mt-5 w-full rounded-[8px] border border-[var(--theme-border,#e3e6eb)] px-4 py-3 text-[13px] font-semibold text-[var(--theme-link,#2563eb)] hover:border-[var(--theme-focus,#2563eb)] disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
                   >
                     현재 시점에 이슈 추가
                   </button>
                   {issueFormOpen && (
                     <form
-                      className="mt-3 space-y-3 rounded-[9px] border border-[#e3e6eb] p-4"
+                      className="mt-3 space-y-3 rounded-[9px] border border-[var(--theme-border,#e3e6eb)] p-4"
                       onSubmit={(event) => {
                         event.preventDefault()
                         addIssue()
@@ -1503,10 +1503,10 @@ export default function ProjectWorkPage({
                         maxLength={200}
                         placeholder="예: 자막 확인"
                         aria-invalid={Boolean(issueError)}
-                        className={`w-full rounded-[8px] border border-[#cad5e4] px-3 py-2.5 text-[13px] ${commonStyles.focus}`}
+                        className={`w-full rounded-[8px] border border-[var(--theme-control-border,#cad5e4)] px-3 py-2.5 text-[13px] ${commonStyles.focus}`}
                       />
                       {issueError && (
-                        <p role="alert" className="text-[12px] text-[#e64c50]">
+                        <p role="alert" className="text-[12px] text-[var(--theme-danger,#e64c50)]">
                           {issueError}
                         </p>
                       )}
@@ -1520,7 +1520,7 @@ export default function ProjectWorkPage({
                             setIssueTitle('')
                             setIssueError('')
                           }}
-                          className={`rounded-[8px] border border-[#e3e6eb] px-3 py-2 text-[13px] ${commonStyles.focus}`}
+                          className={`rounded-[8px] border border-[var(--theme-border,#e3e6eb)] px-3 py-2 text-[13px] ${commonStyles.focus}`}
                         >
                           취소
                         </button>
@@ -1536,23 +1536,23 @@ export default function ProjectWorkPage({
                   )}
                   {activeIssueList?.error ? (
                     <div className="mt-4 text-[13px]">
-                      <p role="alert" className="text-[#e64c50]">
+                      <p role="alert" className="text-[var(--theme-danger,#e64c50)]">
                         {activeIssueList.error}
                       </p>
                       <button
                         type="button"
-                        className="mt-2 text-[#2563eb] underline"
+                        className="mt-2 text-[var(--theme-link,#2563eb)] underline"
                         onClick={() => setIssueLoadAttempt((attempt) => attempt + 1)}
                       >
                         이슈 다시 불러오기
                       </button>
                     </div>
                   ) : issueScope && !activeIssueList ? (
-                    <p role="status" className="mt-4 text-[13px] text-[#6b7280]">
+                    <p role="status" className="mt-4 text-[13px] text-[var(--theme-muted,#6b7280)]">
                       이슈를 불러오는 중입니다.
                     </p>
                   ) : serverBacked && !issueVersionId ? (
-                    <p className="mt-4 text-[13px] text-[#6b7280]">
+                    <p className="mt-4 text-[13px] text-[var(--theme-muted,#6b7280)]">
                       서버에 등록된 영상 버전이 있어야 이슈를 작성할 수 있습니다.
                     </p>
                   ) : issues.length ? (
@@ -1590,10 +1590,10 @@ export default function ProjectWorkPage({
                                       setIssueEditTitle(event.target.value)
                                       setIssueEditError('')
                                     }}
-                                    className={`w-full rounded-[6px] border border-[#cad5e4] bg-white px-2 py-1.5 text-[16px] ${commonStyles.focus}`}
+                                    className={`w-full rounded-[6px] border border-[var(--theme-control-border,#cad5e4)] bg-[var(--theme-surface,#fff)] px-2 py-1.5 text-[16px] ${commonStyles.focus}`}
                                   />
                                   {issueEditError && (
-                                    <p role="alert" className="text-[12px] text-[#e64c50]">
+                                    <p role="alert" className="text-[12px] text-[var(--theme-danger,#e64c50)]">
                                       {issueEditError}
                                     </p>
                                   )}
@@ -1602,14 +1602,14 @@ export default function ProjectWorkPage({
                                       type="button"
                                       disabled={reviewSaving}
                                       onClick={() => setIssueEditor(null)}
-                                      className={`rounded-[6px] border border-[#e3e6eb] bg-white px-2 py-1 ${commonStyles.focus}`}
+                                      className={`rounded-[6px] border border-[var(--theme-border,#e3e6eb)] bg-[var(--theme-surface,#fff)] px-2 py-1 ${commonStyles.focus}`}
                                     >
                                       취소
                                     </button>
                                     <button
                                       type="submit"
                                       disabled={reviewSaving || revisionSaving}
-                                      className={`rounded-[6px] bg-[#2563eb] px-2 py-1 font-semibold text-white disabled:opacity-60 ${commonStyles.focus}`}
+                                      className={`rounded-[6px] theme-primary bg-[#2563eb] px-2 py-1 font-semibold text-white disabled:opacity-60 ${commonStyles.focus}`}
                                     >
                                       저장
                                     </button>
@@ -1650,7 +1650,7 @@ export default function ProjectWorkPage({
                       })}
                     </div>
                   ) : (
-                    <p className="mt-4 rounded-[9px] border border-[#e3e6eb] px-4 py-8 text-center text-[13px] text-[#6b7280]">
+                    <p className="mt-4 rounded-[9px] border border-[var(--theme-border,#e3e6eb)] px-4 py-8 text-center text-[13px] text-[var(--theme-muted,#6b7280)]">
                       아직 등록된 이슈가 없습니다.
                     </p>
                   )}
@@ -1659,17 +1659,17 @@ export default function ProjectWorkPage({
                 <div className="space-y-5">
                   <div>
                     <h2 className="text-[18px] font-semibold">영상 버전</h2>
-                    <p className="mt-1 text-[12px] text-[#6b7280]">
+                    <p className="mt-1 text-[12px] text-[var(--theme-muted,#6b7280)]">
                       {serverBacked
                         ? '새 버전을 등록하면 현재 영상으로 지정됩니다.'
                         : '기존 영상은 수정본 검토가 끝날 때까지 유지됩니다.'}
                     </p>
                   </div>
                   {reviewReady && revisionFile && !serverBacked && (
-                    <div className="rounded-[10px] border border-[#eadcc2] bg-[#fffcf7] p-4 text-[13px]">
+                    <div className="rounded-[10px] border border-[var(--theme-warning-border,#eadcc2)] bg-[var(--theme-warning-surface,#fffcf7)] p-4 text-[13px]">
                       <p className="font-semibold">변경 제안 준비됨</p>
-                      <p className="mt-2 break-all text-[#6b7280]">{revisionFile.name}</p>
-                      <p className="mt-2 text-[#986920]">
+                      <p className="mt-2 break-all text-[var(--theme-muted,#6b7280)]">{revisionFile.name}</p>
+                      <p className="mt-2 text-[var(--theme-warning,#986920)]">
                         현재 브라우저에만 보관됩니다. 서버 검토 요청은 아직 연결되지 않았습니다.
                       </p>
                     </div>
@@ -1686,7 +1686,7 @@ export default function ProjectWorkPage({
                     />
                   )}
                   {!video && versions.length === 0 && (
-                    <p className="rounded-[9px] border border-[#e3e6eb] px-4 py-8 text-center text-[13px] text-[#6b7280]">
+                    <p className="rounded-[9px] border border-[var(--theme-border,#e3e6eb)] px-4 py-8 text-center text-[13px] text-[var(--theme-muted,#6b7280)]">
                       기존 영상을 먼저 선택해 주세요.
                     </p>
                   )}
@@ -1721,7 +1721,7 @@ export default function ProjectWorkPage({
                                 reviewSaving
                               }
                               onClick={() => void changeCurrentVersion(version.id)}
-                              className={`shrink-0 rounded-[6px] border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#334155] hover:border-[#2563eb] hover:bg-[#eff5ff] hover:text-[#2563eb] disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
+                              className={`shrink-0 rounded-[6px] border border-[var(--theme-control-border,#cbd5e1)] bg-[var(--theme-surface,#fff)] px-2.5 py-1.5 text-[12px] font-medium text-[var(--theme-muted,#334155)] hover:border-[var(--theme-focus,#2563eb)] hover:bg-[var(--theme-selected,#eff5ff)] hover:text-[var(--theme-link,#2563eb)] disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
                             >
                               {changingVersionId === version.id ? '변경 중…' : '이 버전으로 변경'}
                             </button>
@@ -1730,13 +1730,13 @@ export default function ProjectWorkPage({
                       />
                     ))}
                   {versionChangeError && (
-                    <p role="alert" className="text-[12px] text-[#e64c50]">
+                    <p role="alert" className="text-[12px] text-[var(--theme-danger,#e64c50)]">
                       {versionChangeError}
                     </p>
                   )}
-                  <section className="space-y-2 border-t border-[#e3e6eb] pt-5">
+                  <section className="space-y-2 border-t border-[var(--theme-border,#e3e6eb)] pt-5">
                     <h3 className="text-[18px] font-semibold">수정 영상 파일</h3>
-                    <p className="text-[12px] text-[#6b7280]">
+                    <p className="text-[12px] text-[var(--theme-muted,#6b7280)]">
                       {serverBacked
                         ? '등록하면 새 영상이 바로 현재 버전이 됩니다.'
                         : '검토받을 새 영상 파일을 등록하세요.'}
@@ -1755,36 +1755,36 @@ export default function ProjectWorkPage({
                         setRevisionDragging(false)
                         if (!revisionSaving) selectRevision(event.dataTransfer.files[0])
                       }}
-                      className={`rounded-[10px] border border-[#e3e6eb] bg-white p-4 ${revisionDragging ? 'ring-2 ring-[#2563eb]' : ''}`}
+                      className={`rounded-[10px] border border-[var(--theme-border,#e3e6eb)] bg-[var(--theme-surface,#fff)] p-4 ${revisionDragging ? 'ring-2 ring-[var(--theme-focus,#2563eb)]' : ''}`}
                     >
                       <button
                         type="button"
                         disabled={!video || revisionSaving}
                         onClick={() => revisionInputRef.current?.click()}
-                        className={`flex h-[140px] w-full flex-col items-center justify-center gap-2 rounded-[8px] border border-[#cad5e4] bg-[#f8fafc] px-3 text-center hover:border-[#2563eb] disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
+                        className={`flex h-[140px] w-full flex-col items-center justify-center gap-2 rounded-[8px] border border-[var(--theme-control-border,#cad5e4)] bg-[var(--theme-canvas,#f8fafc)] px-3 text-center hover:border-[var(--theme-focus,#2563eb)] disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
                       >
-                        <img src={uploadIcon} alt="" width="23" height="23" />
+                        <img src={uploadIcon} alt="" className="theme-icon" width="23" height="23" />
                         <span className="text-[14px] font-medium">
                           {revisionFile?.name ?? '수정된 영상 업로드'}
                         </span>
-                        <span className="text-[12px] text-[#6b7280]">
+                        <span className="text-[12px] text-[var(--theme-muted,#6b7280)]">
                           영상 파일을 끌어놓거나 선택하세요.
                         </span>
                       </button>
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[12px] text-[#6b7280]">MP4 파일</span>
+                        <span className="text-[12px] text-[var(--theme-muted,#6b7280)]">MP4 파일</span>
                         <button
                           type="button"
                           disabled={!video || revisionSaving}
                           onClick={() => revisionInputRef.current?.click()}
-                          className={`rounded-[8px] bg-[#2563eb] px-4 py-2.5 text-[14px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
+                          className={`rounded-[8px] theme-primary bg-[#2563eb] px-4 py-2.5 text-[14px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
                         >
                           파일 선택
                         </button>
                       </div>
                     </div>
                     {revisionError && (
-                      <p role="alert" className="text-[12px] text-[#e64c50]">
+                      <p role="alert" className="text-[12px] text-[var(--theme-danger,#e64c50)]">
                         {revisionError}
                       </p>
                     )}
@@ -1802,7 +1802,7 @@ export default function ProjectWorkPage({
                           if (serverBacked) void registerRevision()
                           else setReviewReady(true)
                         }}
-                        className={`w-full rounded-[8px] border border-[#2563eb] px-4 py-3 text-[14px] font-semibold text-[#2563eb] disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
+                        className={`w-full rounded-[8px] border border-[var(--theme-focus,#2563eb)] px-4 py-3 text-[14px] font-semibold text-[var(--theme-link,#2563eb)] disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
                       >
                         {revisionSaving
                           ? '새 버전 등록 중'
@@ -1814,9 +1814,9 @@ export default function ProjectWorkPage({
                       </button>
                     )}
                   </section>
-                  <section className="space-y-2 border-t border-[#e3e6eb] pt-5">
+                  <section className="space-y-2 border-t border-[var(--theme-border,#e3e6eb)] pt-5">
                     <h3 className="text-[18px] font-semibold">썸네일</h3>
-                    <p className="text-[12px] text-[#6b7280]">
+                    <p className="text-[12px] text-[var(--theme-muted,#6b7280)]">
                       프로젝트에 표시할 썸네일 이미지를 등록합니다.
                     </p>
                     <ThumbnailDropzone
@@ -1827,7 +1827,7 @@ export default function ProjectWorkPage({
                     />
                     {thumbnailSaving && <p role="status">썸네일 저장 중입니다.</p>}
                     {thumbnailError && (
-                      <p role="alert" className="text-[#e64c50]">
+                      <p role="alert" className="text-[var(--theme-danger,#e64c50)]">
                         {thumbnailError}
                       </p>
                     )}
@@ -1836,11 +1836,11 @@ export default function ProjectWorkPage({
               )}
             </div>
             {activeTab === 'issues' && (
-              <section className="mt-8 border-t border-[#e3e6eb] pt-5">
+              <section className="mt-8 border-t border-[var(--theme-border,#e3e6eb)] pt-5">
                 <div className="flex items-center justify-between">
                   <h2 className="text-[17px] font-semibold">수정 체크리스트</h2>
                   {checklistReady && checks.length > 0 && (
-                    <span className="text-[12px] text-[#6b7280]">
+                    <span className="text-[12px] text-[var(--theme-muted,#6b7280)]">
                       {checks.filter((item) => item.checked).length} / {checks.length}
                     </span>
                   )}
@@ -1859,7 +1859,7 @@ export default function ProjectWorkPage({
                               checked={item.checked}
                               disabled
                               aria-label={`${item.label} 완료 상태`}
-                              className="size-4 shrink-0 accent-[#2563eb]"
+                              className="theme-review-checkbox size-4 shrink-0 accent-[var(--theme-focus,#2563eb)]"
                             />
                             <input
                               ref={checklistEditInput}
@@ -1887,7 +1887,7 @@ export default function ProjectWorkPage({
                               type="button"
                               disabled={checklistSaving}
                               onClick={() => setChecklistEdit(null)}
-                              className={`shrink-0 text-[12px] text-[#6b7280] hover:underline ${commonStyles.focus}`}
+                              className={`shrink-0 text-[12px] text-[var(--theme-muted,#6b7280)] hover:underline ${commonStyles.focus}`}
                             >
                               취소
                             </button>
@@ -1897,7 +1897,7 @@ export default function ProjectWorkPage({
                                 checklistSaving || revisionSaving || !checklistEdit.label.trim()
                               }
                               onClick={() => void updateChecklistItem()}
-                              className={`shrink-0 text-[12px] text-[#2563eb] hover:underline disabled:opacity-50 ${commonStyles.focus}`}
+                              className={`shrink-0 text-[12px] text-[var(--theme-link,#2563eb)] hover:underline disabled:opacity-50 ${commonStyles.focus}`}
                             >
                               저장
                             </button>
@@ -1910,7 +1910,7 @@ export default function ProjectWorkPage({
                                 checked={item.checked}
                                 disabled={checklistSaving || revisionSaving}
                                 onChange={() => void toggleCheck(item.id)}
-                                className="size-4 shrink-0 accent-[#2563eb]"
+                                className="theme-review-checkbox size-4 shrink-0 accent-[var(--theme-focus,#2563eb)]"
                               />
                               <span className="min-w-0 break-words">{item.label}</span>
                             </label>
@@ -1931,7 +1931,7 @@ export default function ProjectWorkPage({
                   <label className="flex min-h-7 items-center gap-3 text-[13px]">
                     <span
                       aria-hidden="true"
-                      className="size-4 shrink-0 rounded-[3px] border border-[#a7afb9]"
+                      className="size-4 shrink-0 rounded-[3px] border border-[var(--theme-control-border,#a7afb9)]"
                     />
                     <input
                       type="text"
@@ -1945,17 +1945,17 @@ export default function ProjectWorkPage({
                       onKeyDown={(event) =>
                         handleChecklistKey(event, () => void addChecklistItem())
                       }
-                      className={`min-w-0 flex-1 rounded-[4px] bg-transparent py-1 placeholder:text-[#6b7280] disabled:opacity-60 ${commonStyles.focus}`}
+                      className={`min-w-0 flex-1 rounded-[4px] bg-transparent py-1 placeholder:text-[var(--theme-muted,#6b7280)] disabled:opacity-60 ${commonStyles.focus}`}
                     />
                   </label>
                 </div>
                 {issueVersionId && !checklistReady && !checklistError && (
-                  <p role="status" className="mt-2 text-[12px] text-[#6b7280]">
+                  <p role="status" className="mt-2 text-[12px] text-[var(--theme-muted,#6b7280)]">
                     체크리스트를 불러오는 중입니다.
                   </p>
                 )}
                 {checklistError && (
-                  <p role="alert" className="mt-3 text-[12px] text-[#e64c50]">
+                  <p role="alert" className="mt-3 text-[12px] text-[var(--theme-danger,#e64c50)]">
                     {checklistError}
                   </p>
                 )}
@@ -1966,33 +1966,33 @@ export default function ProjectWorkPage({
           <div className="min-w-0 min-[1100px]:col-start-1 min-[1100px]:row-start-2">
             {activeTab === 'issues' ? (
               <section>
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e3e6eb] pb-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--theme-border,#e3e6eb)] pb-4">
                   <div className="flex items-center gap-3">
                     <h2 className="text-[20px] font-semibold">선택한 장면</h2>
                     {selectedIssue && (
-                      <span className="rounded-[6px] bg-[#eff5ff] px-3 py-1 text-[12px] font-medium text-[#2563eb]">
+                      <span className="rounded-[6px] bg-[var(--theme-selected,#eff5ff)] px-3 py-1 text-[12px] font-medium text-[var(--theme-link,#2563eb)]">
                         {formatIssueTime(selectedIssue.time)}
                       </span>
                     )}
                   </div>
                   {selectedIssue && (
-                    <span className="text-[12px] text-[#6b7280]">
+                    <span className="text-[12px] text-[var(--theme-muted,#6b7280)]">
                       {issues.findIndex((issue) => issue.id === selectedIssue.id) + 1} /{' '}
                       {issues.length}
                     </span>
                   )}
                 </div>
                 {video && (
-                  <div className="space-y-4 border-b border-[#e3e6eb] py-5">
+                  <div className="space-y-4 border-b border-[var(--theme-border,#e3e6eb)] py-5">
                     <h3 className="text-[21px] font-semibold">AI 검토 의견</h3>
-                    <p className="text-[14px] text-[#6b7280]">
+                    <p className="text-[14px] text-[var(--theme-muted,#6b7280)]">
                       이 영상의 AI 검토 결과는 아직 연결되지 않았습니다.
                     </p>
-                    <div className="flex flex-wrap gap-2 rounded-[8px] bg-[#f8fafc] px-4 py-3 text-[13px]">
-                      <span className="font-semibold text-[#2563eb]">수정 제안</span>
-                      <span className="text-[#6b7280]">검토 결과가 연결되면 표시됩니다.</span>
+                    <div className="flex flex-wrap gap-2 rounded-[8px] bg-[var(--theme-canvas,#f8fafc)] px-4 py-3 text-[13px]">
+                      <span className="font-semibold text-[var(--theme-link,#2563eb)]">수정 제안</span>
+                      <span className="text-[var(--theme-muted,#6b7280)]">검토 결과가 연결되면 표시됩니다.</span>
                     </div>
-                    <p className="text-[12px] text-[#6b7280]">
+                    <p className="text-[12px] text-[var(--theme-muted,#6b7280)]">
                       AI 결과는 영상 심사 결과를 보장하지 않는 검토용 조언입니다.
                     </p>
                   </div>
@@ -2001,7 +2001,7 @@ export default function ProjectWorkPage({
                   <div className="space-y-5 py-5">
                     {editingIssueId === selectedIssue.id && issueEditor?.placement === 'detail' ? (
                       <form
-                        className="space-y-3 rounded-[8px] border border-[#e3e6eb] p-4"
+                        className="space-y-3 rounded-[8px] border border-[var(--theme-border,#e3e6eb)] p-4"
                         onSubmit={(event) => {
                           event.preventDefault()
                           saveIssueEdit()
@@ -2024,7 +2024,7 @@ export default function ProjectWorkPage({
                             setIssueEditError('')
                           }}
                           aria-invalid={Boolean(issueEditError)}
-                          className={`w-full rounded-[8px] border border-[#cad5e4] bg-white px-3 py-2.5 text-[14px] ${commonStyles.focus}`}
+                          className={`w-full rounded-[8px] border border-[var(--theme-control-border,#cad5e4)] bg-[var(--theme-surface,#fff)] px-3 py-2.5 text-[14px] ${commonStyles.focus}`}
                         />
                         <div className="flex flex-wrap items-center gap-3 text-[13px]">
                           <span>표시 시점 {formatIssueTime(issueEditTime)}</span>
@@ -2035,13 +2035,13 @@ export default function ProjectWorkPage({
                               videoRef.current?.pause()
                               setIssueEditTime(videoRef.current?.currentTime ?? currentTime)
                             }}
-                            className={`text-[#2563eb] hover:underline ${commonStyles.focus}`}
+                            className={`text-[var(--theme-link,#2563eb)] hover:underline ${commonStyles.focus}`}
                           >
                             현재 재생 위치로 변경
                           </button>
                         </div>
                         {issueEditError && (
-                          <p role="alert" className="text-[12px] text-[#e64c50]">
+                          <p role="alert" className="text-[12px] text-[var(--theme-danger,#e64c50)]">
                             {issueEditError}
                           </p>
                         )}
@@ -2050,7 +2050,7 @@ export default function ProjectWorkPage({
                             type="button"
                             disabled={reviewSaving}
                             onClick={() => setIssueEditor(null)}
-                            className={`rounded-[8px] border border-[#e3e6eb] px-4 py-2 text-[13px] ${commonStyles.focus}`}
+                            className={`rounded-[8px] border border-[var(--theme-border,#e3e6eb)] px-4 py-2 text-[13px] ${commonStyles.focus}`}
                           >
                             취소
                           </button>
@@ -2067,7 +2067,7 @@ export default function ProjectWorkPage({
                       <div className="flex items-start justify-between gap-4">
                         <div>
                           <h3 className="text-[21px] font-semibold">{selectedIssue.title}</h3>
-                          <p className="mt-2 text-[14px] text-[#6b7280]">
+                          <p className="mt-2 text-[14px] text-[var(--theme-muted,#6b7280)]">
                             {selectedIssue.author}님이 남긴 검토 항목입니다.
                           </p>
                           {selectedIssue.description && (
@@ -2083,7 +2083,7 @@ export default function ProjectWorkPage({
                               disabled={reviewSaving}
                               onClick={() => beginIssueEdit(selectedIssue, 'detail')}
                               aria-label="선택한 이슈 수정"
-                              className={`text-[#2563eb] hover:underline ${commonStyles.focus}`}
+                              className={`text-[var(--theme-link,#2563eb)] hover:underline ${commonStyles.focus}`}
                             >
                               수정
                             </button>
@@ -2091,7 +2091,7 @@ export default function ProjectWorkPage({
                               type="button"
                               onClick={() => deleteIssue(selectedIssue)}
                               aria-label="선택한 이슈 삭제"
-                              className={`text-[#6b7280] hover:text-[#e64c50] ${commonStyles.focus}`}
+                              className={`text-[var(--theme-muted,#6b7280)] hover:text-[var(--theme-danger,#e64c50)] ${commonStyles.focus}`}
                             >
                               삭제
                             </button>
@@ -2101,13 +2101,13 @@ export default function ProjectWorkPage({
                     )}
                   </div>
                 ) : video ? (
-                  <div className="mt-5 flex min-h-[82px] items-center gap-4 rounded-[8px] bg-[#f8fafc] px-[18px] py-4 text-[13px]">
+                  <div className="mt-5 flex min-h-[82px] items-center gap-4 rounded-[8px] bg-[var(--theme-canvas,#f8fafc)] px-[18px] py-4 text-[13px]">
                     <span className="flex size-[33px] shrink-0 items-center justify-center rounded-full bg-[#2563eb] font-semibold text-white">
                       {author.slice(0, 1)}
                     </span>
                     <div>
                       <p className="font-semibold">팀 피드백</p>
-                      <p className="mt-1 text-[#6b7280]">
+                      <p className="mt-1 text-[var(--theme-muted,#6b7280)]">
                         {issues.length
                           ? '오른쪽 이슈의 댓글 버튼을 누르면 댓글을 확인할 수 있습니다.'
                           : '현재 영상 시점에 이슈를 추가하면 코멘트를 남길 수 있습니다.'}
@@ -2115,11 +2115,11 @@ export default function ProjectWorkPage({
                     </div>
                   </div>
                 ) : (
-                  <p className="py-10 text-center text-[14px] text-[#6b7280]">
+                  <p className="py-10 text-center text-[14px] text-[var(--theme-muted,#6b7280)]">
                     영상을 선택하면 해당 장면의 검토 내용을 확인할 수 있습니다.
                   </p>
                 )}
-                <p className="text-[12px] text-[#6b7280]">
+                <p className="text-[12px] text-[var(--theme-muted,#6b7280)]">
                   {serverBacked
                     ? '등록된 이슈는 같은 영상 버전을 보는 팀원의 화면에 자동으로 반영됩니다.'
                     : '로컬에서 작성한 이슈와 코멘트는 이 화면을 벗어나면 사라집니다.'}
@@ -2127,10 +2127,10 @@ export default function ProjectWorkPage({
               </section>
             ) : (
               <section className="space-y-5">
-                <div className="flex items-center justify-between border-b border-[#e3e6eb] pb-4">
+                <div className="flex items-center justify-between border-b border-[var(--theme-border,#e3e6eb)] pb-4">
                   <h2 className="text-[20px] font-semibold">현재 영상</h2>
                   {video && (
-                    <span className="rounded-[6px] bg-[#eff5ff] px-3 py-1 text-[12px] text-[#2563eb]">
+                    <span className="rounded-[6px] bg-[var(--theme-selected,#eff5ff)] px-3 py-1 text-[12px] text-[var(--theme-link,#2563eb)]">
                       Version {String(currentVersion?.versionNumber ?? 1).padStart(2, '0')}
                     </span>
                   )}
@@ -2138,31 +2138,31 @@ export default function ProjectWorkPage({
                 {video ? (
                   <div className="grid grid-cols-2 gap-5 text-[13px] sm:grid-cols-4">
                     <div>
-                      <p className="text-[#6b7280]">업로드 버전</p>
+                      <p className="text-[var(--theme-muted,#6b7280)]">업로드 버전</p>
                       <p className="mt-2 font-medium">v{currentVersion?.versionNumber ?? 1}</p>
                     </div>
                     <div>
-                      <p className="text-[#6b7280]">영상 길이</p>
+                      <p className="text-[var(--theme-muted,#6b7280)]">영상 길이</p>
                       <p className="mt-2 font-medium">{formatTime(duration)}</p>
                     </div>
                     <div>
-                      <p className="text-[#6b7280]">검토 상태</p>
+                      <p className="text-[var(--theme-muted,#6b7280)]">검토 상태</p>
                       <p className="mt-2 font-medium">{serverBacked ? '현재 버전' : '로컬 작업'}</p>
                     </div>
                   </div>
                 ) : (
-                  <p className="text-[14px] text-[#6b7280]">
+                  <p className="text-[14px] text-[var(--theme-muted,#6b7280)]">
                     영상을 선택하면 버전 정보가 표시됩니다.
                   </p>
                 )}
-                <div className="rounded-[8px] bg-[#f8fafc] p-[18px] text-[13px]">
+                <div className="rounded-[8px] bg-[var(--theme-canvas,#f8fafc)] p-[18px] text-[13px]">
                   <p className="font-semibold">버전 반영 과정</p>
-                  <p className="mt-3 text-[#6b7280]">
+                  <p className="mt-3 text-[var(--theme-muted,#6b7280)]">
                     {serverBacked
                       ? '수정본 선택 → 새 버전 등록 → 현재 영상 변경'
                       : '수정본 선택 → 검토 요청 → 승인 후 버전 기록'}
                   </p>
-                  <p className="mt-2 text-[12px] text-[#6b7280]">
+                  <p className="mt-2 text-[12px] text-[var(--theme-muted,#6b7280)]">
                     {serverBacked
                       ? '수정본을 등록하면 이전 영상은 버전 기록에 남습니다.'
                       : '현재는 파일을 브라우저에서만 선택할 수 있습니다.'}

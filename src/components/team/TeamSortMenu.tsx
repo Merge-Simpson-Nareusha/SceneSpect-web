@@ -26,7 +26,7 @@ export default function TeamSortMenu({
       ref={ref}
       role="menu"
       aria-label={`${label} 정렬 기준`}
-      className={`flex w-[240px] max-w-[calc(100vw-32px)] flex-col gap-[4px] rounded-[12px] border border-[#e2e6ec] bg-white p-[4px] ${className}`}
+      className={`flex w-[240px] max-w-[calc(100vw-32px)] flex-col gap-[4px] rounded-[12px] border border-[var(--theme-border,#e2e6ec)] bg-[var(--theme-surface,#fff)] p-[4px] ${className}`}
       onKeyDown={(event) => {
         props.onKeyDown?.(event)
         if (event.defaultPrevented) return

@@ -51,7 +51,7 @@ export default function TeamIntroPage() {
   if (!ready) return null
 
   return (
-    <div className="min-h-svh bg-white text-[#16181d]">
+    <div className="min-h-svh bg-[var(--theme-surface,#fff)] text-[var(--theme-text,#16181d)]">
       <NavigationHeader
         {...(user
           ? {
@@ -89,7 +89,7 @@ export default function TeamIntroPage() {
               >
                 팀 소개
               </h1>
-              <p className="mt-3 text-[16px] leading-relaxed text-[#525e71] sm:text-[18px]">
+              <p className="mt-3 text-[16px] leading-relaxed text-[var(--theme-muted,#525e71)] sm:text-[18px]">
                 SceneSpect를 만드는 사람들입니다.
               </p>
             </div>
@@ -98,7 +98,7 @@ export default function TeamIntroPage() {
             href={organization}
             target="_blank"
             rel="noreferrer"
-            className={`inline-flex min-h-[44px] items-center gap-2 text-[14px] font-semibold text-[#1d4ed8] hover:underline ${commonStyles.focus}`}
+            className={`inline-flex min-h-[44px] items-center gap-2 text-[14px] font-semibold text-[var(--theme-link,#1d4ed8)] hover:underline ${commonStyles.focus}`}
           >
             GitHub 조직 <span aria-hidden="true">↗</span>
           </a>
@@ -141,13 +141,13 @@ export default function TeamIntroPage() {
                           {name}
                         </h2>
                         {name !== username && (
-                          <p className="mt-1 text-[14px] font-medium [overflow-wrap:anywhere] text-[#1d4ed8]">
+                          <p className="mt-1 text-[14px] font-medium [overflow-wrap:anywhere] text-[var(--theme-link,#1d4ed8)]">
                             @{username}
                           </p>
                         )}
-                        <p className="mt-2 text-[13px] font-medium text-[#64748b]">{role}</p>
+                        <p className="mt-2 text-[13px] font-medium text-[var(--theme-muted,#64748b)]">{role}</p>
                       </div>
-                      <span aria-hidden="true" className="shrink-0 text-[17px] text-[#64748b]">
+                      <span aria-hidden="true" className="shrink-0 text-[17px] text-[var(--theme-muted,#64748b)]">
                         ↗
                       </span>
                     </a>

@@ -26,9 +26,9 @@ function AuthActionText({
 
   return (
     <p className={`text-center text-[clamp(0.75rem,1.11cqw,1rem)] ${isRegular ? '' : 'font-semibold'}`}>
-      <span className={`text-[#B0B0B0] ${isRegular ? '' : 'font-semibold'}`}>{message}</span>{' '}
+      <span className={`text-[var(--theme-muted,#B0B0B0)] ${isRegular ? '' : 'font-semibold'}`}>{message}</span>{' '}
       {href !== undefined ? (
-        <Link to={href} className={`text-[#2563EB] ${isRegular ? 'font-medium' : 'font-semibold'}`}>
+        <Link to={href} className={`text-[var(--theme-link,#2563EB)] ${isRegular ? 'font-medium' : 'font-semibold'}`}>
           {linkText}
         </Link>
       ) : (
@@ -36,7 +36,7 @@ function AuthActionText({
           type="button"
           onClick={onClick}
           disabled={disabled}
-          className={`${disabled ? 'cursor-not-allowed text-[#B0B0B0]' : 'cursor-pointer text-[#2563EB]'} ${isRegular ? 'font-medium' : 'font-semibold'}`}
+          className={`${disabled ? 'cursor-not-allowed text-[var(--theme-muted,#B0B0B0)]' : 'cursor-pointer text-[var(--theme-link,#2563EB)]'} ${isRegular ? 'font-medium' : 'font-semibold'}`}
         >
           {linkText}
         </button>

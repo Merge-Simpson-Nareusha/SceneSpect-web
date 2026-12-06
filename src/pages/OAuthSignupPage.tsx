@@ -34,7 +34,7 @@ function getSignupErrorMessage(reason: unknown, fallback: string) {
 }
 
 const fieldClassName =
-  'h-12 w-full rounded-lg border border-[#d9dee7] bg-white px-4 text-base font-normal outline-none placeholder:text-[#8791a1] focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#dbeafe] read-only:bg-[#f8fafc]'
+  'h-12 w-full rounded-lg border border-[var(--theme-border,#d9dee7)] bg-[var(--theme-surface,#fff)] px-4 text-base font-normal outline-none placeholder:text-[var(--theme-muted,#8791a1)] focus-visible:border-[var(--theme-focus,#2563eb)] focus-visible:ring-2 focus-visible:ring-[var(--theme-selected-border,#dbeafe)] read-only:bg-[var(--theme-canvas,#f8fafc)]'
 
 export default function OAuthSignupPage() {
   const location = useLocation()
@@ -175,10 +175,10 @@ export default function OAuthSignupPage() {
   }
 
   return (
-    <div className="flex min-h-svh items-center bg-[#f8fafc] px-4 py-8 text-[#16181d] sm:px-6 sm:py-14">
+    <div className="flex min-h-svh items-center bg-[var(--theme-canvas,#f8fafc)] px-4 py-8 text-[var(--theme-text,#16181d)] sm:px-6 sm:py-14">
       <section
         aria-labelledby="oauth-signup-title"
-        className="mx-auto w-full max-w-lg rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-sm sm:p-9"
+        className="mx-auto w-full max-w-lg rounded-2xl border border-[var(--theme-border,#e2e8f0)] bg-[var(--theme-surface,#fff)] p-5 shadow-sm sm:p-9"
       >
         <header className="flex flex-col items-start gap-4">
           <AuthHomeLink />
@@ -189,19 +189,19 @@ export default function OAuthSignupPage() {
             >
               소셜 회원가입 마무리
             </h1>
-            <p className="mt-2 text-sm leading-6 text-[#475569]">
+            <p className="mt-2 text-sm leading-6 text-[var(--theme-muted,#475569)]">
               사용할 닉네임을 정하고 필수 약관에 동의해 주세요.
             </p>
           </div>
         </header>
 
         {loadingTerms ? (
-          <p role="status" className="mt-7 rounded-lg bg-[#f8fafc] p-4 text-sm text-[#475569]">
+          <p role="status" className="mt-7 rounded-lg bg-[var(--theme-canvas,#f8fafc)] p-4 text-sm text-[var(--theme-muted,#475569)]">
             가입 약관을 불러오는 중입니다.
           </p>
         ) : termsError ? (
           <div className="mt-7 space-y-4">
-            <p role="alert" className="rounded-lg bg-[#fef2f2] p-4 text-sm text-[#b42318]">
+            <p role="alert" className="rounded-lg bg-[var(--theme-danger-surface,#fef2f2)] p-4 text-sm text-[var(--theme-danger,#b42318)]">
               {termsError}
             </p>
             {oauthSessionId && (
@@ -242,7 +242,7 @@ export default function OAuthSignupPage() {
               {verificationRequired && (
                 <fieldset className="min-w-0 space-y-3">
                   <legend className="mb-2 text-sm font-semibold">이메일 인증</legend>
-                  <div className="space-y-3 rounded-xl border border-[#e2e8f0] p-3 sm:p-4">
+                  <div className="space-y-3 rounded-xl border border-[var(--theme-border,#e2e8f0)] p-3 sm:p-4">
                     <input
                       aria-label="인증받을 이메일"
                       type="email"
@@ -297,7 +297,7 @@ export default function OAuthSignupPage() {
                             </Button>
                           </div>
                         </div>
-                        <p role="status" className="text-sm text-[#475569]">
+                        <p role="status" className="text-sm text-[var(--theme-muted,#475569)]">
                           {emailVerified
                             ? '이메일 인증을 완료했습니다.'
                             : '메일로 받은 인증 코드를 입력해 주세요.'}
@@ -317,7 +317,7 @@ export default function OAuthSignupPage() {
                     setConsents(Object.fromEntries(terms.map((term) => [term.id, checked])))
                   }
                 />
-                <div className="rounded-lg border border-[#e2e8f0] py-2">
+                <div className="rounded-lg border border-[var(--theme-border,#e2e8f0)] py-2">
                   {orderedTerms.map((term) => (
                     <TermsAgreement
                       key={term.id}
@@ -336,7 +336,7 @@ export default function OAuthSignupPage() {
             {error && (
               <p
                 role="alert"
-                className="rounded-lg bg-[#fef2f2] px-4 py-3 text-sm leading-6 text-[#b42318]"
+                className="rounded-lg bg-[var(--theme-danger-surface,#fef2f2)] px-4 py-3 text-sm leading-6 text-[var(--theme-danger,#b42318)]"
               >
                 {error}
               </p>
@@ -346,7 +346,7 @@ export default function OAuthSignupPage() {
                 {submitting ? '가입 완료 중…' : '동의하고 가입 완료'}
               </Button>
               {submitting && (
-                <p role="status" className="mt-2 text-center text-sm text-[#475569]">
+                <p role="status" className="mt-2 text-center text-sm text-[var(--theme-muted,#475569)]">
                   가입을 완료하고 있습니다.
                 </p>
               )}
@@ -356,7 +356,7 @@ export default function OAuthSignupPage() {
 
         <Link
           to="/login"
-          className="mt-6 block rounded-md text-center text-sm font-medium text-[#475569] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563eb]"
+          className="mt-6 block rounded-md text-center text-sm font-medium text-[var(--theme-muted,#475569)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--theme-focus,#2563eb)]"
         >
           로그인으로 돌아가기
         </Link>

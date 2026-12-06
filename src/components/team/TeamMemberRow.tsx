@@ -89,11 +89,11 @@ export default function TeamMemberRow({
         </span>
         <div className="flex min-w-0 flex-col gap-[2px] font-semibold">
           <p
-            className={`${compact ? 'text-[16px] max-sm:text-[14px]' : 'text-[20px]'} wrap-anywhere text-black`}
+            className={`${compact ? 'text-[16px] max-sm:text-[14px]' : 'text-[20px]'} wrap-anywhere text-[var(--theme-text,#000)]`}
           >
             {member.name}
           </p>
-          <p className={`${compact ? 'text-[12px] max-sm:hidden' : 'text-[14px]'} text-[#6b7280]`}>
+          <p className={`${compact ? 'text-[12px] max-sm:hidden' : 'text-[14px]'} text-[var(--theme-muted,#6b7280)]`}>
             {member.warningCount ? `${member.role} · 경고 ${member.warningCount}회` : member.role}
           </p>
         </div>
@@ -102,7 +102,7 @@ export default function TeamMemberRow({
         className={`flex shrink-0 items-center ${compact ? 'gap-[12px] max-sm:gap-2' : 'gap-[20px]'}`}
       >
         <p
-          className={`${compact ? 'text-[16px] max-sm:text-[14px]' : 'text-[26px]'} font-medium text-[#6b7280]`}
+          className={`${compact ? 'text-[16px] max-sm:text-[14px]' : 'text-[26px]'} font-medium text-[var(--theme-muted,#6b7280)]`}
         >
           {member.role}
         </p>
@@ -130,7 +130,7 @@ export default function TeamMemberRow({
               <img
                 src={more}
                 alt=""
-                className={`max-w-none shrink-0 ${compact ? 'w-[18px]' : 'w-[26px]'}`}
+                className={`theme-icon max-w-none shrink-0 ${compact ? 'w-[18px]' : 'w-[26px]'}`}
               />
             </button>
             {menuOpen && hasActions && (
@@ -156,7 +156,7 @@ export default function TeamMemberRow({
                   event.preventDefault()
                   items[next]?.focus()
                 }}
-                className="absolute top-[calc(100%+6px)] right-0 z-50 flex min-w-[160px] flex-col gap-1 rounded-[8px] border border-[#e2e6ec] bg-white p-1 shadow-lg"
+                className="absolute top-[calc(100%+6px)] right-0 z-50 flex min-w-[160px] flex-col gap-1 rounded-[8px] border border-[var(--theme-border,#e2e6ec)] bg-[var(--theme-surface,#fff)] p-1 shadow-lg"
               >
                 {hasRoleActions &&
                   onRoleChange &&
@@ -171,12 +171,12 @@ export default function TeamMemberRow({
                         setMenuOpen(false)
                         triggerRef.current?.focus()
                       }}
-                      className={`flex min-h-[40px] w-full cursor-pointer items-center rounded-[6px] px-3 text-left text-sm font-medium ${member.role === role ? 'bg-[#eaf1ff] text-[#2563eb]' : 'text-[#16181d] hover:bg-[#f3f7ff]'} ${commonStyles.focus}`}
+                      className={`flex min-h-[40px] w-full cursor-pointer items-center rounded-[6px] px-3 text-left text-sm font-medium ${member.role === role ? 'bg-[var(--theme-selected,#eaf1ff)] text-[var(--theme-link,#2563eb)]' : 'text-[var(--theme-text,#16181d)] hover:bg-[var(--theme-hover,#f3f7ff)]'} ${commonStyles.focus}`}
                     >
                       {role}
                     </button>
                   ))}
-                {hasAdminActions && <div role="separator" className="my-1 h-px bg-[#e2e6ec]" />}
+                {hasAdminActions && <div role="separator" className="my-1 h-px bg-[var(--theme-border,#e2e6ec)]" />}
                 {canManageMember && onWarning && (
                   <button
                     type="button"
@@ -187,7 +187,7 @@ export default function TeamMemberRow({
                       setMenuOpen(false)
                       triggerRef.current?.focus()
                     }}
-                    className={`flex min-h-[40px] w-full cursor-pointer items-center rounded-[6px] px-3 text-left text-sm font-medium text-[#16181d] hover:bg-[#f3f7ff] disabled:cursor-wait disabled:opacity-50 ${commonStyles.focus}`}
+                    className={`flex min-h-[40px] w-full cursor-pointer items-center rounded-[6px] px-3 text-left text-sm font-medium text-[var(--theme-text,#16181d)] hover:bg-[var(--theme-hover,#f3f7ff)] disabled:cursor-wait disabled:opacity-50 ${commonStyles.focus}`}
                   >
                     경고 1회 주기
                   </button>
@@ -202,7 +202,7 @@ export default function TeamMemberRow({
                       setMenuOpen(false)
                       triggerRef.current?.focus()
                     }}
-                    className={`flex min-h-[40px] w-full cursor-pointer items-center rounded-[6px] px-3 text-left text-sm font-medium text-[#dc2626] hover:bg-[#fef2f2] disabled:cursor-wait disabled:opacity-50 ${commonStyles.focus}`}
+                    className={`flex min-h-[40px] w-full cursor-pointer items-center rounded-[6px] px-3 text-left text-sm font-medium text-[var(--theme-danger,#dc2626)] hover:bg-[var(--theme-danger-surface,#fef2f2)] disabled:cursor-wait disabled:opacity-50 ${commonStyles.focus}`}
                   >
                     팀에서 내보내기
                   </button>

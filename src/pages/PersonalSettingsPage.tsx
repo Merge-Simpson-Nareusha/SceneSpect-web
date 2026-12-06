@@ -77,8 +77,8 @@ const themeDescriptions = {
   dark: '어두운 화면을 기본으로 사용합니다.',
   system: '기기의 화면 모드에 따라 표시합니다.',
 }
-const panel = 'overflow-hidden rounded-[12px] border border-[#e4e8ef] bg-white'
-const muted = 'text-[14px] leading-[20px] text-[#6e7887]'
+const panel = 'overflow-hidden rounded-[12px] border border-[var(--theme-border,#e4e8ef)] bg-[var(--theme-surface,#fff)]'
+const muted = 'text-[14px] leading-[20px] text-[var(--theme-muted,#6e7887)]'
 
 function SettingsGroup({
   title,
@@ -233,12 +233,12 @@ function ProfileSettings({
         </div>
       </section>
       {error ? (
-        <p role="alert" className="text-[14px] text-[#b42318]">
+        <p role="alert" className="text-[14px] text-[var(--theme-danger,#b42318)]">
           {error}
         </p>
       ) : (
         status && (
-          <p role="status" className="text-[14px] text-[#2864e9]">
+          <p role="status" className="text-[14px] text-[var(--theme-link,#2864e9)]">
             {status}
           </p>
         )
@@ -273,13 +273,13 @@ function ProfileSettings({
                 required
                 disabled={busy}
                 onChange={(event) => setNickname(event.currentTarget.value)}
-                className="rounded-md border border-[#cbd3e0] px-3 py-2"
+                className="rounded-md border border-[var(--theme-border,#cbd3e0)] px-3 py-2"
               />
             </label>
             <button
               type="submit"
               disabled={busy || !nickname.trim() || nickname.trim() === user?.nickname}
-              className="px-2 py-2 text-[14px] font-semibold text-[#2864e9] disabled:opacity-50"
+              className="px-2 py-2 text-[14px] font-semibold text-[var(--theme-link,#2864e9)] disabled:opacity-50"
             >
               저장
             </button>
@@ -452,7 +452,7 @@ function ServiceSettings({
         </p>
       )}
       {error && (
-        <p role="alert" className="text-[14px] text-[#b42318]">
+        <p role="alert" className="text-[14px] text-[var(--theme-danger,#b42318)]">
           {error}
         </p>
       )}
@@ -471,8 +471,8 @@ function ServiceSettings({
           href={aboutPath}
         />
       </SettingsGroup>
-      <aside className="min-h-[124px] rounded-[10px] bg-[#edf2ff] px-[22px] py-[18px]">
-        <h2 className="text-[16px] font-semibold text-[#2864e9]">분석 결과 이용 안내</h2>
+      <aside className="min-h-[124px] rounded-[10px] bg-[var(--theme-selected,#edf2ff)] px-[22px] py-[18px]">
+        <h2 className="text-[16px] font-semibold text-[var(--theme-link,#2864e9)]">분석 결과 이용 안내</h2>
         <p className="mt-[8px] text-[14px] leading-[19px]">
           Scene-Spect의 분석 결과는 제작자의 사전 검토를 위한 조언입니다.
           <br className="hidden sm:block" /> YouTube의 실제 심사 결과나 수익창출 여부를 보장하지
@@ -552,7 +552,7 @@ export function PersonalSettingsView({
   }
 
   return (
-    <div className="min-h-svh bg-[#f5f6f8] text-[#171a21]">
+    <div className="min-h-svh bg-[var(--theme-canvas,#f5f6f8)] text-[var(--theme-text,#171a21)]">
       {user ? (
         <NavigationHeader
           {...headerProps}
@@ -579,7 +579,7 @@ export function PersonalSettingsView({
                 key={key}
                 to={links[key]}
                 aria-current={section === key ? 'page' : undefined}
-                className={`flex min-h-[46px] items-center rounded-[10px] px-[16px] text-[15px] ${section === key ? 'bg-white font-semibold text-[#2864e9]' : 'text-[#646e7c] hover:bg-white/70'} ${commonStyles.focus}`}
+                className={`flex min-h-[46px] items-center rounded-[10px] px-[16px] text-[15px] ${section === key ? 'bg-[var(--theme-surface,#fff)] font-semibold text-[var(--theme-link,#2864e9)]' : 'text-[var(--theme-muted,#646e7c)] hover:bg-[var(--theme-surface,#fff)]/70'} ${commonStyles.focus}`}
               >
                 {sections[key].label}
               </Link>
@@ -588,7 +588,7 @@ export function PersonalSettingsView({
         </aside>
         <div className="min-w-0 space-y-[16px]">
           <header>
-            <p className="text-[12px] leading-[16px] font-semibold text-[#2864e9] uppercase">
+            <p className="text-[12px] leading-[16px] font-semibold text-[var(--theme-link,#2864e9)] uppercase">
               {current.caption}
             </p>
             <h1 className="mt-[12px] text-[32px] leading-[42px] font-bold md:text-[36px] md:leading-[46px]">
@@ -622,7 +622,7 @@ export function PersonalSettingsView({
                 </p>
               )}
               {themeError && (
-                <p role="alert" className="text-[14px] text-[#b42318]">
+                <p role="alert" className="text-[14px] text-[var(--theme-danger,#b42318)]">
                   {themeError}
                 </p>
               )}
@@ -745,7 +745,7 @@ export default function PersonalSettingsPage() {
               <p role="alert">{result.error}</p>
               <button
                 type="button"
-                className="mt-2 font-semibold text-[#2864e9] hover:underline"
+                className="mt-2 font-semibold text-[var(--theme-link,#2864e9)] hover:underline"
                 onClick={() => setAttempt(attempt + 1)}
               >
                 다시 시도

@@ -118,7 +118,7 @@ export default function TeamCreateDialog({
       onClick={(event) => {
         if (event.target === event.currentTarget) close()
       }}
-      className="m-auto max-h-[calc(100svh-32px)] w-[560px] max-w-[calc(100vw-32px)] overflow-y-auto rounded-[16px] border border-[#e5e7eb] bg-white p-0 text-[#16181d] shadow-xl backdrop:bg-black/40"
+      className="m-auto max-h-[calc(100svh-32px)] w-[560px] max-w-[calc(100vw-32px)] overflow-y-auto rounded-[16px] border border-[var(--theme-border,#e5e7eb)] bg-[var(--theme-surface,#fff)] p-0 text-[var(--theme-text,#16181d)] shadow-xl backdrop:bg-black/40"
     >
       {view === 'choice' ? (
         <div className="flex flex-col gap-6 p-6 sm:p-8">
@@ -126,7 +126,7 @@ export default function TeamCreateDialog({
             <h2 id={`${id}-title`} className="text-2xl font-semibold">
               새 팀
             </h2>
-            <p className="mt-2 text-sm text-[#737b88]">
+            <p className="mt-2 text-sm text-[var(--theme-muted,#737b88)]">
               팀을 새로 만들거나 초대받은 팀에 참가하세요.
             </p>
           </header>
@@ -159,14 +159,14 @@ export default function TeamCreateDialog({
             <button
               type="button"
               onClick={goToChoice}
-              className="mb-3 cursor-pointer text-sm font-medium text-[#2563eb] hover:underline"
+              className="mb-3 cursor-pointer text-sm font-medium text-[var(--theme-link,#2563eb)] hover:underline"
             >
               ← 이전
             </button>
             <h2 id={`${id}-title`} className="text-2xl font-semibold">
               새 팀 만들기
             </h2>
-            <p className="mt-2 text-sm text-[#737b88]">새 팀의 기본 정보를 입력해 주세요.</p>
+            <p className="mt-2 text-sm text-[var(--theme-muted,#737b88)]">새 팀의 기본 정보를 입력해 주세요.</p>
           </header>
           <label htmlFor={`${id}-name`} className="flex flex-col gap-2 text-sm font-medium">
             팀 이름
@@ -182,11 +182,11 @@ export default function TeamCreateDialog({
                 setOperationError('')
               }}
               placeholder="팀 이름을 입력해 주세요"
-              className="h-12 rounded-lg border border-[#e3e6eb] px-4 text-base font-normal outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20"
+              className="h-12 rounded-lg border border-[var(--theme-control-border,#e3e6eb)] px-4 text-base font-normal outline-none focus-visible:border-[var(--theme-focus,#2563eb)] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus,#2563eb)]/20"
             />
           </label>
           <label htmlFor={`${id}-description`} className="flex flex-col gap-2 text-sm font-medium">
-            팀 설명 <span className="font-normal text-[#8b929e]">선택</span>
+            팀 설명 <span className="font-normal text-[var(--theme-muted,#8b929e)]">선택</span>
             <textarea
               id={`${id}-description`}
               rows={4}
@@ -197,7 +197,7 @@ export default function TeamCreateDialog({
                 setOperationError('')
               }}
               placeholder="팀 설명을 입력해 주세요"
-              className="resize-y rounded-lg border border-[#e3e6eb] p-4 text-base font-normal outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20"
+              className="resize-y rounded-lg border border-[var(--theme-control-border,#e3e6eb)] p-4 text-base font-normal outline-none focus-visible:border-[var(--theme-focus,#2563eb)] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus,#2563eb)]/20"
             />
           </label>
           <InlineFeedback id={`${id}-error`} message={operationError} />
@@ -206,14 +206,14 @@ export default function TeamCreateDialog({
               type="button"
               onClick={goToChoice}
               disabled={submitting}
-              className="h-11 cursor-pointer rounded-lg border border-[#e3e6eb] px-5 text-sm font-medium hover:bg-[#f6f7f9]"
+              className="h-11 cursor-pointer rounded-lg border border-[var(--theme-border,#e3e6eb)] px-5 text-sm font-medium hover:bg-[var(--theme-hover,#f6f7f9)]"
             >
               이전
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="h-11 cursor-pointer rounded-lg bg-[#2563eb] px-5 text-sm font-semibold text-white hover:bg-[#3d7af2] disabled:cursor-wait disabled:opacity-60"
+              className="h-11 cursor-pointer rounded-lg theme-primary bg-[#2563eb] px-5 text-sm font-semibold text-white hover:bg-[var(--theme-primary-hover,#3d7af2)] disabled:cursor-wait disabled:opacity-60"
             >
               {submitting ? '팀 만드는 중...' : '팀 만들기'}
             </button>
@@ -225,14 +225,14 @@ export default function TeamCreateDialog({
             <button
               type="button"
               onClick={goToChoice}
-              className="mb-3 cursor-pointer text-sm font-medium text-[#2563eb] hover:underline"
+              className="mb-3 cursor-pointer text-sm font-medium text-[var(--theme-link,#2563eb)] hover:underline"
             >
               ← 이전
             </button>
             <h2 id={`${id}-title`} className="text-2xl font-semibold">
               새 팀 참가
             </h2>
-            <p className="mt-2 text-sm text-[#737b88]">팀 초대 코드를 입력해 주세요.</p>
+            <p className="mt-2 text-sm text-[var(--theme-muted,#737b88)]">팀 초대 코드를 입력해 주세요.</p>
           </header>
           <label htmlFor={`${id}-invite-code`} className="flex flex-col gap-2 text-sm font-medium">
             초대 코드
@@ -247,7 +247,7 @@ export default function TeamCreateDialog({
                 setOperationError('')
               }}
               placeholder="팀 초대 코드를 입력해 주세요"
-              className="h-12 rounded-lg border border-[#e3e6eb] px-4 text-base font-normal outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20"
+              className="h-12 rounded-lg border border-[var(--theme-control-border,#e3e6eb)] px-4 text-base font-normal outline-none focus-visible:border-[var(--theme-focus,#2563eb)] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus,#2563eb)]/20"
             />
           </label>
           <InlineFeedback id={`${id}-error`} message={operationError} />
@@ -256,14 +256,14 @@ export default function TeamCreateDialog({
               type="button"
               onClick={goToChoice}
               disabled={submitting}
-              className="h-11 cursor-pointer rounded-lg border border-[#e3e6eb] px-5 text-sm font-medium hover:bg-[#f6f7f9]"
+              className="h-11 cursor-pointer rounded-lg border border-[var(--theme-border,#e3e6eb)] px-5 text-sm font-medium hover:bg-[var(--theme-hover,#f6f7f9)]"
             >
               이전
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="h-11 cursor-pointer rounded-lg bg-[#2563eb] px-5 text-sm font-semibold text-white hover:bg-[#3d7af2] disabled:cursor-wait disabled:opacity-60"
+              className="h-11 cursor-pointer rounded-lg theme-primary bg-[#2563eb] px-5 text-sm font-semibold text-white hover:bg-[var(--theme-primary-hover,#3d7af2)] disabled:cursor-wait disabled:opacity-60"
             >
               {submitting ? '요청 중...' : '팀 참가 요청'}
             </button>

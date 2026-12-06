@@ -38,7 +38,7 @@ export default function NavigationHeader(props: NavigationHeaderProps) {
       : {}
   return (
     <header
-      className={`${sticky ? 'sticky top-0 z-50' : 'relative z-10'} w-full bg-white/80 text-[#16181d] backdrop-blur-[20px] ${className}`}
+      className={`${sticky ? 'sticky top-0 z-50' : 'relative z-10'} w-full bg-[var(--theme-surface,#fff)]/80 text-[var(--theme-text,#16181d)] backdrop-blur-[20px] ${className}`}
     >
       <div
         className={`mx-auto grid min-h-[80px] w-full grid-cols-[minmax(0,1fr)_minmax(0,160px)] grid-rows-[56px_auto] items-center gap-x-[16px] gap-y-1 px-5 py-[12px] lg:h-[80px] lg:grid-cols-[minmax(164px,1fr)_auto_minmax(164px,1fr)] lg:grid-rows-1 lg:gap-x-[24px] lg:gap-y-0 ${props.analysisTheme ? 'max-w-[1512px] lg:px-[clamp(24px,3.97vw,60px)]' : 'sm:px-6 xl:px-8 2xl:px-10'} ${mobileLinks.length ? '' : 'max-lg:grid-rows-[56px]'}`}
@@ -60,17 +60,19 @@ export default function NavigationHeader(props: NavigationHeaderProps) {
           aria-label="SceneSpect 홈"
           className={`flex min-h-[44px] w-fit items-center ${commonStyles.controlRadius} ${focusClasses}`}
         >
-          <BrandLogo
-            width={164}
-            decorative
-            className={`${logoSize}${props.analysisTheme ? ' intro-nav__logo--default' : ' account-theme-logo-light'}`}
-          />
-          <BrandLogo
-            variant="fullOnDark"
-            width={164}
-            decorative
-            className={`${logoSize} ${props.analysisTheme ? 'intro-nav__logo--dark' : 'account-theme-logo-dark hidden'}`}
-          />
+          {props.analysisTheme ? (
+            <>
+              <BrandLogo width={164} decorative className={`${logoSize} intro-nav__logo--default`} />
+              <BrandLogo
+                variant="fullOnDark"
+                width={164}
+                decorative
+                className={`${logoSize} intro-nav__logo--dark`}
+              />
+            </>
+          ) : (
+            <BrandLogo variant="adaptive" width={164} decorative className={logoSize} />
+          )}
         </a>
         <nav
           aria-label="주 메뉴"
@@ -81,7 +83,7 @@ export default function NavigationHeader(props: NavigationHeaderProps) {
               key={href}
               href={href}
               aria-current={activeHref === href ? 'page' : undefined}
-              className={`flex min-h-[44px] items-center ${commonStyles.controlRadius} whitespace-nowrap transition-colors duration-150 hover:text-[#2962ff] motion-reduce:transition-none ${activeHref === href ? 'text-[#2962ff]' : ''} ${focusClasses}`}
+              className={`flex min-h-[44px] items-center ${commonStyles.controlRadius} whitespace-nowrap transition-colors duration-150 hover:text-[var(--theme-link,#2962ff)] motion-reduce:transition-none ${activeHref === href ? 'text-[var(--theme-link,#2962ff)]' : ''} ${focusClasses}`}
             >
               {label}
             </a>
@@ -125,7 +127,7 @@ export default function NavigationHeader(props: NavigationHeaderProps) {
                 key={href}
                 href={href}
                 aria-current={activeHref === href ? 'page' : undefined}
-                className={`flex min-h-[28px] shrink-0 items-center ${commonStyles.controlRadius} transition-colors duration-150 hover:text-[#2962ff] motion-reduce:transition-none ${activeHref === href ? 'text-[#2962ff]' : ''} ${focusClasses}`}
+                className={`flex min-h-[28px] shrink-0 items-center ${commonStyles.controlRadius} transition-colors duration-150 hover:text-[var(--theme-link,#2962ff)] motion-reduce:transition-none ${activeHref === href ? 'text-[var(--theme-link,#2962ff)]' : ''} ${focusClasses}`}
               >
                 {label}
               </a>

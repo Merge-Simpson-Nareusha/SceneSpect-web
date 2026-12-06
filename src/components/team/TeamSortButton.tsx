@@ -69,14 +69,14 @@ export default function TeamSortButton({
             setOpen(true)
           }
         }}
-        className={`flex h-[44px] min-w-[88px] cursor-pointer items-center justify-center gap-[6px] rounded-[8px] border border-[#e3e6eb] bg-white px-[16px] text-[16px] leading-[normal] font-medium tracking-[-0.04em] text-[#16181d] hover:border-[#d5d9e0] hover:bg-[#f6f7f9] ${commonStyles.focus}`}
+        className={`flex h-[44px] min-w-[88px] cursor-pointer items-center justify-center gap-[6px] rounded-[8px] border border-[var(--theme-border,#e3e6eb)] bg-[var(--theme-surface,#fff)] px-[16px] text-[16px] leading-[normal] font-medium tracking-[-0.04em] text-[var(--theme-text,#16181d)] hover:border-[var(--theme-border,#d5d9e0)] hover:bg-[var(--theme-hover,#f6f7f9)] ${commonStyles.focus}`}
       >
         {showSelectedLabel ? selectedLabel : '정렬'}
         <span
           className={`relative h-[14px] w-[16px] shrink-0 ${open ? '-scale-y-100' : ''}`}
           aria-hidden="true"
         >
-          <img src={chevron} alt="" className="absolute top-0 left-[0.722px] w-[14.5566px] max-w-none" />
+          <img src={chevron} alt="" className="theme-icon absolute top-0 left-[0.722px] w-[14.5566px] max-w-none" />
         </span>
       </button>
       {open && (

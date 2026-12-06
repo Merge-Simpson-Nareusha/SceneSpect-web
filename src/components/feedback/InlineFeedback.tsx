@@ -9,10 +9,10 @@ export type InlineFeedbackProps = Omit<ComponentProps<'div'>, 'children'> & {
 }
 
 const tones = {
-  error: 'border-[#f4cecb] bg-[#fff5f4] text-[#b42318]',
-  warning: 'border-[#f3dfb0] bg-[#fffbef] text-[#8a5a12]',
-  success: 'border-[#c9e7d8] bg-[#f0faf5] text-[#23724a]',
-  info: 'border-[#d7e3fc] bg-[#f3f7ff] text-[#2856a9]',
+  error: 'border-[var(--theme-danger-border,#f4cecb)] bg-[var(--theme-danger-surface,#fff5f4)] text-[var(--theme-danger,#b42318)]',
+  warning: 'border-[var(--theme-warning-border,#f3dfb0)] bg-[var(--theme-warning-surface,#fffbef)] text-[var(--theme-warning,#8a5a12)]',
+  success: 'border-[var(--theme-success-border,#c9e7d8)] bg-[var(--theme-success-surface,#f0faf5)] text-[var(--theme-success,#23724a)]',
+  info: 'border-[var(--theme-selected-border,#d7e3fc)] bg-[var(--theme-selected,#f3f7ff)] text-[var(--theme-link,#2856a9)]',
 }
 
 export default function InlineFeedback({
