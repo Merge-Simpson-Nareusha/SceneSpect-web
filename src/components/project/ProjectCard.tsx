@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import workArrow from '../../assets/icons/project/work-arrow.svg'
+import { Skeleton } from '../feedback'
 import { projectStatusLabels, type ProjectStatus } from './projectStatuses'
 import styles from './ProjectCard.module.css'
 
@@ -15,6 +16,28 @@ export type ProjectCardProps = {
   onOpen: () => void
   className?: string
   previewState?: ProjectCardPreviewState
+}
+
+const cardLayout =
+  'flex h-[240px] w-[427px] max-w-full flex-col justify-between overflow-hidden rounded-[12px] px-[18px] py-[34px]'
+
+export function ProjectCardSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className={`${cardLayout} bg-[var(--theme-raised,#f1f5f9)] ring-1 ring-[var(--theme-border,#e2e8f0)] ring-inset`}
+    >
+      <div className="space-y-[8px]">
+        <Skeleton className="h-[38px] w-3/5" />
+        <Skeleton className="h-4 w-4/5" />
+      </div>
+      <div className="flex items-center gap-[10px]">
+        <Skeleton className="h-[22px] w-14" />
+        <Skeleton className="h-3.5 w-20" />
+        <Skeleton className="ml-auto h-3.5 w-16" />
+      </div>
+    </div>
+  )
 }
 
 function ProjectVideoThumbnail({ src }: { src: string }) {
@@ -85,7 +108,7 @@ export default function ProjectCard({
     <article
       ref={cardRef}
       data-preview-state={previewState}
-      className={`${styles.card} relative isolate flex h-[240px] w-[427px] max-w-full flex-col justify-between overflow-hidden rounded-[12px] bg-gradient-to-br from-[#3867c8] via-[#254c9a] to-[#172e60] px-[18px] py-[34px] leading-[normal] text-white focus-within:ring-2 focus-within:ring-[var(--theme-focus,#2962ff)] focus-within:ring-inset ${className}`}
+      className={`${styles.card} ${cardLayout} relative isolate bg-gradient-to-br from-[#3867c8] via-[#254c9a] to-[#172e60] leading-[normal] text-white focus-within:ring-2 focus-within:ring-[var(--theme-focus,#2962ff)] focus-within:ring-inset ${className}`}
     >
       <button
         type="button"

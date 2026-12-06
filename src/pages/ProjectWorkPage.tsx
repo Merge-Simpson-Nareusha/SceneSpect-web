@@ -13,7 +13,13 @@ import NavigationHeader from '../components/layout/NavigationHeader'
 import { SIGNED_IN_NAVIGATION_LINKS } from '../components/layout/navigationLinks'
 import uploadIcon from '../assets/icons/project-work/upload.svg'
 import { commonStyles } from '../components/common/styles'
-import { AIReviewCard, ThumbnailDropzone, VersionRow } from '../components/project-work'
+import {
+  AIReviewCard,
+  ProjectWorkSkeleton,
+  ReviewListSkeleton,
+  ThumbnailDropzone,
+  VersionRow,
+} from '../components/project-work'
 import IssueCommentThread from '../components/project-work/IssueCommentThread'
 import IssueRow from '../components/project-work/IssueRow'
 import ReviewActions from '../components/project-work/ReviewActions'
@@ -98,6 +104,11 @@ const statusFromApi: Record<ApiProjectStatus, ProjectStatus> = {
   PAUSED: 'paused',
   COMPLETED: 'completed',
 }
+
+const workPageClassName = 'min-h-svh bg-[var(--theme-surface,#fff)] text-[var(--theme-text,#16181d)]'
+const workMainClassName = 'mx-auto max-w-[1920px] px-4 pt-[18px] pb-[28px] sm:px-6 xl:px-8 2xl:px-10'
+const workGridClassName =
+  'grid items-start gap-6 min-[1100px]:grid-cols-[minmax(0,1fr)_clamp(300px,25vw,400px)] min-[1100px]:grid-rows-[auto_1fr]'
 
 const formatTime = (seconds: number) => {
   if (!Number.isFinite(seconds)) return '00:00'
@@ -214,6 +225,7 @@ export default function ProjectWorkPage({
   const checklistEditingId = checklistEdit?.id
   const [checklistVersionId, setChecklistVersionId] = useState<string | null>(null)
   const [versions, setVersions] = useState<ApiProjectVersion[]>([])
+  const [versionsLoading, setVersionsLoading] = useState(serverBacked)
   const currentVersion = versions.find((item) => item.isCurrent)
   const [changingVersionId, setChangingVersionId] = useState<string | null>(null)
   const [versionChangeError, setVersionChangeError] = useState('')
@@ -368,12 +380,14 @@ export default function ProjectWorkPage({
         }
         setSettingsValue(value)
         setSettingsDraft(value)
-        try {
-          const teamResponse = await getTeam(loadedProject.teamId)
-          if (active) setTeamName(teamResponse.team.name)
-        } catch {
-          if (active) setTeamName(routeState?.teamName ?? '팀 프로젝트 목록')
-        }
+        void getTeam(loadedProject.teamId).then(
+          ({ team }) => {
+            if (active) setTeamName(team.name)
+          },
+          () => {
+            if (active) setTeamName(routeState?.teamName ?? '팀 프로젝트 목록')
+          },
+        )
       } catch (reason) {
         if (!active) return
         if (reason instanceof ApiError && reason.status === 401) {
@@ -475,6 +489,9 @@ export default function ProjectWorkPage({
       .catch((reason: unknown) => {
         if (active)
           setChecklistError(getApiErrorMessage(reason, '체크리스트를 불러오지 못했습니다.'))
+      })
+      .finally(() => {
+        if (active) setVersionsLoading(false)
       })
     return () => {
       active = false
@@ -1068,37 +1085,53 @@ export default function ProjectWorkPage({
     return <ErrorPage kind={pageErrorKind} onRetry={() => window.location.reload()} />
   }
 
-  return (
-    <div className="min-h-svh bg-[var(--theme-surface,#fff)] text-[var(--theme-text,#16181d)]">
-      {user ? (
-        <NavigationHeader
-          auth="signedIn"
-          userName={user.nickname}
-          email={user.email}
-          onLogout={account?.onLogout ?? handleLogout}
-          homeHref={account ? teamsHref : listPath}
-          onHomeClick={() => navigate(listPath)}
-          profileHref={profileHref}
-          settingsHref={settingsHref}
-          links={account ? [{ label: '내 팀', href: teamsHref }] : SIGNED_IN_NAVIGATION_LINKS}
-        />
-      ) : (
-        <NavigationHeader
-          auth="guest"
-          loginHref="/login"
-          homeHref={listPath}
-          onHomeClick={() => navigate(listPath)}
-          links={[{ label: '내 팀', href: '/teams' }]}
-        />
-      )}
+  const navigationHeader = user ? (
+    <NavigationHeader
+      auth="signedIn"
+      userName={user.nickname}
+      email={user.email}
+      onLogout={account?.onLogout ?? handleLogout}
+      homeHref={account ? teamsHref : listPath}
+      onHomeClick={() => navigate(listPath)}
+      profileHref={profileHref}
+      settingsHref={settingsHref}
+      links={account ? [{ label: '내 팀', href: teamsHref }] : SIGNED_IN_NAVIGATION_LINKS}
+    />
+  ) : (
+    <NavigationHeader
+      auth="guest"
+      loginHref="/login"
+      homeHref={listPath}
+      onHomeClick={() => navigate(listPath)}
+      links={[{ label: '내 팀', href: '/teams' }]}
+    />
+  )
+  const breadcrumbs = (
+    <nav aria-label="현재 위치" className="mb-[8px] text-[12px] text-[var(--theme-muted,#6b7280)]">
+      <Link to={listPath} className="hover:underline">
+        {currentTeamName}
+      </Link>{' '}
+      / 프로젝트 작업
+    </nav>
+  )
 
-      <main className="mx-auto max-w-[1920px] px-4 pt-[18px] pb-[28px] sm:px-6 xl:px-8 2xl:px-10">
-        <nav aria-label="현재 위치" className="mb-[8px] text-[12px] text-[var(--theme-muted,#6b7280)]">
-          <Link to={listPath} className="hover:underline">
-            {currentTeamName}
-          </Link>{' '}
-          / 프로젝트 작업
-        </nav>
+  if (projectLoading) {
+    return (
+      <div className={workPageClassName}>
+        {navigationHeader}
+        <main className={workMainClassName}>
+          {breadcrumbs}
+          <ProjectWorkSkeleton gridClassName={workGridClassName} />
+        </main>
+      </div>
+    )
+  }
+
+  return (
+    <div className={workPageClassName}>
+      {navigationHeader}
+      <main className={workMainClassName}>
+        {breadcrumbs}
         <div className="mb-[16px] flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-3">
@@ -1121,7 +1154,7 @@ export default function ProjectWorkPage({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              disabled={projectLoading || settingsSaving || (!project && !serverProject)}
+              disabled={settingsSaving || (!project && !serverProject)}
               onClick={() => {
                 setSettingsError('')
                 setSettingsDraft(settingsValue)
@@ -1203,16 +1236,8 @@ export default function ProjectWorkPage({
             event.target.value = ''
           }}
         />
-        <div className="grid items-start gap-6 min-[1100px]:grid-cols-[minmax(0,1fr)_clamp(300px,25vw,400px)] min-[1100px]:grid-rows-[auto_1fr]">
+        <div className={workGridClassName}>
           <div className="min-w-0">
-            {projectLoading && (
-              <p
-                role="status"
-                className="mb-4 rounded-[8px] border border-[var(--theme-border,#e3e6eb)] px-4 py-3 text-[14px] text-[var(--theme-muted,#6b7280)]"
-              >
-                프로젝트를 불러오는 중입니다.
-              </p>
-            )}
             <section
               ref={playerRef}
               aria-label="영상 플레이어"
@@ -1547,10 +1572,10 @@ export default function ProjectWorkPage({
                         이슈 다시 불러오기
                       </button>
                     </div>
-                  ) : issueScope && !activeIssueList ? (
-                    <p role="status" className="mt-4 text-[13px] text-[var(--theme-muted,#6b7280)]">
-                      이슈를 불러오는 중입니다.
-                    </p>
+                  ) : versionsLoading || (issueScope && !activeIssueList) ? (
+                    <div className="mt-4">
+                      <ReviewListSkeleton label="이슈를 불러오는 중입니다." />
+                    </div>
                   ) : serverBacked && !issueVersionId ? (
                     <p className="mt-4 text-[13px] text-[var(--theme-muted,#6b7280)]">
                       서버에 등록된 영상 버전이 있어야 이슈를 작성할 수 있습니다.
@@ -1674,18 +1699,23 @@ export default function ProjectWorkPage({
                       </p>
                     </div>
                   )}
-                  {video && (versions.length === 0 || (serverBacked && !video.shared)) && (
-                    <VersionRow
-                      title={serverBacked && !video.shared ? '선택한 영상' : 'Version 01'}
-                      detail={video.name}
-                      isCurrent={!serverBacked || Boolean(video.shared)}
-                      onSelect={() =>
-                        videoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-                      }
-                      className="w-full"
-                    />
+                  {versionsLoading && (
+                    <ReviewListSkeleton variant="version" label="영상 버전을 불러오는 중입니다." />
                   )}
-                  {!video && versions.length === 0 && (
+                  {!versionsLoading &&
+                    video &&
+                    (versions.length === 0 || (serverBacked && !video.shared)) && (
+                      <VersionRow
+                        title={serverBacked && !video.shared ? '선택한 영상' : 'Version 01'}
+                        detail={video.name}
+                        isCurrent={!serverBacked || Boolean(video.shared)}
+                        onSelect={() =>
+                          videoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                        }
+                        className="w-full"
+                      />
+                    )}
+                  {!versionsLoading && !video && versions.length === 0 && (
                     <p className="rounded-[9px] border border-[var(--theme-border,#e3e6eb)] px-4 py-8 text-center text-[13px] text-[var(--theme-muted,#6b7280)]">
                       기존 영상을 먼저 선택해 주세요.
                     </p>
@@ -1714,7 +1744,6 @@ export default function ProjectWorkPage({
                               type="button"
                               aria-label={`Version ${String(version.versionNumber).padStart(2, '0')}을 현재 버전으로 변경`}
                               disabled={
-                                projectLoading ||
                                 Boolean(changingVersionId) ||
                                 revisionSaving ||
                                 checklistSaving ||

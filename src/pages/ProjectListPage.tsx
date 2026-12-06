@@ -5,7 +5,7 @@ import { SIGNED_IN_NAVIGATION_LINKS } from '../components/layout/navigationLinks
 import ProjectCreateDialog, {
   type ProjectCreateInput,
 } from '../components/project/ProjectCreateDialog'
-import { ProjectCard, type ProjectCardProps } from '../components/project'
+import { ProjectCard, ProjectCardSkeleton, type ProjectCardProps } from '../components/project'
 import { formatUpdatedLabel } from '../components/project/formatUpdatedLabel'
 import type { ProjectStatus } from '../components/project/projectStatuses'
 import TeamCreateButton from '../components/team/TeamCreateButton'
@@ -108,7 +108,9 @@ export function ProjectListView({
               showSelectedLabel
               showModified
             />
-            <TeamCreateButton onClick={() => setCreateOpen(true)}>새 프로젝트</TeamCreateButton>
+            <TeamCreateButton disabled={loading} onClick={() => setCreateOpen(true)}>
+              새 프로젝트
+            </TeamCreateButton>
           </div>
         </header>
 
@@ -128,12 +130,14 @@ export function ProjectListView({
         )}
 
         {loading ? (
-          <p
-            role="status"
-            className="rounded-[12px] border border-[var(--theme-border,#e4e7eb)] px-5 py-16 text-center text-[15px] text-[var(--theme-muted,#6b7280)]"
-          >
-            프로젝트를 불러오는 중입니다.
-          </p>
+          <div className={gridClassName}>
+            <span role="status" className="sr-only">
+              프로젝트 목록을 불러오는 중입니다.
+            </span>
+            {[1, 2, 3].map((card) => (
+              <ProjectCardSkeleton key={card} />
+            ))}
+          </div>
         ) : projects.length > 0 ? (
           <div className="grid">
             {previousSort && (
@@ -452,13 +456,6 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
             다시 시도
           </button>
         </main>
-      ) : loading ? (
-        <main
-          className="mx-auto max-w-[1372px] px-5 py-16 text-center text-[var(--theme-muted,#6b7280)]"
-          role="status"
-        >
-          프로젝트 목록을 불러오는 중입니다.
-        </main>
       ) : (
         <ProjectListView
           teamName={teamName}
@@ -466,6 +463,7 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
           teamRole={teamRole}
           currentUserId={user?.id}
           projects={projectCards}
+          loading={loading}
           onCreateProject={createProject}
           onOpenProject={(id) => {
             const project = projects.find((item) => item.id === id)
