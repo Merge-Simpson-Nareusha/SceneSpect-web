@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import { commonStyles } from '../common/styles'
+import PositionIcon from './PositionIcon'
 import ReviewActions from './ReviewActions'
 import ReviewAvatar from './ReviewAvatar'
 
@@ -10,6 +11,7 @@ type IssueRowProps = {
   author: string
   avatarUrl?: string
   commentCount: number
+  hasPosition?: boolean
   selected: boolean
   editor?: ReactNode
   thread: ReactNode
@@ -26,6 +28,7 @@ export default function IssueRow({
   author,
   avatarUrl,
   commentCount,
+  hasPosition,
   selected,
   editor,
   thread,
@@ -42,8 +45,13 @@ export default function IssueRow({
 
   const content = (
     <>
-      <span className="col-start-1 row-start-1 self-start text-[15px] leading-6 font-semibold text-[var(--theme-link,#2563eb)]">
+      <span className="col-start-1 row-start-1 flex items-center gap-1 self-start text-[15px] leading-6 font-semibold text-[var(--theme-link,#2563eb)]">
         {timecode}
+        {hasPosition && (
+          <span role="img" aria-label="좌표 코멘트" title="좌표 코멘트">
+            <PositionIcon className="size-3.5" />
+          </span>
+        )}
       </span>
       {editor ? (
         <div className="col-start-2 row-start-1 min-w-0 self-start">{editor}</div>

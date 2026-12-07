@@ -1,11 +1,14 @@
 import { apiRequest } from './api'
 
+export type CommentPosition = { x: number; y: number }
+
 export type ApiProjectIssue = {
   id: string
   title: string
   description: string
   startMs: number | null
   endMs: number | null
+  position: CommentPosition | null
   authorNickname: string
   createdBy: string
   commentCount: number
@@ -19,7 +22,12 @@ export type ApiIssueComment = {
   createdAt: string
 }
 
-type IssueInput = { title: string; startMs?: number; endMs?: number | null }
+type IssueInput = {
+  title: string
+  startMs?: number
+  endMs?: number | null
+  position?: CommentPosition | null
+}
 
 const projectPath = (projectId: string) => `/api/v1/projects/${encodeURIComponent(projectId)}`
 const versionIssuesPath = (projectId: string, versionId: string) =>

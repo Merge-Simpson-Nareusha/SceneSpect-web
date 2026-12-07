@@ -108,6 +108,7 @@ export const sampleReviews: Record<string, ReviewIssue[]> = Object.fromEntries(
         id: 'fixture-issue',
         time: index === 0 ? 2 : 42,
         title: index === 0 ? '오프닝 자막' : '마지막 컷 로고',
+        ...(notice.projectId === 'intro' ? { position: { x: 0.5, y: 0.8 } } : {}),
         author: notice.author,
         ownerId: index === 0 ? sampleUser.id : notice.id,
         commentCount: 1,
