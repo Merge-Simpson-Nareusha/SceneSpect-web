@@ -3,10 +3,12 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { getPageMetadata } from './src/pageMetadata.ts'
 
-function renderPrivatePage(html: string, title: string) {
+function renderPageMetadata(html: string, { title, robots }: ReturnType<typeof getPageMetadata>) {
+  if (!robots) return html
+
   return html.replace(
     /<title>[^<]*<\/title>/,
-    `<title>${title}</title>\n    <meta name="robots" content="noindex" />`,
+    `<title>${title}</title>\n    <meta name="robots" content="${robots}" />`,
   )
 }
 
@@ -17,8 +19,7 @@ function pageMetadataHtml(): Plugin {
       if (!originalUrl) return html
 
       const { pathname } = new URL(originalUrl, 'http://localhost')
-      const { title, noindex } = getPageMetadata(pathname)
-      return noindex ? renderPrivatePage(html, title) : html
+      return renderPageMetadata(html, getPageMetadata(pathname))
     },
     generateBundle: {
       order: 'post',
@@ -29,11 +30,11 @@ function pageMetadataHtml(): Plugin {
         }
 
         for (const path of ['/login', '/signup']) {
-          const { title, htmlFile } = getPageMetadata(path)
+          const metadata = getPageMetadata(path)
           this.emitFile({
             type: 'asset',
-            fileName: htmlFile,
-            source: renderPrivatePage(index.source, title),
+            fileName: metadata.htmlFile,
+            source: renderPageMetadata(index.source, metadata),
           })
         }
       },
@@ -42,8 +43,8 @@ function pageMetadataHtml(): Plugin {
       server.middlewares.use((request, _response, next) => {
         if (request.url && (request.method === 'GET' || request.method === 'HEAD')) {
           const url = new URL(request.url, 'http://localhost')
-          const { noindex, htmlFile } = getPageMetadata(url.pathname)
-          if (noindex) request.url = `/${htmlFile}${url.search}`
+          const { robots, htmlFile } = getPageMetadata(url.pathname)
+          if (robots) request.url = `/${htmlFile}${url.search}`
         }
         next()
       })

@@ -4,24 +4,22 @@ import { getPageMetadata } from '../../pageMetadata'
 
 export default function PageMetadata() {
   const { pathname } = useLocation()
-  const { title, noindex } = getPageMetadata(pathname)
+  const { title, robots } = getPageMetadata(pathname)
 
   useLayoutEffect(() => {
     document.title = title
-    const robots = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]')
+    const robotsTag = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]')
 
-    if (!noindex) {
-      robots?.remove()
+    if (!robots) {
+      robotsTag?.remove()
       return
     }
 
-    if (!robots) {
-      const tag = document.createElement('meta')
-      tag.name = 'robots'
-      tag.content = 'noindex'
-      document.head.append(tag)
-    }
-  }, [title, noindex])
+    const tag = robotsTag ?? document.createElement('meta')
+    tag.name = 'robots'
+    tag.content = robots
+    if (!robotsTag) document.head.append(tag)
+  }, [title, robots])
 
   return null
 }
