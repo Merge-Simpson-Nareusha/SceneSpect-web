@@ -1,4 +1,4 @@
-export { default as TeamCard } from './TeamCard'
+export { default as TeamCard, TeamCardSkeleton } from './TeamCard'
 export { default as TeamCreateButton } from './TeamCreateButton'
 export { default as TeamCreateDialog } from './TeamCreateDialog'
 export { default as TeamInviteDialog } from './TeamInviteDialog'

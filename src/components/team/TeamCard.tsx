@@ -1,11 +1,40 @@
 import { useState } from 'react'
 import { commonStyles } from '../common/styles'
+import { Skeleton } from '../feedback'
 import type { TeamMember } from './types'
 import TeamAvatar from './TeamAvatar'
 import more from '../../assets/icons/team/card-more.svg'
 import arrow from '../../assets/icons/team/card-arrow.svg'
 
 type CardMember = Pick<TeamMember, 'id' | 'name' | 'avatarSrc'>
+
+const cardLayout =
+  'flex h-[244px] w-[400px] max-w-full flex-col gap-[12px] rounded-[12px] border border-[var(--theme-border,#e5e7eb)] bg-[var(--theme-surface,#fff)] p-[4px]'
+const cardHeader = 'flex h-[64px] shrink-0 items-center justify-between px-[18px] py-[9px]'
+const cardBody = 'flex min-h-0 flex-1 flex-col justify-between px-[18px] pb-[18px]'
+
+export function TeamCardSkeleton() {
+  return (
+    <div aria-hidden="true" className={cardLayout}>
+      <div className={cardHeader}>
+        <Skeleton circle className="size-[46px]" />
+        <Skeleton className="h-2 w-5" />
+      </div>
+      <div className={cardBody}>
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-3/5 max-sm:h-[26px]" />
+          <Skeleton className="h-4 w-4/5" />
+        </div>
+        <div className="flex gap-1">
+          {[1, 2, 3].map((member) => (
+            <Skeleton key={member} circle className="size-[30px]" />
+          ))}
+        </div>
+        <Skeleton className="h-4 w-12" />
+      </div>
+    </div>
+  )
+}
 
 export type TeamCardProps = {
   name: string
@@ -57,7 +86,7 @@ export default function TeamCard({
   const extraMembers = Math.max(0, memberCount - (visibleMembers?.length ?? 0))
   return (
     <article
-      className={`group relative flex h-[244px] w-[400px] max-w-full flex-col gap-[12px] rounded-[12px] border border-[var(--theme-border,#e5e7eb)] bg-[var(--theme-surface,#fff)] p-[4px] text-[var(--theme-text,#16181d)] transition-colors focus-within:border-[var(--theme-selected-border,#b7cbff)] focus-within:bg-[var(--theme-hover,#f8faff)] hover:border-[var(--theme-selected-border,#b7cbff)] hover:bg-[var(--theme-hover,#f8faff)] motion-reduce:transition-none ${className}`}
+      className={`${cardLayout} group relative text-[var(--theme-text,#16181d)] transition-colors focus-within:border-[var(--theme-selected-border,#b7cbff)] focus-within:bg-[var(--theme-hover,#f8faff)] hover:border-[var(--theme-selected-border,#b7cbff)] hover:bg-[var(--theme-hover,#f8faff)] motion-reduce:transition-none ${className}`}
     >
       <button
         type="button"
@@ -65,7 +94,7 @@ export default function TeamCard({
         onClick={onOpen}
         className={`absolute inset-0 cursor-pointer rounded-[12px] ${commonStyles.focus}`}
       />
-      <div className="pointer-events-none flex h-[64px] shrink-0 items-center justify-between px-[18px] py-[9px]">
+      <div className={`${cardHeader} pointer-events-none`}>
         <TeamAvatar src={avatarSrc} className="size-[46px] shrink-0 rounded-full object-cover" />
         <button
           type="button"
@@ -76,7 +105,7 @@ export default function TeamCard({
           <img src={more} alt="" className="theme-icon h-auto w-[22px] max-w-none shrink-0" />
         </button>
       </div>
-      <div className="pointer-events-none flex min-h-0 flex-1 flex-col justify-between px-[18px] pb-[18px]">
+      <div className={`${cardBody} pointer-events-none`}>
         <div className="flex min-w-0 flex-col gap-[2px] leading-[normal] tracking-[-0.04em]">
           <h3 className="truncate text-[32px] font-medium max-sm:text-[26px]" title={name}>
             {name}

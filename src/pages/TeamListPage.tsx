@@ -4,6 +4,7 @@ import NavigationHeader from '../components/layout/NavigationHeader'
 import { SIGNED_IN_NAVIGATION_LINKS } from '../components/layout/navigationLinks'
 import {
   TeamCard,
+  TeamCardSkeleton,
   TeamCreateDialog,
   TeamInviteDialog,
   TeamListHeader,
@@ -59,6 +60,9 @@ type TeamPreview = TeamDetails & {
 
 type TeamListNavigationState = { accountName?: string; email?: string; user?: AuthUser }
 type TeamInviteTarget = { teamId: string; code?: string }
+
+const teamGridClassName =
+  'grid grid-cols-1 justify-items-center gap-x-[64px] gap-y-[40px] px-5 max-md:gap-y-6 min-[1004px]:grid-cols-2 min-[1280px]:grid-cols-3 md:px-[40px]'
 
 function getStoredJoinCode(teamId: string) {
   return sessionStorage.getItem(`scenespect.team.${teamId}.joinCode`) ?? undefined
@@ -870,11 +874,13 @@ export default function TeamListPage() {
           )}
 
           {loading ? (
-            <div
-              role="status"
-              className="px-5 py-16 text-center text-[16px] text-[var(--theme-muted,#6b7280)] md:px-[70px]"
-            >
-              팀 목록을 불러오는 중입니다.
+            <div className={teamGridClassName}>
+              <span role="status" className="sr-only">
+                팀 목록을 불러오는 중입니다.
+              </span>
+              {[1, 2, 3].map((card) => (
+                <TeamCardSkeleton key={card} />
+              ))}
             </div>
           ) : loadError ? (
             <ErrorState
@@ -902,7 +908,7 @@ export default function TeamListPage() {
               }
             />
           ) : sortedTeams.length > 0 ? (
-            <div className="grid grid-cols-1 justify-items-center gap-x-[64px] gap-y-[40px] px-5 max-md:gap-y-6 min-[1004px]:grid-cols-2 min-[1280px]:grid-cols-3 md:px-[40px]">
+            <div className={teamGridClassName}>
               {sortedTeams.map((team) => (
                 <TeamCard
                   key={team.id}
