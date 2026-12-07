@@ -16,9 +16,27 @@ SceneSpect는 공개 전 영상과 음성의 심의가 필요한 구간을 팀�
 
 ## 기술 스택
 
-- **웹 앱** — React 19, TypeScript, Vite, React Router, Tailwind CSS
-- **소개 페이지** — Three.js, React Three Fiber, GSAP, Lenis
-- **배포** — GitHub Actions, Docker Compose, Nginx
+### 웹 앱
+
+![React 19](https://img.shields.io/badge/React_19-61DAFB?style=for-the-badge&logo=react&logoColor=20232A)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![React Router](https://img.shields.io/badge/React_Router-CA4245?style=for-the-badge&logo=reactrouter&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![Axios](https://img.shields.io/badge/Axios-5A29E4?style=for-the-badge&logo=axios&logoColor=white)
+
+### 소개 페이지
+
+![Three.js](https://img.shields.io/badge/Three.js-000000?style=for-the-badge&logo=threedotjs&logoColor=white)
+![React Three Fiber](https://img.shields.io/badge/React_Three_Fiber-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![GSAP](https://raw.githubusercontent.com/injisung0818-spec/injisung0818-spec/01662475aef3ff1b4f1b88798e12b1ae0386c51e/assets/gsap-badge-v4.svg)
+![Lenis](https://raw.githubusercontent.com/injisung0818-spec/injisung0818-spec/01662475aef3ff1b4f1b88798e12b1ae0386c51e/assets/lenis-badge-v3.svg)
+
+### 배포
+
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker_Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![Nginx](https://img.shields.io/badge/Nginx-009639?style=for-the-badge&logo=nginx&logoColor=white)
 
 ## 로컬 실행
 
