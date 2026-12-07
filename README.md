@@ -18,25 +18,25 @@ SceneSpect는 공개 전 영상과 음성의 심의가 필요한 구간을 팀�
 
 ### 웹 앱
 
+![React Router](https://img.shields.io/badge/React_Router-CA4245?style=for-the-badge&logo=reactrouter&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
 ![React 19](https://img.shields.io/badge/React_19-61DAFB?style=for-the-badge&logo=react&logoColor=20232A)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
-![React Router](https://img.shields.io/badge/React_Router-CA4245?style=for-the-badge&logo=reactrouter&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
 ![Axios](https://img.shields.io/badge/Axios-5A29E4?style=for-the-badge&logo=axios&logoColor=white)
 
 ### 소개 페이지
 
-![Three.js](https://img.shields.io/badge/Three.js-000000?style=for-the-badge&logo=threedotjs&logoColor=white)
-![React Three Fiber](https://img.shields.io/badge/React_Three_Fiber-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![GSAP](https://raw.githubusercontent.com/injisung0818-spec/injisung0818-spec/01662475aef3ff1b4f1b88798e12b1ae0386c51e/assets/gsap-badge-v4.svg)
 ![Lenis](https://raw.githubusercontent.com/injisung0818-spec/injisung0818-spec/01662475aef3ff1b4f1b88798e12b1ae0386c51e/assets/lenis-badge-v3.svg)
+![GSAP](https://raw.githubusercontent.com/injisung0818-spec/injisung0818-spec/01662475aef3ff1b4f1b88798e12b1ae0386c51e/assets/gsap-badge-v4.svg)
+![React Three Fiber](https://img.shields.io/badge/React_Three_Fiber-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![Three.js](https://img.shields.io/badge/Three.js-000000?style=for-the-badge&logo=threedotjs&logoColor=white)
 
 ### 배포
 
-![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
-![Docker Compose](https://img.shields.io/badge/Docker_Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![Nginx](https://img.shields.io/badge/Nginx-009639?style=for-the-badge&logo=nginx&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker_Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
 
 ## 로컬 실행
 
@@ -72,15 +72,45 @@ npm run dev
 | `npm run build`        | TypeScript 검사 후 배포용 파일을 `dist/`에 생성합니다. |
 | `npm run preview`      | 프로덕션 빌드를 로컬에서 확인합니다.                   |
 
-## 코드 구조
+## 파일 구조
 
-| 경로              | 역할                                                |
-| ----------------- | --------------------------------------------------- |
-| `src/pages/`      | 서비스 소개, 인증, 팀·프로젝트 관리, 영상 검토 화면 |
-| `src/components/` | 공통 UI와 기능별 컴포넌트                           |
-| `src/services/`   | 인증·팀·프로젝트·미디어 API 연동                    |
-| `src/dev/`        | 개발용 미리보기와 예제 데이터                       |
-| `tests/`          | API 오류 처리 테스트                                |
+```text
+SceneSpect-web/
+├── src/
+│   ├── assets/               # 로고, 아이콘, 이미지, 소개 영상
+│   ├── components/           # 공통 UI와 기능별 컴포넌트
+│   │   ├── auth/             # 로그인, 회원가입 UI
+│   │   ├── common/           # 버튼, 링크 등 공통 UI
+│   │   ├── feedback/         # 오류 메시지와 로딩 UI
+│   │   ├── intro/            # 서비스 소개 화면 컴포넌트
+│   │   ├── layout/           # 헤더와 테마 설정
+│   │   ├── media/            # 공통 영상 재생 컨트롤
+│   │   ├── project/          # 프로젝트 카드와 생성 UI
+│   │   ├── project-settings/ # 프로젝트 설정 UI
+│   │   ├── project-work/     # 영상 플레이어, 이슈, 댓글, 버전 UI
+│   │   ├── settings/         # 프로필 편집과 개인 설정 UI
+│   │   └── team/             # 팀 관리와 초대 UI
+│   ├── dev/                  # 개발용 미리보기와 예제 데이터
+│   ├── hooks/                # 내비게이션의 인증 상태 처리
+│   ├── pages/                # 소개, 인증, 팀·프로젝트 관리, 영상 검토 화면
+│   ├── services/             # 인증·팀·프로젝트·미디어 API 연동
+│   ├── App.tsx               # 페이지 라우팅
+│   ├── index.css             # 전역 스타일
+│   └── main.tsx              # React 진입점
+├── public/                   # 폰트, 튜토리얼 영상, 3D 모델 등 정적 파일
+├── tests/                    # API 오류 처리 테스트
+├── docs/                     # 컴포넌트 규칙과 오류 상태 문서
+├── deploy/                   # Nginx 배포 설정
+├── .github/
+│   └── workflows/            # GitHub Actions 검사 및 배포 작업
+├── .env.example              # 환경 변수 예시
+├── components-preview.html   # 개발용 컴포넌트 미리보기 진입점
+├── compose.yaml              # Docker Compose 설정
+├── Dockerfile                # 컨테이너 이미지 빌드 설정
+├── index.html                # 웹 앱 HTML 진입점
+├── package.json              # 의존성 및 npm 명령어
+└── vite.config.ts            # Vite 및 개발 API 프록시 설정
+```
 
 ## 개발 및 배포 문서
 
