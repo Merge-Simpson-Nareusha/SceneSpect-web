@@ -2,6 +2,7 @@ import {
   useEffect,
   useId,
   useMemo,
+  useReducer,
   useRef,
   useState,
   type ChangeEvent,
@@ -21,7 +22,14 @@ import {
   VersionRow,
 } from '../components/project-work'
 import IssueCommentThread from '../components/project-work/IssueCommentThread'
+import IssuePositionOverlay from '../components/project-work/IssuePositionOverlay'
+import {
+  isCommentAtTime,
+  isCommentPosition,
+  positionPickerReducer,
+} from '../components/project-work/issuePositions'
 import IssueRow from '../components/project-work/IssueRow'
+import PositionIcon from '../components/project-work/PositionIcon'
 import ReviewActions from '../components/project-work/ReviewActions'
 import ReviewPlayerControls from '../components/project-work/ReviewPlayerControls'
 import playerStyles from '../components/project-work/ReviewPlayer.module.css'
@@ -39,6 +47,7 @@ import {
   updateProjectIssue,
   type ApiIssueComment,
   type ApiProjectIssue,
+  type CommentPosition,
 } from '../services/projectIssues'
 import {
   createProjectVersion,
@@ -78,6 +87,7 @@ export type ReviewIssue = {
   ownerId: string
   commentCount: number
   comments?: ApiIssueComment[]
+  position?: CommentPosition | null
 }
 
 const toReviewIssue = (issue: ApiProjectIssue): ReviewIssue => ({
@@ -86,6 +96,7 @@ const toReviewIssue = (issue: ApiProjectIssue): ReviewIssue => ({
   description: issue.description,
   time: issue.startMs === null ? null : issue.startMs / 1000,
   endMs: issue.endMs,
+  position: isCommentPosition(issue.position) ? issue.position : null,
   author: issue.authorNickname,
   ownerId: issue.createdBy,
   commentCount: issue.commentCount,
@@ -184,11 +195,17 @@ export default function ProjectWorkPage({
   const videoRef = useRef<HTMLVideoElement>(null)
   const playerRef = useRef<HTMLElement>(null)
   const issueEditInputRef = useRef<HTMLInputElement>(null)
+  const positionButtonRef = useRef<HTMLButtonElement>(null)
   const nextId = useRef(0)
   const localVideoSelected = useRef(false)
   const tabId = useId()
   const [video, setVideo] = useState<LocalVideo | null>(initialVideo ?? null)
-  const [videoFrame, setVideoFrame] = useState<{ url: string; ratio: string } | null>(null)
+  const [videoFrame, setVideoFrame] = useState<{
+    url: string
+    width: number
+    height: number
+  } | null>(null)
+  const frame = videoFrame?.url === video?.url ? videoFrame : null
   const [project, setProject] = useState(initialProject)
   const [serverProject, setServerProject] = useState<ApiProject | null>(null)
   const [teamAvatars, setTeamAvatars] = useState<{
@@ -275,6 +292,26 @@ export default function ProjectWorkPage({
   const [issueDraftTime, setIssueDraftTime] = useState<number | null>(null)
   const [issueTitle, setIssueTitle] = useState('')
   const [issueError, setIssueError] = useState('')
+  const [positionsVisible, setPositionsVisible] = useState(false)
+  const [positionPicker, dispatchPositionPicker] = useReducer(positionPickerReducer, null)
+  const pickingPosition = activeTab === 'issues' && issueFormOpen && positionPicker !== null
+  const positionSelection = positionPicker?.selection ?? null
+  const positionPickingDisabled = !frame || reviewSaving || revisionSaving
+  const cancelPositionPicker = () => {
+    dispatchPositionPicker({ type: 'cancel' })
+    positionButtonRef.current?.focus({ preventScroll: true })
+  }
+  useEffect(() => {
+    if (!pickingPosition || reviewSaving) return
+    const handleEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented) return
+      event.preventDefault()
+      dispatchPositionPicker({ type: 'cancel' })
+      positionButtonRef.current?.focus({ preventScroll: true })
+    }
+    document.addEventListener('keydown', handleEscape)
+    return () => document.removeEventListener('keydown', handleEscape)
+  }, [pickingPosition, reviewSaving])
   const [issueEditor, setIssueEditor] = useState<{
     id: string
     placement: 'card' | 'detail'
@@ -303,6 +340,13 @@ export default function ProjectWorkPage({
     }
     return groups
   }, [issues])
+  const visiblePositionIssues = positionsVisible
+    ? issues.flatMap((issue) =>
+        issue.time !== null && isCommentAtTime(issue.time, currentTime) && isCommentPosition(issue.position)
+          ? [{ ...issue, position: issue.position, timeLabel: formatTime(issue.time) }]
+          : [],
+      )
+    : []
   const author = user?.nickname?.trim() || '나'
   const ownerId = user?.id || 'local'
   const playedPercent =
@@ -760,6 +804,7 @@ export default function ProjectWorkPage({
     setSelectedIssueId(null)
     setIssueFormOpen(false)
     setIssueDraftTime(null)
+    dispatchPositionPicker({ type: 'cancel' })
     setIssueTitle('')
     setIssueError('')
     setIssueEditor(null)
@@ -820,10 +865,10 @@ export default function ProjectWorkPage({
     setPlaying(false)
     setCurrentTime(0)
     setError('')
-    setLocalIssues([])
     setSelectedIssueId(null)
     setIssueFormOpen(false)
     setIssueDraftTime(null)
+    dispatchPositionPicker({ type: 'cancel' })
     setIssueTitle('')
     setIssueError('')
     setIssueEditor(null)
@@ -976,7 +1021,13 @@ export default function ProjectWorkPage({
     if (savingReview.current) return
     setSelectedIssueId(issue.id)
     setIssueEditor(null)
-    if (issue.time !== null) seekTo(issue.time)
+    if (issue.time === null) return
+    if (isCommentPosition(issue.position)) {
+      videoRef.current?.pause()
+      setPositionsVisible(true)
+      setActiveTab('issues')
+    }
+    seekTo(issue.time)
   }
 
   const addIssue = () => {
@@ -986,24 +1037,28 @@ export default function ProjectWorkPage({
       return
     }
     if (!video || issueDraftTime === null || !Number.isFinite(duration) || duration <= 0) return
-    const time = Math.min(issueDraftTime, duration)
+    if (positionPicker && !positionSelection) return
+    const time = Math.min(positionSelection?.time ?? issueDraftTime, duration)
     void saveReviewChange(async () => {
       let issue: ReviewIssue
-      if (serverBacked && projectId && issueVersionId) {
+      if (serverBacked) {
+        if (!projectId || !issueVersionId) return
         const response = await createVersionIssue(projectId, issueVersionId, {
           title,
           startMs: Math.round(time * 1000),
+          position: positionSelection?.position,
         })
         issue = { ...toReviewIssue(response.issue), comments: [] }
       } else {
         issue = {
-          id: String(++nextId.current),
+          id: `local-${++nextId.current}`,
           time,
           title,
           author,
           ownerId,
           commentCount: 0,
           comments: [],
+          ...(positionSelection ? { position: positionSelection.position } : {}),
         }
       }
       setIssues((previous) => [...previous, issue].sort(byIssueTime))
@@ -1012,7 +1067,13 @@ export default function ProjectWorkPage({
       setIssueError('')
       setIssueFormOpen(false)
       setIssueDraftTime(null)
+      dispatchPositionPicker({ type: 'cancel' })
       setIssueEditor(null)
+      if (issue.position && issue.time !== null) {
+        videoRef.current?.pause()
+        seekTo(issue.time)
+        setPositionsVisible(true)
+      }
     }, '이슈를 등록하지 못했습니다.')
   }
 
@@ -1253,11 +1314,7 @@ export default function ProjectWorkPage({
             >
               <div
                 className={`${playerStyles.viewport} relative flex aspect-video w-full items-center justify-center`}
-                style={
-                  video && videoFrame?.url === video.url
-                    ? { aspectRatio: videoFrame.ratio }
-                    : undefined
-                }
+                style={frame ? { aspectRatio: `${frame.width} / ${frame.height}` } : undefined}
               >
                 {video ? (
                   <video
@@ -1271,18 +1328,20 @@ export default function ProjectWorkPage({
                       const { duration, videoWidth, videoHeight } = event.currentTarget
                       setDuration(duration)
                       if (videoWidth > 0 && videoHeight > 0) {
-                        setVideoFrame({ url: video.url, ratio: `${videoWidth} / ${videoHeight}` })
+                        setVideoFrame({ url: video.url, width: videoWidth, height: videoHeight })
                       }
                     }}
                     onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
                     onPlay={() => setPlaying(true)}
                     onPause={() => setPlaying(false)}
                     onEnded={() => setPlaying(false)}
-                    onError={() =>
+                    onError={() => {
+                      setVideoFrame(null)
+                      dispatchPositionPicker({ type: 'cancel' })
                       setError(
                         '이 영상은 브라우저에서 재생할 수 없습니다. 다른 파일을 선택해 주세요.',
                       )
-                    }
+                    }}
                   >
                     브라우저에서 영상을 재생할 수 없습니다.
                   </video>
@@ -1308,6 +1367,32 @@ export default function ProjectWorkPage({
                     </button>
                   </div>
                 )}
+                {video && (
+                  <IssuePositionOverlay
+                    key={`positions-${video.url}`}
+                    frame={frame}
+                    issues={visiblePositionIssues}
+                    avatarFor={avatarFor}
+                    selectedId={selectedIssueId}
+                    picking={pickingPosition}
+                    draftPosition={
+                      positionSelection && isCommentAtTime(positionSelection.time, currentTime)
+                        ? positionSelection.position
+                        : null
+                    }
+                    onPick={(position) => {
+                      if (savingReview.current) return
+                      dispatchPositionPicker({
+                        type: 'select',
+                        selection: { time: videoRef.current?.currentTime ?? currentTime, position },
+                      })
+                    }}
+                    onSelect={(id) => {
+                      const issue = issues.find((item) => item.id === id)
+                      if (issue) selectIssue(issue)
+                    }}
+                  />
+                )}
               </div>
               {video && (
                 <div className="pt-2">
@@ -1332,6 +1417,7 @@ export default function ProjectWorkPage({
                         return null
                       const selectedIndex = group.findIndex((issue) => issue.id === selectedIssueId)
                       const nextIssue = group[(selectedIndex + 1) % group.length]
+                      const hasPosition = group.some((issue) => isCommentPosition(issue.position))
                       const timecode = formatTime(markerTime)
                       const markerPercent = Math.min(
                         100,
@@ -1349,15 +1435,24 @@ export default function ProjectWorkPage({
                           type="button"
                           onClick={() => selectIssue(nextIssue)}
                           aria-label={
-                            group.length === 1
+                            (group.length === 1
                               ? `${timecode} ${group[0].title} 이슈로 이동`
-                              : `${timecode} 이슈 ${group.length}개, 누를 때마다 다음 이슈로 이동`
+                              : `${timecode} 이슈 ${group.length}개, 누를 때마다 다음 이슈로 이동`) +
+                            (hasPosition ? ', 좌표 코멘트 포함' : '')
                           }
                           style={{
                             left: `calc(${markerPercent}% + ${6 - markerPercent * 0.12}px)`,
                           }}
                           className={`group absolute bottom-[7px] z-10 size-6 -translate-x-1/2 rounded-[4px] hover:z-20 focus-visible:z-20 ${commonStyles.focus}`}
                         >
+                          {hasPosition && (
+                            <span
+                              title="좌표 코멘트"
+                              className="absolute -top-1.5 left-1/2 -translate-x-1/2 text-[var(--theme-focus,#2563eb)] group-hover:opacity-0 group-focus-visible:opacity-0"
+                            >
+                              <PositionIcon className="size-3.5" />
+                            </span>
+                          )}
                           <span
                             ref={measureIssueMarker}
                             aria-hidden="true"
@@ -1373,6 +1468,9 @@ export default function ProjectWorkPage({
                                     <span className="mr-1 font-semibold">{index + 1}.</span>
                                   )}
                                   {issue.title}
+                                  {isCommentPosition(issue.position) && (
+                                    <PositionIcon className="ml-1 inline size-3.5 text-[var(--theme-link,#2563eb)]" />
+                                  )}
                                 </span>
                               ))}
                               {group.length > 3 && (
@@ -1392,9 +1490,12 @@ export default function ProjectWorkPage({
                       videoRef={videoRef}
                       playing={playing}
                       fullscreen={isPlayerFullscreen}
+                      pickingPosition={pickingPosition}
+                      positionsVisible={positionsVisible}
                       timeLabel={`${formatTime(currentTime)} / ${formatTime(duration)}`}
                       onPlayback={() => void togglePlayback()}
                       onFullscreen={() => void toggleFullscreen()}
+                      onTogglePositions={() => setPositionsVisible((visible) => !visible)}
                     />
                   </div>
                 </div>
@@ -1496,6 +1597,7 @@ export default function ProjectWorkPage({
                     onClick={() => {
                       videoRef.current?.pause()
                       setIssueDraftTime(videoRef.current?.currentTime ?? currentTime)
+                      dispatchPositionPicker({ type: 'cancel' })
                       setIssueFormOpen(true)
                       setIssueError('')
                     }}
@@ -1515,7 +1617,7 @@ export default function ProjectWorkPage({
                         htmlFor={`${tabId}-issue-title`}
                         className="block text-[13px] font-semibold"
                       >
-                        {formatTime(issueDraftTime ?? currentTime)} 이슈 제목
+                        {formatTime(positionSelection?.time ?? issueDraftTime ?? currentTime)} 이슈 제목
                       </label>
                       <input
                         id={`${tabId}-issue-title`}
@@ -1535,6 +1637,52 @@ export default function ProjectWorkPage({
                           {issueError}
                         </p>
                       )}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          ref={positionButtonRef}
+                          type="button"
+                          disabled={positionPickingDisabled}
+                          aria-pressed={pickingPosition}
+                          aria-describedby={
+                            pickingPosition || !serverBacked ? `${tabId}-position-help` : undefined
+                          }
+                          onClick={() => {
+                            videoRef.current?.pause()
+                            dispatchPositionPicker({ type: 'start' })
+                          }}
+                          className={`inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--theme-border,#e3e6eb)] px-2.5 py-1.5 text-[13px] text-[var(--theme-link,#2563eb)] hover:border-[var(--theme-focus,#2563eb)] aria-pressed:bg-[var(--theme-selected,#eff5ff)] disabled:opacity-60 ${commonStyles.focus}`}
+                        >
+                          <PositionIcon crosshair />
+                          좌표 지정
+                        </button>
+                        {pickingPosition && (
+                          <button
+                            type="button"
+                            disabled={reviewSaving}
+                            onClick={cancelPositionPicker}
+                            className={`rounded-[8px] px-2 py-1.5 text-[13px] text-[var(--theme-muted,#6b7280)] hover:underline disabled:opacity-60 ${commonStyles.focus}`}
+                          >
+                            좌표 지정 취소
+                          </button>
+                        )}
+                      </div>
+                      {(pickingPosition || !serverBacked) && (
+                        <p
+                          id={`${tabId}-position-help`}
+                          aria-live="polite"
+                          className="text-[12px] text-[var(--theme-muted,#6b7280)]"
+                        >
+                          {pickingPosition && (
+                            <span className="block">
+                              {positionSelection
+                                ? '영상에서 좌표를 다시 지정할 수 있습니다.'
+                                : '영상에서 표시할 위치를 선택해 주세요.'}
+                            </span>
+                          )}
+                          {!serverBacked &&
+                            '좌표 이슈는 현재 화면에만 표시되며 새로고침하면 사라집니다.'}
+                        </p>
+                      )}
                       <div className="flex justify-end gap-2">
                         <button
                           type="button"
@@ -1542,6 +1690,7 @@ export default function ProjectWorkPage({
                           onClick={() => {
                             setIssueFormOpen(false)
                             setIssueDraftTime(null)
+                            dispatchPositionPicker({ type: 'cancel' })
                             setIssueTitle('')
                             setIssueError('')
                           }}
@@ -1551,8 +1700,8 @@ export default function ProjectWorkPage({
                         </button>
                         <button
                           type="submit"
-                          disabled={reviewSaving || revisionSaving}
-                          className={`rounded-[8px] bg-[#2563eb] px-3 py-2 text-[13px] font-semibold text-white ${commonStyles.focus}`}
+                          disabled={reviewSaving || revisionSaving || (pickingPosition && !positionSelection)}
+                          className={`rounded-[8px] bg-[#2563eb] px-3 py-2 text-[13px] font-semibold text-white disabled:opacity-60 ${commonStyles.focus}`}
                         >
                           추가
                         </button>
@@ -1594,6 +1743,7 @@ export default function ProjectWorkPage({
                             author={issue.author}
                             avatarUrl={avatarFor(issue.ownerId)}
                             commentCount={issue.commentCount}
+                            hasPosition={isCommentPosition(issue.position)}
                             selected={selectedIssueId === issue.id}
                             editor={
                               editingInCard && (

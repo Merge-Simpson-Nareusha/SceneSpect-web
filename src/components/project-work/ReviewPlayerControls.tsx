@@ -1,13 +1,17 @@
 import { useEffect, useState, type RefObject } from 'react'
 import { commonStyles } from '../common/styles'
+import PositionIcon from './PositionIcon'
 
 type ReviewPlayerControlsProps = {
   videoRef: RefObject<HTMLVideoElement | null>
   playing: boolean
   fullscreen: boolean
+  pickingPosition: boolean
+  positionsVisible: boolean
   timeLabel: string
   onPlayback: () => void
   onFullscreen: () => void
+  onTogglePositions: () => void
 }
 
 const playbackRates = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
@@ -18,9 +22,12 @@ export default function ReviewPlayerControls({
   videoRef,
   playing,
   fullscreen,
+  pickingPosition,
+  positionsVisible,
   timeLabel,
   onPlayback,
   onFullscreen,
+  onTogglePositions,
 }: ReviewPlayerControlsProps) {
   const [volume, setVolume] = useState(1)
   const [muted, setMuted] = useState(false)
@@ -43,6 +50,7 @@ export default function ReviewPlayerControls({
   }, [videoRef])
 
   const silent = muted || volume === 0
+  const positionLabel = positionsVisible ? '좌표 숨기기' : '좌표 표시'
 
   return (
     <div className="flex min-h-[48px] items-center justify-between gap-1 pb-1 text-[12px] sm:gap-3">
@@ -50,8 +58,9 @@ export default function ReviewPlayerControls({
         <button
           type="button"
           onClick={onPlayback}
+          disabled={pickingPosition}
           aria-label={playing ? '영상 일시정지' : '영상 재생'}
-          className={controlButton}
+          className={`${controlButton} disabled:opacity-50`}
         >
           <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className="size-[19px]">
             {playing ? (
@@ -126,6 +135,16 @@ export default function ReviewPlayerControls({
             </option>
           ))}
         </select>
+        <button
+          type="button"
+          aria-label={positionLabel}
+          aria-pressed={positionsVisible}
+          title={positionLabel}
+          onClick={onTogglePositions}
+          className={`${controlButton} aria-pressed:bg-[var(--theme-focus,#2563eb)]`}
+        >
+          <PositionIcon className="size-[19px]" />
+        </button>
         <button
           type="button"
           onClick={onFullscreen}

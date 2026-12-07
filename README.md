@@ -61,13 +61,15 @@ npm run dev
 
 - [전체 화면 미리보기](http://localhost:5173/components-preview.html?preview=pages)에서 예제 데이터로 화면을 확인할 수 있습니다.
 - [프로젝트 검토 컴포넌트](http://localhost:5173/components-preview.html?preview=work)와 [오류 화면](http://localhost:5173/components-preview.html?preview=errors)을 따로 확인할 수 있습니다.
+- [좌표 이슈 미리보기](http://localhost:5173/components-preview.html?preview=pages#/projects/work?project=intro)에서 `오프닝 자막` 이슈를 선택하면 영상 위 마커를 확인할 수 있습니다. [로컬 영상 검토](http://localhost:5173/projects/work)에서는 직접 연 영상에 마커를 추가할 수 있습니다. 작성한 좌표 이슈는 현재 화면에서만 유지됩니다.
+- 서버 프로젝트에서는 좌표 이슈를 영상 버전과 재생 시점에 연결해 저장합니다. 영상 버전별 이슈 API는 실제 영상 영역 기준의 0~1 상대 좌표를 `position`으로 받습니다.
 
 ### 개발 명령어
 
 | 명령어                 | 설명                                                   |
 | ---------------------- | ------------------------------------------------------ |
 | `npm run lint`         | ESLint로 코드를 검사합니다.                            |
-| `npm test`             | API 오류 처리 테스트를 실행합니다.                     |
+| `npm test`             | API 오류 처리와 영상 좌표 테스트를 실행합니다.          |
 | `npm run format:check` | Prettier 포맷을 검사합니다.                            |
 | `npm run build`        | TypeScript 검사 후 배포용 파일을 `dist/`에 생성합니다. |
 | `npm run preview`      | 프로덕션 빌드를 로컬에서 확인합니다.                   |
