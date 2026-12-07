@@ -18,6 +18,7 @@ import MyPage from './pages/MyPage'
 import PersonalSettingsPage from './pages/PersonalSettingsPage'
 import { changeAccountPassword } from './services/auth'
 import DisplayThemeSync from './components/layout/DisplayThemeSync'
+import PageMetadata from './components/layout/PageMetadata'
 import SiteScrollbar from './components/layout/SiteScrollbar'
 import { teamInvitationPath } from './services/pendingTeamInvitation'
 import ErrorPage from './pages/ErrorPage'
@@ -87,6 +88,7 @@ function AppRoutes() {
 function App() {
   return (
     <BrowserRouter>
+      <PageMetadata />
       <DisplayThemeSync />
       <main id="site-page-content" className="min-h-svh">
         <AppRoutes />
