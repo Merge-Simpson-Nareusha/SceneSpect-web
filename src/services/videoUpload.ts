@@ -24,7 +24,7 @@ export type VideoUploadOptions = {
 
 const uploadPath = '/api/v1/media/videos/uploads'
 const maxRetries = 3
-const concurrentChunks = 3
+const concurrentChunks = 10
 const statusTimeout = 30_000
 const transferTimeout = 600_000
 
