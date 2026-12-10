@@ -18,15 +18,27 @@ const sampleUser = {
 function PreviewContent() {
   const [params] = useSearchParams()
   const [message, setMessage] = useState('')
+  const [withdrawn, setWithdrawn] = useState(false)
+  const [withdrawalFailed, setWithdrawalFailed] = useState(false)
+
+  const previewWithdrawal = async () => {
+    if (params.has('withdrawalError') && !withdrawalFailed) {
+      setWithdrawalFailed(true)
+      throw new Error('회원탈퇴 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.')
+    }
+    setWithdrawn(true)
+    setMessage('미리보기에서 회원탈퇴를 완료했습니다.')
+  }
 
   return (
     <main>
       <PersonalSettingsView
         section={params.get('section') ?? undefined}
-        user={sampleUser}
+        user={withdrawn ? null : sampleUser}
         links={previewLinks}
         homeHref="?preview=settings"
         onLogout={() => setMessage('샘플 계정으로 미리보기 중입니다.')}
+        onWithdrawAccount={previewWithdrawal}
       />
       <div role="status" className="fixed right-5 bottom-5 z-20">
         {message && (

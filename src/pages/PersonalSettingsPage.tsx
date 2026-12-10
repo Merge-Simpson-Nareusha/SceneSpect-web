@@ -7,6 +7,7 @@ import ProfileImageEditor, {
   type SaveProfileImage,
 } from '../components/settings/ProfileImageEditor'
 import TermDetailsDialog from '../components/auth/TermDetailsDialog'
+import AccountWithdrawalDialog from '../components/settings/AccountWithdrawalDialog'
 import {
   SettingsItem,
   SettingsSectionHeading,
@@ -103,13 +104,17 @@ function AccountSettings({
   myPagePath,
   passwordHref,
   onLogout,
+  onWithdrawAccount,
 }: {
   theme: SettingsTheme
   links: SettingsLinks
   myPagePath?: string
   passwordHref?: string
   onLogout?: () => void
+  onWithdrawAccount?: () => Promise<void>
 }) {
+  const [withdrawalOpen, setWithdrawalOpen] = useState(false)
+
   return (
     <>
       <SettingsGroup
@@ -174,7 +179,25 @@ function AccountSettings({
           actionLabel="로그아웃"
           onAction={onLogout}
         />
+        {onLogout && (
+          <SettingsItem
+            title="회원탈퇴"
+            description={
+              onWithdrawAccount
+                ? 'SceneSpect 계정을 탈퇴합니다.'
+                : '현재 회원탈퇴 기능을 이용할 수 없습니다.'
+            }
+            actionLabel="탈퇴"
+            onAction={onWithdrawAccount ? () => setWithdrawalOpen(true) : undefined}
+          />
+        )}
       </SettingsGroup>
+      {withdrawalOpen && onWithdrawAccount && (
+        <AccountWithdrawalDialog
+          onWithdraw={onWithdrawAccount}
+          onClose={() => setWithdrawalOpen(false)}
+        />
+      )}
     </>
   )
 }
@@ -492,6 +515,7 @@ export function PersonalSettingsView({
   passwordHref,
   teamsHref,
   onLogout,
+  onWithdrawAccount,
   profileActions,
   accountStatus,
   onSaveTheme,
@@ -508,6 +532,7 @@ export function PersonalSettingsView({
   passwordHref?: string
   teamsHref?: string
   onLogout: () => void
+  onWithdrawAccount?: () => Promise<void>
   profileActions?: ProfileActions
   accountStatus?: ReactNode
   onSaveTheme?: (theme: SettingsTheme) => Promise<void>
@@ -604,6 +629,7 @@ export function PersonalSettingsView({
               myPagePath={myPagePath}
               passwordHref={passwordHref}
               onLogout={user ? onLogout : undefined}
+              onWithdrawAccount={user ? onWithdrawAccount : undefined}
             />
           )}
           {section === 'profile' && (
