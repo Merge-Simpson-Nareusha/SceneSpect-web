@@ -8,6 +8,7 @@ import {
   useState,
   type CSSProperties,
 } from 'react'
+import { preload } from 'react-dom'
 import { Navigate, useLocation } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import { SIGNED_IN_NAVIGATION_LINKS } from '../components/layout/navigationLinks'
@@ -40,6 +41,7 @@ import galleryForest from '../assets/intro/gallery-forest-canopy.webp'
 import galleryPath from '../assets/intro/gallery-winding-path.webp'
 import galleryPortrait from '../assets/intro/gallery-monochrome-portrait.webp'
 import galleryCloseup from '../assets/intro/gallery-monochrome-closeup.webp'
+import heroWordmark from '../assets/logos/scenespect-logo-wordmark.svg'
 import 'lenis/dist/lenis.css'
 import './IntroPage.css'
 
@@ -86,6 +88,8 @@ function RevealText({ text }: { text: string }) {
 }
 
 export default function IntroPage() {
+  preload(heroWordmark, { as: 'image', fetchPriority: 'high' })
+
   const { user, ready, signOut } = useNavigationAuth()
   const { hash } = useLocation()
 
