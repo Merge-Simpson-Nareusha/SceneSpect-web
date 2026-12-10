@@ -1,4 +1,5 @@
 import { resolveMediaResourceUrl } from './mediaUrl'
+import { isTailnetHost } from './apiOrigin'
 import { ApiError } from './errors'
 export { ApiError, getApiErrorKind, getApiErrorMessage, getApiErrorStatus } from './errors'
 
@@ -12,9 +13,16 @@ type FetchOptions = Omit<RequestInit, 'body'> & { body?: unknown }
 
 type TokenResponse = { accessToken: string }
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
-const MEDIA_BASE_URL = (import.meta.env.VITE_MEDIA_BASE_URL ?? API_BASE_URL).replace(/\/+$/, '')
-export const API_ROOT = import.meta.env.DEV ? '/api' : `${API_BASE_URL}/api`
+// tailnet 접속은 웹 nginx가 /api, /media를 백엔드로 직접 전달하므로 같은 출처를 사용합니다.
+const SAME_ORIGIN_API = typeof window !== 'undefined' && isTailnetHost(window.location.hostname)
+const API_BASE_URL = SAME_ORIGIN_API
+  ? ''
+  : (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
+const MEDIA_BASE_URL = SAME_ORIGIN_API
+  ? ''
+  : (import.meta.env.VITE_MEDIA_BASE_URL ?? API_BASE_URL).replace(/\/+$/, '')
+const API_CONFIGURED = Boolean(API_BASE_URL) || SAME_ORIGIN_API || import.meta.env.DEV
+export const API_ROOT = import.meta.env.DEV || SAME_ORIGIN_API ? '/api' : `${API_BASE_URL}/api`
 const SIGNED_OUT_KEY = 'scenespect.signedOut'
 const SESSION_PATHS = new Set([
   '/v1/auth/login',
@@ -57,7 +65,7 @@ async function refreshAccessToken(): Promise<string | null> {
 
   const version = sessionVersion
   refreshRequest = (async () => {
-    if (!API_BASE_URL && !import.meta.env.DEV) {
+    if (!API_CONFIGURED) {
       throw new ApiError('API 주소가 설정되지 않았습니다.', 0)
     }
 
@@ -125,7 +133,7 @@ async function sendRequest(path: string, options: FetchOptions, token?: string |
 
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const { authenticated = true, retryAuthentication = true, ...fetchOptions } = options
-  if (!API_BASE_URL && !import.meta.env.DEV) {
+  if (!API_CONFIGURED) {
     throw new ApiError('API 주소가 설정되지 않았습니다.', 0)
   }
 
