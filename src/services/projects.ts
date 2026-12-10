@@ -1,5 +1,7 @@
 import { apiRequest, resolveApiResourceUrl } from './api'
 
+export { uploadProjectVideo, type VideoUploadOptions } from './videoUpload'
+
 export type ProjectVisibility = 'TEAM' | 'SELECTED'
 export type ApiProjectStatus = 'IN_PROGRESS' | 'PAUSED' | 'COMPLETED'
 
@@ -121,18 +123,6 @@ export function saveVersionChecklist(
   return apiRequest<{ items: ApiChecklistItem[] }>(
     `/api/v1/projects/${encodeURIComponent(projectId)}/versions/${encodeURIComponent(versionId)}/checklist`,
     { method: 'PUT', body: { items } },
-  )
-}
-
-export function uploadProjectVideo(file: File) {
-  const body = new FormData()
-  body.append('file', file)
-  return apiRequest<{ url: string; fileName: string; sizeBytes?: number; contentType?: string }>(
-    '/api/v1/media/videos',
-    {
-      method: 'POST',
-      body,
-    },
   )
 }
 
