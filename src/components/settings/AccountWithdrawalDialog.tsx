@@ -38,7 +38,7 @@ export default function AccountWithdrawalDialog({
     } catch (reason) {
       setError(
         getApiErrorStatus(reason) === 409
-          ? '팀 리더 권한을 다른 팀원에게 위임한 뒤 탈퇴해 주세요.'
+          ? '다른 팀원이 있는 팀의 리더 권한을 위임한 뒤 탈퇴해 주세요.'
           : getApiErrorMessage(reason, '회원탈퇴 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.'),
       )
       return
@@ -65,7 +65,7 @@ export default function AccountWithdrawalDialog({
       </h2>
       <p id={descriptionId} className="mt-3 text-sm leading-6 text-[var(--theme-muted,#6e7887)]">
         탈퇴하면 계정 정보와 로그인 수단이 정리되며, 팀 자료의 작성 이력은 유지됩니다.
-        팀 리더라면 다른 팀원에게 리더 권한을 먼저 위임해 주세요.
+        다른 팀원이 있는 팀의 리더는 먼저 권한을 위임해야 합니다. 혼자 있는 팀이라면 바로 탈퇴할 수 있습니다.
       </p>
       {error && (
         <p role="alert" className="mt-3 text-sm text-[var(--theme-danger,#b42318)]">
