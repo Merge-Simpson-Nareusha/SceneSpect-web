@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { getApiErrorMessage, getApiErrorStatus } from '../../services/errors'
 import { commonStyles } from '../common/styles'
 
 export default function AccountWithdrawalDialog({
@@ -36,9 +37,9 @@ export default function AccountWithdrawalDialog({
       await onWithdraw()
     } catch (reason) {
       setError(
-        reason instanceof Error && reason.message.trim()
-          ? reason.message
-          : '회원탈퇴 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.',
+        getApiErrorStatus(reason) === 409
+          ? '팀 리더 권한을 다른 팀원에게 위임한 뒤 탈퇴해 주세요.'
+          : getApiErrorMessage(reason, '회원탈퇴 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.'),
       )
       return
     } finally {
@@ -60,10 +61,11 @@ export default function AccountWithdrawalDialog({
       className="m-auto max-h-[calc(100svh-32px)] w-[calc(100%-32px)] max-w-[440px] overflow-y-auto rounded-xl bg-[var(--theme-surface,#fff)] p-6 text-[var(--theme-text,#171a21)] shadow-xl backdrop:bg-black/50 sm:p-8"
     >
       <h2 id={titleId} className="text-xl font-semibold">
-        회원탈퇴 하시겠어요?
+        회원탈퇴를 진행할까요?
       </h2>
       <p id={descriptionId} className="mt-3 text-sm leading-6 text-[var(--theme-muted,#6e7887)]">
-        탈퇴하면 이 계정으로 로그인할 수 없습니다. 탈퇴를 진행하려면 아래 버튼을 눌러 주세요.
+        탈퇴하면 계정 정보와 로그인 수단이 정리되며, 팀 자료의 작성 이력은 유지됩니다.
+        팀 리더라면 다른 팀원에게 리더 권한을 먼저 위임해 주세요.
       </p>
       {error && (
         <p role="alert" className="mt-3 text-sm text-[var(--theme-danger,#b42318)]">

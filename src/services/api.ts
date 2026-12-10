@@ -29,6 +29,7 @@ const SESSION_PATHS = new Set([
   '/v1/auth/signup/terms',
   '/v1/auth/token/refresh',
   '/v1/auth/logout',
+  '/v1/auth/me',
   '/v1/auth/oauth/complete',
   '/v1/auth/oauth/complete/email/send',
   '/v1/auth/oauth/complete/email/verify',
