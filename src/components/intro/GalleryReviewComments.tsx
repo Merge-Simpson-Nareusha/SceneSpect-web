@@ -23,9 +23,11 @@ const timelinePosition = (seconds: number) => `${seconds / WORKSPACE_DURATION * 
 export default function GalleryReviewComments({
   ref,
   tutorialStage,
+  sceneMediaRequested,
 }: {
   ref: Ref<HTMLDivElement>
   tutorialStage: ReviewTutorialStage
+  sceneMediaRequested: boolean
 }) {
   return (
     <div ref={ref} className="intro-review">
@@ -60,7 +62,7 @@ export default function GalleryReviewComments({
           <div className="intro-review__workspace-player">
             <div className="intro-review__workspace-preview" data-workspace-player-preview>
               <div className="intro-review__workspace-studio" data-workspace-studio>
-                <ReviewTutorialPlayer stage={tutorialStage} />
+                <ReviewTutorialPlayer stage={tutorialStage} loadPreview={sceneMediaRequested} />
               </div>
             </div>
             <div

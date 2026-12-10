@@ -30,7 +30,14 @@ export type ReviewTutorialStage = 'inactive' | 'approaching' | 'active'
 
 const getTutorialSource = (tutorial: Tutorial) => `${import.meta.env.BASE_URL}tutorial-videos/${tutorial.file}`
 
-export default function ReviewTutorialPlayer({ stage }: { stage: ReviewTutorialStage }) {
+export default function ReviewTutorialPlayer({
+  stage,
+  loadPreview,
+}: {
+  stage: ReviewTutorialStage
+  loadPreview: boolean
+}) {
+  const preview = loadPreview ? teamCreateFirstFrame : undefined
   const dockVisible = stage === 'active'
   const displayRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -131,11 +138,11 @@ export default function ReviewTutorialPlayer({ stage }: { stage: ReviewTutorialS
       <div ref={displayRef} className="intro-review__workspace-display">
         <img
           className="intro-review__workspace-screen"
-          src={teamCreateFirstFrame}
+          src={preview}
           alt={dockVisible ? '' : '팀 생성 전 SceneSpect 내 팀 화면'}
           width={1280}
           height={720}
-          loading="lazy"
+          decoding="async"
         />
         <video
           ref={videoRef}
@@ -144,7 +151,7 @@ export default function ReviewTutorialPlayer({ stage }: { stage: ReviewTutorialS
           data-visible={dockVisible || undefined}
           aria-label={`${activeTutorial.label} 영상`}
           aria-hidden={!dockVisible}
-          poster={teamCreateFirstFrame}
+          poster={preview}
           preload={stage === 'inactive' ? 'none' : 'auto'}
           muted
           playsInline
