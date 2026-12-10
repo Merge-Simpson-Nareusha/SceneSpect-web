@@ -24,6 +24,7 @@ export type VideoUploadOptions = {
 
 const uploadPath = '/api/v1/media/videos/uploads'
 const maxRetries = 3
+const concurrentChunks = 10
 const statusTimeout = 30_000
 const transferTimeout = 600_000
 
@@ -65,10 +66,13 @@ export async function uploadProjectVideo(
     timeout = statusTimeout,
   ) => {
     const deadline = AbortSignal.timeout(timeout)
+    const signals = [deadline]
+    if (signal) signals.push(signal)
+    if (options?.signal) signals.push(options.signal)
     return apiRequest<T>(path, {
       ...options,
       sameOrigin: true,
-      signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
+      signal: AbortSignal.any(signals),
     })
   }
   const expiredError = new Error(
@@ -121,43 +125,67 @@ export async function uploadProjectVideo(
       if (Date.now() >= expiresAt) await refreshStatus()
     }
 
+    const sendChunks = async (indexes: number[]) => {
+      const batch = new AbortController()
+      try {
+        return await Promise.all(
+          indexes.map(async (index) => {
+            const start = index * chunkSizeBytes
+            const length = chunkLength(index)
+            try {
+              await request<void>(
+                path + '/chunks/' + index,
+                {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/octet-stream' },
+                  body: file.slice(start, start + length),
+                  signal: batch.signal,
+                },
+                transferTimeout,
+              )
+            } catch (error) {
+              signal?.throwIfAborted()
+              if (!isTemporaryFailure(error) && getApiErrorStatus(error) !== 409) throw error
+              return { index, error }
+            }
+            batch.signal.throwIfAborted()
+            if (missing.delete(index)) {
+              confirmedBytes += length
+              onProgress?.(confirmedBytes)
+            }
+            return null
+          }),
+        )
+      } catch (error) {
+        batch.abort()
+        throw error
+      }
+    }
+
     updateProgress(session.missingChunks)
     const chunkRetries = new Map<number, number>()
     for (let conflicts = 0; ; conflicts++) {
-      for (;;) {
+      while (missing.size) {
         await checkExpiry()
-        const { value: index, done } = missing.values().next()
-        if (done) break
-        const start = index * chunkSizeBytes
-        try {
-          await request<void>(
-            `${path}/chunks/${index}`,
-            {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/octet-stream' },
-              body: file.slice(start, start + chunkLength(index)),
-            },
-            transferTimeout,
-          )
-        } catch (error) {
-          signal?.throwIfAborted()
-          if (!isTemporaryFailure(error) && getApiErrorStatus(error) !== 409) throw error
+        const indexes = [...missing].slice(0, concurrentChunks)
+        if (!indexes.length) break
+        const failures = (await sendChunks(indexes)).filter((failure) => failure !== null)
+        if (!failures.length) continue
+
+        // Wait for the batch so a status response cannot overwrite concurrent progress.
+        await refreshStatus()
+        let backoff = -1
+        for (const { index, error } of failures) {
+          if (!missing.has(index)) continue
           const retries = chunkRetries.get(index) ?? 0
-          // A lost response may have followed a successful write. Check before resending.
-          await refreshStatus()
-          if (missing.has(index)) {
-            if (retries >= maxRetries) {
-              if (getApiErrorStatus(error) === 409) throw incompleteError
-              throw error
-            }
-            chunkRetries.set(index, retries + 1)
-            await waitForRetry(retries, signal)
+          if (retries >= maxRetries) {
+            if (getApiErrorStatus(error) === 409) throw incompleteError
+            throw error
           }
-          continue
+          chunkRetries.set(index, retries + 1)
+          backoff = Math.max(backoff, retries)
         }
-        missing.delete(index)
-        confirmedBytes += chunkLength(index)
-        onProgress?.(confirmedBytes)
+        if (backoff >= 0) await waitForRetry(backoff, signal)
       }
 
       try {
