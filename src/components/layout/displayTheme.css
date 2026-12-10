@@ -1,4 +1,8 @@
 /* Components supply their light colors as fallbacks. Dark colors are shared by role. */
+:root {
+  color-scheme: only light;
+}
+
 :root[data-color-scheme='dark']:has(#site-page-content):not(:has(.intro-page)) {
   background-color: #151922;
 }
