@@ -23,16 +23,15 @@ import {
   VersionRow,
 } from '../components/project-work'
 import IssueCommentThread from '../components/project-work/IssueCommentThread'
-import IssuePositionOverlay from '../components/project-work/IssuePositionOverlay'
+import ReviewVideo from '../components/project-work/ReviewVideo'
+import { formatTime } from '../components/project-work/formatTime'
 import {
-  isCommentAtTime,
   isCommentPosition,
   positionPickerReducer,
 } from '../components/project-work/issuePositions'
 import IssueRow from '../components/project-work/IssueRow'
 import PositionIcon from '../components/project-work/PositionIcon'
 import ReviewActions from '../components/project-work/ReviewActions'
-import ReviewPlayerControls from '../components/project-work/ReviewPlayerControls'
 import playerStyles from '../components/project-work/ReviewPlayer.module.css'
 import { ProjectSettingsDialog, type ProjectSettingsValue } from '../components/project-settings'
 import type { ProjectStatus } from '../components/project/projectStatuses'
@@ -121,12 +120,6 @@ const workPageClassName = 'min-h-svh bg-[var(--theme-surface,#fff)] text-[var(--
 const workMainClassName = 'mx-auto max-w-[1920px] px-4 pt-[18px] pb-[28px] sm:px-6 xl:px-8 2xl:px-10'
 const workGridClassName =
   'grid items-start gap-6 min-[1100px]:grid-cols-[minmax(0,1fr)_clamp(300px,25vw,400px)] min-[1100px]:grid-rows-[auto_1fr]'
-
-const formatTime = (seconds: number) => {
-  if (!Number.isFinite(seconds)) return '00:00'
-  const minutes = Math.floor(seconds / 60)
-  return `${String(minutes).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
-}
 
 const formatIssueTime = (seconds: number | null) =>
   seconds === null ? '시점 없음' : formatTime(seconds)
@@ -231,10 +224,8 @@ export default function ProjectWorkPage({
   const [error, setError] = useState('')
   const [pageErrorKind, setPageErrorKind] = useState<PageErrorKind | null>(null)
   const [dragging, setDragging] = useState(false)
-  const [playing, setPlaying] = useState(false)
   const [isPlayerFullscreen, setIsPlayerFullscreen] = useState(false)
   const [duration, setDuration] = useState(0)
-  const [currentTime, setCurrentTime] = useState(0)
   const [activeTab, setActiveTab] = useState<'issues' | 'versions'>('issues')
   const [checks, setChecks] = useState<ApiChecklistItem[]>([])
   const [checklistDraft, setChecklistDraft] = useState('')
@@ -342,23 +333,14 @@ export default function ProjectWorkPage({
     for (const issue of issues) {
       if (issue.time === null) continue
       const second = Math.floor(issue.time)
-      groups.set(second, [...(groups.get(second) ?? []), issue])
+      const group = groups.get(second)
+      if (group) group.push(issue)
+      else groups.set(second, [issue])
     }
     return groups
   }, [issues])
-  const visiblePositionIssues = positionsVisible
-    ? issues.flatMap((issue) =>
-        issue.time !== null && isCommentAtTime(issue.time, currentTime) && isCommentPosition(issue.position)
-          ? [{ ...issue, position: issue.position, timeLabel: formatTime(issue.time) }]
-          : [],
-      )
-    : []
   const author = user?.nickname?.trim() || '나'
   const ownerId = user?.id || 'local'
-  const playedPercent =
-    duration > 0 && Number.isFinite(duration)
-      ? Math.min(100, Math.max(0, (currentTime / duration) * 100))
-      : 0
   const listPath =
     routeState?.listPath ??
     (serverProject ? `/teams/${encodeURIComponent(serverProject.teamId)}/projects` : '/teams')
@@ -800,8 +782,6 @@ export default function ProjectWorkPage({
     localVideoSelected.current = true
     setChecklistVersionId(null)
     setChecklistError('')
-    setPlaying(false)
-    setCurrentTime(0)
     setDuration(0)
     setRevisionFile(null)
     setReviewReady(false)
@@ -868,8 +848,6 @@ export default function ProjectWorkPage({
         : previous,
     )
     setVideo({ name: version.fileName, url: videoUrl, shared: true })
-    setPlaying(false)
-    setCurrentTime(0)
     setError('')
     setSelectedIssueId(null)
     setIssueFormOpen(false)
@@ -994,7 +972,6 @@ export default function ProjectWorkPage({
   const seekTo = (time: number) => {
     if (!videoRef.current) return
     videoRef.current.currentTime = time
-    setCurrentTime(time)
   }
 
   const setIssues = (update: (previous: ReviewIssue[]) => ReviewIssue[]) => {
@@ -1331,40 +1308,121 @@ export default function ProjectWorkPage({
               onDrop={handleDrop}
               className={`${playerStyles.player} overflow-hidden rounded-[10px] bg-[#131923] text-white ${dragging ? 'ring-4 ring-[var(--theme-focus,#2563eb)]' : ''}`}
             >
-              <div
-                className={`${playerStyles.viewport} relative flex aspect-video w-full items-center justify-center`}
-                style={frame ? { aspectRatio: `${frame.width} / ${frame.height}` } : undefined}
-              >
-                {video ? (
-                  <video
-                    key={video.url}
-                    ref={videoRef}
-                    src={video.url}
-                    playsInline
-                    preload="metadata"
-                    className="absolute inset-0 h-full w-full object-contain"
-                    onLoadedMetadata={(event) => {
-                      const { duration, videoWidth, videoHeight } = event.currentTarget
-                      setDuration(duration)
-                      if (videoWidth > 0 && videoHeight > 0) {
-                        setVideoFrame({ url: video.url, width: videoWidth, height: videoHeight })
-                      }
-                    }}
-                    onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
-                    onPlay={() => setPlaying(true)}
-                    onPause={() => setPlaying(false)}
-                    onEnded={() => setPlaying(false)}
-                    onError={() => {
-                      setVideoFrame(null)
-                      dispatchPositionPicker({ type: 'cancel' })
-                      setError(
-                        '이 영상은 브라우저에서 재생할 수 없습니다. 다른 파일을 선택해 주세요.',
-                      )
-                    }}
-                  >
-                    브라우저에서 영상을 재생할 수 없습니다.
-                  </video>
-                ) : (
+              {video ? (
+                <ReviewVideo
+                  key={video.url}
+                  url={video.url}
+                  videoRef={videoRef}
+                  frame={frame}
+                  duration={duration}
+                  issues={issues}
+                  selectedIssueId={selectedIssueId}
+                  avatarFor={avatarFor}
+                  pickingPosition={pickingPosition}
+                  positionsVisible={positionsVisible}
+                  positionSelection={positionSelection}
+                  isPlayerFullscreen={isPlayerFullscreen}
+                  onMetadata={({ duration, videoWidth, videoHeight }) => {
+                    setDuration(duration)
+                    if (videoWidth > 0 && videoHeight > 0) {
+                      setVideoFrame({ url: video.url, width: videoWidth, height: videoHeight })
+                    }
+                  }}
+                  onError={() => {
+                    setVideoFrame(null)
+                    dispatchPositionPicker({ type: 'cancel' })
+                    setError(
+                      '이 영상은 브라우저에서 재생할 수 없습니다. 다른 파일을 선택해 주세요.',
+                    )
+                  }}
+                  onPick={(time, position) => {
+                    if (savingReview.current) return
+                    dispatchPositionPicker({ type: 'select', selection: { time, position } })
+                  }}
+                  onSelect={(id) => {
+                    const issue = issues.find((item) => item.id === id)
+                    if (issue) selectIssue(issue)
+                  }}
+                  onPlayback={() => void togglePlayback()}
+                  onFullscreen={() => void toggleFullscreen()}
+                  onTogglePositions={() => setPositionsVisible((visible) => !visible)}
+                  markers={Array.from(markerGroups.values()).map((group) => {
+                    const markerTime = group[0]?.time
+                    if (markerTime == null || !Number.isFinite(duration) || duration <= 0)
+                      return null
+                    const selectedIndex = group.findIndex((issue) => issue.id === selectedIssueId)
+                    const nextIssue = group[(selectedIndex + 1) % group.length]
+                    const hasPosition = group.some((issue) => isCommentPosition(issue.position))
+                    const timecode = formatTime(markerTime)
+                    const markerPercent = Math.min(
+                      100,
+                      Math.max(0, (markerTime / duration) * 100),
+                    )
+                    const cardAlignment =
+                      markerPercent < 45
+                        ? 'left-[calc(50%-5px)] origin-bottom-left'
+                        : markerPercent > 55
+                          ? 'right-[calc(50%-5px)] origin-bottom-right'
+                          : 'left-1/2 -translate-x-1/2 origin-bottom'
+                    return (
+                      <button
+                        key={Math.floor(markerTime)}
+                        type="button"
+                        onClick={() => selectIssue(nextIssue)}
+                        aria-label={
+                          (group.length === 1
+                            ? `${timecode} ${group[0].title} 이슈로 이동`
+                            : `${timecode} 이슈 ${group.length}개, 누를 때마다 다음 이슈로 이동`) +
+                          (hasPosition ? ', 좌표 코멘트 포함' : '')
+                        }
+                        style={{
+                          left: `calc(${markerPercent}% + ${6 - markerPercent * 0.12}px)`,
+                        }}
+                        className={`group absolute bottom-[7px] z-10 size-6 -translate-x-1/2 rounded-[4px] hover:z-20 focus-visible:z-20 ${commonStyles.focus}`}
+                      >
+                        {hasPosition && (
+                          <span
+                            title="좌표 코멘트"
+                            className="absolute -top-1.5 left-1/2 -translate-x-1/2 text-[var(--theme-focus,#2563eb)] group-hover:opacity-0 group-focus-visible:opacity-0"
+                          >
+                            <PositionIcon className="size-3.5" />
+                          </span>
+                        )}
+                        <span
+                          ref={measureIssueMarker}
+                          aria-hidden="true"
+                          className={`absolute bottom-[4px] max-h-[340px] w-[210px] max-w-[min(210px,calc(100vw-100px))] [scale:var(--issue-scale-x,0.05)_var(--issue-scale-y,0.1)] overflow-hidden rounded-[var(--marker-radius,8px)] border border-[var(--theme-border,#d1d5db)] bg-[var(--theme-surface,#fff)] text-left text-[12px] leading-[1.5] transition-[scale,border-radius,box-shadow] duration-[250ms] ease-[cubic-bezier(0.25,0.1,0.25,1)] group-hover:[scale:1] group-hover:rounded-[8px] group-hover:shadow-md group-focus-visible:[scale:1] group-focus-visible:rounded-[8px] group-focus-visible:shadow-md motion-reduce:transition-none ${cardAlignment}`}
+                        >
+                          <span className="block px-3 py-2 text-[var(--theme-text,#16181d)] opacity-0 transition-opacity duration-100 group-hover:opacity-100 group-hover:delay-100 group-focus-visible:opacity-100 group-focus-visible:delay-100 motion-reduce:transition-none">
+                            <span className="block font-semibold">
+                              {timecode} 이슈{group.length > 1 ? ` ${group.length}개` : ''}
+                            </span>
+                            {group.slice(0, 3).map((issue, index) => (
+                              <span key={issue.id} className="mt-1.5 block break-words">
+                                {group.length > 1 && (
+                                  <span className="mr-1 font-semibold">{index + 1}.</span>
+                                )}
+                                {issue.title}
+                                {isCommentPosition(issue.position) && (
+                                  <PositionIcon className="ml-1 inline size-3.5 text-[var(--theme-link,#2563eb)]" />
+                                )}
+                              </span>
+                            ))}
+                            {group.length > 3 && (
+                              <span className="mt-1.5 block text-[var(--theme-muted,#6b7280)]">
+                                외 {group.length - 3}개
+                              </span>
+                            )}
+                          </span>
+                        </span>
+                      </button>
+                    )
+                  })}
+                />
+              ) : (
+                <div
+                  className={`${playerStyles.viewport} relative flex aspect-video w-full items-center justify-center`}
+                >
                   <div className="flex flex-col items-center gap-3 px-6 text-center">
                     <img
                       src={uploadIcon}
@@ -1384,138 +1442,6 @@ export default function ProjectWorkPage({
                     >
                       영상 파일 선택
                     </button>
-                  </div>
-                )}
-                {video && (
-                  <IssuePositionOverlay
-                    key={`positions-${video.url}`}
-                    frame={frame}
-                    issues={visiblePositionIssues}
-                    avatarFor={avatarFor}
-                    selectedId={selectedIssueId}
-                    picking={pickingPosition}
-                    draftPosition={
-                      positionSelection && isCommentAtTime(positionSelection.time, currentTime)
-                        ? positionSelection.position
-                        : null
-                    }
-                    onPick={(position) => {
-                      if (savingReview.current) return
-                      dispatchPositionPicker({
-                        type: 'select',
-                        selection: { time: videoRef.current?.currentTime ?? currentTime, position },
-                      })
-                    }}
-                    onSelect={(id) => {
-                      const issue = issues.find((item) => item.id === id)
-                      if (issue) selectIssue(issue)
-                    }}
-                  />
-                )}
-              </div>
-              {video && (
-                <div className="pt-2">
-                  <div className="relative mx-5 flex h-[25px] items-end">
-                    <input
-                      type="range"
-                      min={0}
-                      max={duration || 1}
-                      step="any"
-                      value={currentTime}
-                      disabled={!video || !duration}
-                      onChange={(event) => seekTo(Number(event.target.value))}
-                      aria-label="영상 재생 위치"
-                      style={{
-                        background: `linear-gradient(to right, #2563eb ${playedPercent}%, #566070 ${playedPercent}%)`,
-                      }}
-                      className={`h-[9px] w-full cursor-pointer appearance-none rounded-[2px] disabled:cursor-not-allowed [&::-moz-range-thumb]:size-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-[#2563eb] [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#2563eb] ${commonStyles.focus}`}
-                    />
-                    {Array.from(markerGroups.values()).map((group) => {
-                      const markerTime = group[0]?.time
-                      if (markerTime == null || !Number.isFinite(duration) || duration <= 0)
-                        return null
-                      const selectedIndex = group.findIndex((issue) => issue.id === selectedIssueId)
-                      const nextIssue = group[(selectedIndex + 1) % group.length]
-                      const hasPosition = group.some((issue) => isCommentPosition(issue.position))
-                      const timecode = formatTime(markerTime)
-                      const markerPercent = Math.min(
-                        100,
-                        Math.max(0, (markerTime / duration) * 100),
-                      )
-                      const cardAlignment =
-                        markerPercent < 45
-                          ? 'left-[calc(50%-5px)] origin-bottom-left'
-                          : markerPercent > 55
-                            ? 'right-[calc(50%-5px)] origin-bottom-right'
-                            : 'left-1/2 -translate-x-1/2 origin-bottom'
-                      return (
-                        <button
-                          key={Math.floor(markerTime)}
-                          type="button"
-                          onClick={() => selectIssue(nextIssue)}
-                          aria-label={
-                            (group.length === 1
-                              ? `${timecode} ${group[0].title} 이슈로 이동`
-                              : `${timecode} 이슈 ${group.length}개, 누를 때마다 다음 이슈로 이동`) +
-                            (hasPosition ? ', 좌표 코멘트 포함' : '')
-                          }
-                          style={{
-                            left: `calc(${markerPercent}% + ${6 - markerPercent * 0.12}px)`,
-                          }}
-                          className={`group absolute bottom-[7px] z-10 size-6 -translate-x-1/2 rounded-[4px] hover:z-20 focus-visible:z-20 ${commonStyles.focus}`}
-                        >
-                          {hasPosition && (
-                            <span
-                              title="좌표 코멘트"
-                              className="absolute -top-1.5 left-1/2 -translate-x-1/2 text-[var(--theme-focus,#2563eb)] group-hover:opacity-0 group-focus-visible:opacity-0"
-                            >
-                              <PositionIcon className="size-3.5" />
-                            </span>
-                          )}
-                          <span
-                            ref={measureIssueMarker}
-                            aria-hidden="true"
-                            className={`absolute bottom-[4px] max-h-[340px] w-[210px] max-w-[min(210px,calc(100vw-100px))] [scale:var(--issue-scale-x,0.05)_var(--issue-scale-y,0.1)] overflow-hidden rounded-[var(--marker-radius,8px)] border border-[var(--theme-border,#d1d5db)] bg-[var(--theme-surface,#fff)] text-left text-[12px] leading-[1.5] transition-[scale,border-radius,box-shadow] duration-[250ms] ease-[cubic-bezier(0.25,0.1,0.25,1)] group-hover:[scale:1] group-hover:rounded-[8px] group-hover:shadow-md group-focus-visible:[scale:1] group-focus-visible:rounded-[8px] group-focus-visible:shadow-md motion-reduce:transition-none ${cardAlignment}`}
-                          >
-                            <span className="block px-3 py-2 text-[var(--theme-text,#16181d)] opacity-0 transition-opacity duration-100 group-hover:opacity-100 group-hover:delay-100 group-focus-visible:opacity-100 group-focus-visible:delay-100 motion-reduce:transition-none">
-                              <span className="block font-semibold">
-                                {timecode} 이슈{group.length > 1 ? ` ${group.length}개` : ''}
-                              </span>
-                              {group.slice(0, 3).map((issue, index) => (
-                                <span key={issue.id} className="mt-1.5 block break-words">
-                                  {group.length > 1 && (
-                                    <span className="mr-1 font-semibold">{index + 1}.</span>
-                                  )}
-                                  {issue.title}
-                                  {isCommentPosition(issue.position) && (
-                                    <PositionIcon className="ml-1 inline size-3.5 text-[var(--theme-link,#2563eb)]" />
-                                  )}
-                                </span>
-                              ))}
-                              {group.length > 3 && (
-                                <span className="mt-1.5 block text-[var(--theme-muted,#6b7280)]">
-                                  외 {group.length - 3}개
-                                </span>
-                              )}
-                            </span>
-                          </span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                  <div className="mt-[12px] px-3 sm:px-4">
-                    <ReviewPlayerControls
-                      key={`controls-${video.url}`}
-                      videoRef={videoRef}
-                      playing={playing}
-                      fullscreen={isPlayerFullscreen}
-                      pickingPosition={pickingPosition}
-                      positionsVisible={positionsVisible}
-                      timeLabel={`${formatTime(currentTime)} / ${formatTime(duration)}`}
-                      onPlayback={() => void togglePlayback()}
-                      onFullscreen={() => void toggleFullscreen()}
-                      onTogglePositions={() => setPositionsVisible((visible) => !visible)}
-                    />
                   </div>
                 </div>
               )}
@@ -1615,7 +1541,7 @@ export default function ProjectWorkPage({
                     }
                     onClick={() => {
                       videoRef.current?.pause()
-                      setIssueDraftTime(videoRef.current?.currentTime ?? currentTime)
+                      setIssueDraftTime(videoRef.current?.currentTime ?? 0)
                       dispatchPositionPicker({ type: 'cancel' })
                       setIssueFormOpen(true)
                       setIssueError('')
@@ -1636,7 +1562,7 @@ export default function ProjectWorkPage({
                         htmlFor={`${tabId}-issue-title`}
                         className="block text-[13px] font-semibold"
                       >
-                        {formatTime(positionSelection?.time ?? issueDraftTime ?? currentTime)} 이슈 제목
+                        {formatTime(positionSelection?.time ?? issueDraftTime ?? 0)} 이슈 제목
                       </label>
                       <input
                         id={`${tabId}-issue-title`}
@@ -2253,7 +2179,7 @@ export default function ProjectWorkPage({
                             disabled={reviewSaving}
                             onClick={() => {
                               videoRef.current?.pause()
-                              setIssueEditTime(videoRef.current?.currentTime ?? currentTime)
+                              setIssueEditTime(videoRef.current?.currentTime ?? 0)
                             }}
                             className={`text-[var(--theme-link,#2563eb)] hover:underline ${commonStyles.focus}`}
                           >
