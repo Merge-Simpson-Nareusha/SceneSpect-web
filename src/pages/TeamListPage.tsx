@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import { SIGNED_IN_NAVIGATION_LINKS } from '../components/layout/navigationLinks'
@@ -180,29 +180,29 @@ export default function TeamListPage() {
   )
 
   useEffect(() => {
-    let active = true
+    const controller = new AbortController()
 
     const load = async () => {
       setLoading(true)
       setLoadError('')
       setLoadErrorKind('request')
       try {
-        const response = await getTeams()
-        if (!active) return
+        const response = await getTeams('', controller.signal)
+        if (controller.signal.aborted) return
         setTeams(response.teams.map((team, index) => mapApiTeam(team, index)))
         setLoading(false)
 
         try {
           const currentUser = await getCurrentUser()
-          if (active) setUser(currentUser)
+          if (!controller.signal.aborted) setUser(currentUser)
         } catch (error) {
-          if (!active) return
+          if (controller.signal.aborted) return
           if (error instanceof ApiError && error.status === 401) {
             navigate('/session-expired', { replace: true })
           }
         }
       } catch (error) {
-        if (!active) return
+        if (controller.signal.aborted) return
         if (error instanceof ApiError && error.status === 401) {
           navigate('/session-expired', { replace: true })
           return
@@ -212,13 +212,13 @@ export default function TeamListPage() {
           getApiErrorMessage(error, '팀 목록을 불러오지 못했습니다. 다시 시도해 주세요.'),
         )
       } finally {
-        if (active) setLoading(false)
+        if (!controller.signal.aborted) setLoading(false)
       }
     }
 
     void load()
     return () => {
-      active = false
+      controller.abort()
     }
   }, [navigate, reloadCount])
 
@@ -263,27 +263,40 @@ export default function TeamListPage() {
     }
   }, [rosterKey])
 
+  const applyRefreshedTeams = useEffectEvent((loadedTeams: ApiTeam[]) => {
+    setTeams((current) => {
+      const byId = new Map(current.map((team) => [team.id, team]))
+      return loadedTeams.map((team, index) => {
+        const previous = byId.get(team.id)
+        const refreshed = mapApiTeam(team, index, previous)
+        // Keep the open settings dialog's unsaved fields.
+        return previous?.id === settingsTeamId
+          ? { ...refreshed, ...getTeamDetails(previous) }
+          : refreshed
+      })
+    })
+
+    if (pendingJoinTeamIds.length === 0) return
+    const visibleTeamIds = new Set(loadedTeams.map((team) => team.id))
+    const approvedTeamIds = new Set(pendingJoinTeamIds.filter((id) => visibleTeamIds.has(id)))
+    if (approvedTeamIds.size > 0) {
+      setPendingJoinTeamIds((current) => current.filter((id) => !approvedTeamIds.has(id)))
+      setNotice('팀 참가 신청이 승인되어 팀 목록에 추가되었습니다.')
+    }
+  })
+
+  const hasPendingJoinRequests = pendingJoinTeamIds.length > 0
   useEffect(() => {
-    let active = true
+    const controller = new AbortController()
     let fetching = false
     const refreshTeams = async () => {
       if (fetching || document.visibilityState !== 'visible') return
       fetching = true
       try {
-        const response = await getTeams()
-        if (!active) return
-        setTeams((current) =>
-          response.teams.map((team, index) => {
-            const previous = current.find((item) => item.id === team.id)
-            const refreshed = mapApiTeam(team, index, previous)
-            // The settings dialog edits these fields locally until the user saves.
-            return previous?.id === settingsTeamId
-              ? { ...refreshed, ...getTeamDetails(previous) }
-              : refreshed
-          }),
-        )
+        const response = await getTeams('', controller.signal)
+        if (!controller.signal.aborted) applyRefreshedTeams(response.teams)
       } catch (error) {
-        if (!active) return
+        if (controller.signal.aborted) return
         if (error instanceof ApiError && error.status === 401) {
           navigate('/session-expired', { replace: true })
           return
@@ -293,16 +306,16 @@ export default function TeamListPage() {
         fetching = false
       }
     }
-    const intervalId = window.setInterval(() => void refreshTeams(), 5000)
+    const intervalId = window.setInterval(refreshTeams, hasPendingJoinRequests ? 3000 : 5000)
     window.addEventListener('focus', refreshTeams)
     document.addEventListener('visibilitychange', refreshTeams)
     return () => {
-      active = false
+      controller.abort()
       window.clearInterval(intervalId)
       window.removeEventListener('focus', refreshTeams)
       document.removeEventListener('visibilitychange', refreshTeams)
     }
-  }, [navigate, settingsTeamId])
+  }, [navigate, hasPendingJoinRequests])
 
   useEffect(() => {
     if (!settingsTeamId || settingsTeam?.role === '팀원') return
@@ -390,62 +403,6 @@ export default function TeamListPage() {
       document.removeEventListener('visibilitychange', refreshOpenTeam)
     }
   }, [navigate, settingsTeamId])
-
-  useEffect(() => {
-    if (pendingJoinTeamIds.length === 0) return
-
-    let active = true
-    let fetching = false
-    const refreshTeamsAfterApproval = async () => {
-      if (fetching || document.visibilityState !== 'visible') return
-      fetching = true
-      try {
-        const response = await getTeams()
-        if (!active) return
-
-        const visibleTeamIds = new Set(response.teams.map((team) => team.id))
-        const approvedTeamIds = pendingJoinTeamIds.filter((teamId) => visibleTeamIds.has(teamId))
-        setTeams((current) =>
-          response.teams.map((team, index) =>
-            mapApiTeam(
-              team,
-              index,
-              current.find((currentTeam) => currentTeam.id === team.id),
-            ),
-          ),
-        )
-
-        if (approvedTeamIds.length > 0) {
-          setPendingJoinTeamIds((current) =>
-            current.filter((teamId) => !approvedTeamIds.includes(teamId)),
-          )
-          setNotice('팀 참가 신청이 승인되어 팀 목록에 추가되었습니다.')
-        }
-      } catch (error) {
-        if (!active) return
-        if (error instanceof ApiError && error.status === 401) {
-          navigate('/session-expired', { replace: true })
-          return
-        }
-        console.error('[API] 팀 참가 승인 상태를 확인하지 못했습니다.', error)
-      } finally {
-        fetching = false
-      }
-    }
-
-    const intervalId = window.setInterval(() => {
-      void refreshTeamsAfterApproval()
-    }, 3000)
-    window.addEventListener('focus', refreshTeamsAfterApproval)
-    document.addEventListener('visibilitychange', refreshTeamsAfterApproval)
-
-    return () => {
-      active = false
-      window.clearInterval(intervalId)
-      window.removeEventListener('focus', refreshTeamsAfterApproval)
-      document.removeEventListener('visibilitychange', refreshTeamsAfterApproval)
-    }
-  }, [navigate, pendingJoinTeamIds])
 
   const sortedTeams = useMemo(() => {
     return sortTeamList(teams, sort)
@@ -576,7 +533,9 @@ export default function TeamListPage() {
         return
       }
       setSettingsError(
-        getApiErrorMessage(error, '변경사항을 저장하지 못했습니다. 다시 시도해 주세요.'),
+        error instanceof ApiError && error.status === 409
+          ? '이미 사용 중인 팀 이름입니다.'
+          : getApiErrorMessage(error, '변경사항을 저장하지 못했습니다. 다시 시도해 주세요.'),
       )
     } finally {
       setSettingsSaving(false)

@@ -49,9 +49,9 @@ export type TeamUpdatePayload = {
   avatarUrl?: string
 }
 
-export function getTeams(query = '') {
+export function getTeams(query = '', signal?: AbortSignal) {
   const search = query.trim() ? `?query=${encodeURIComponent(query.trim())}` : ''
-  return apiRequest<{ teams: ApiTeam[] }>(`/api/v1/teams${search}`)
+  return apiRequest<{ teams: ApiTeam[] }>(`/api/v1/teams${search}`, { signal })
 }
 
 export function checkTeamNameAvailability(name: string, excludeTeamId?: string) {

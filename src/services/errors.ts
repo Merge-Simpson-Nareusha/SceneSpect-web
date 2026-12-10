@@ -49,7 +49,6 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
   if (status === 0) return '서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.'
   if (status === 401) return '로그인이 만료되었습니다. 다시 로그인해 주세요.'
   if (status === 403) return '접근 권한이 없습니다. 관리자에게 권한을 확인해 주세요.'
-  if (status === 409) return '이미 사용 중인 팀 이름입니다.'
   if (status === 404)
     return '요청한 대상을 찾을 수 없습니다. 삭제되었거나 주소가 변경되었을 수 있습니다.'
   if (status === 408) return '요청 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.'
