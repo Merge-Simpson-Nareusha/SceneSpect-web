@@ -23,6 +23,7 @@ import {
   updateNickname,
   saveProfileAvatar,
   updateDisplayTheme,
+  withdrawAccount,
   type AuthUser,
   type SignupTerm,
 } from '../services/auth'
@@ -182,11 +183,7 @@ function AccountSettings({
         {onLogout && (
           <SettingsItem
             title="회원탈퇴"
-            description={
-              onWithdrawAccount
-                ? 'SceneSpect 계정을 탈퇴합니다.'
-                : '현재 회원탈퇴 기능을 이용할 수 없습니다.'
-            }
+            description="SceneSpect 계정을 탈퇴합니다."
             actionLabel="탈퇴"
             onAction={onWithdrawAccount ? () => setWithdrawalOpen(true) : undefined}
           />
@@ -720,6 +717,10 @@ export default function PersonalSettingsPage() {
     }
     navigate('/login', { replace: true })
   }
+  const handleWithdrawAccount = async () => {
+    await withdrawAccount()
+    navigate('/login', { replace: true, state: { accountWithdrawalComplete: true } })
+  }
 
   if (result?.unauthorized) return <Navigate to="/login" replace />
   if (section === 'account') return <Navigate to={pageLinks.account} replace />
@@ -746,6 +747,7 @@ export default function PersonalSettingsPage() {
       passwordHref={user ? '/settings/password' : undefined}
       teamsHref="/teams"
       onLogout={handleLogout}
+      onWithdrawAccount={canEdit ? handleWithdrawAccount : undefined}
       profileActions={profileActions}
       themeDisabled={!canEdit}
       themeBusy={saving}

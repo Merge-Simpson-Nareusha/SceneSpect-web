@@ -19,8 +19,10 @@ function LoginPage({ authenticate = login, onPasswordReset }: {
 } = {}) {
   const navigate = useNavigate()
   const { state } = useLocation()
-  const passwordResetComplete = (state as { passwordResetComplete?: boolean } | null)
-    ?.passwordResetComplete
+  const { passwordResetComplete, accountWithdrawalComplete } = (state as {
+    passwordResetComplete?: boolean
+    accountWithdrawalComplete?: boolean
+  } | null) ?? {}
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
@@ -134,6 +136,11 @@ function LoginPage({ authenticate = login, onPasswordReset }: {
                 {passwordResetComplete && (
                   <p role="status" className="text-sm text-[var(--theme-success,#15803D)]">
                     비밀번호를 변경했습니다. 새 비밀번호로 로그인해 주세요.
+                  </p>
+                )}
+                {accountWithdrawalComplete && (
+                  <p role="status" className="text-sm text-[var(--theme-success,#15803D)]">
+                    회원탈퇴가 완료되었습니다.
                   </p>
                 )}
                 <div className="flex flex-col gap-[10px]">

@@ -343,6 +343,15 @@ export async function getCurrentUser() {
   return cacheProfile(response.user)
 }
 
+export async function withdrawAccount() {
+  await apiRequest<void>('/api/v1/auth/me', {
+    method: 'DELETE',
+    retryAuthentication: false,
+  })
+  setAccessToken(null)
+  clearCachedUser()
+}
+
 function cacheProfile(user: AuthUser) {
   const profile = {
     ...user,
