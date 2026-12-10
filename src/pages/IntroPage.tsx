@@ -208,9 +208,8 @@ function IntroExperience({
           const tutorialStudio = review?.querySelector('[data-workspace-studio]')
           const hero = heroRef.current
           const analysisCopy = analysisCopyRef.current
-          const edge = analysisEdgeRef.current
-            ? createEdgeGlow(analysisEdgeRef.current, finalFrame?.querySelector('video') ?? null)
-            : undefined
+          const edgeCanvas = analysisEdgeRef.current
+          let edge: ReturnType<typeof createEdgeGlow>
           const edgeGlow = { opacity: 0, pulseProgress: 0 }
           const onScroll = () => ScrollTrigger.update()
           lenis.on('scroll', onScroll)
@@ -285,6 +284,8 @@ function IntroExperience({
             if (!framesPreloaded && progress >= 0.06) {
               framesPreloaded = true
               frames.forEach((frame) => frame.preload?.())
+              // Prepare the shader ahead of the review scene without blocking the opening hero.
+              if (edgeCanvas) edge = createEdgeGlow(edgeCanvas, finalFrame?.querySelector('video') ?? null)
             }
             if (!finalVideoPreloaded && progress >= 0.4) {
               finalVideoPreloaded = true
