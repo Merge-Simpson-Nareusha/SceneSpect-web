@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import { SIGNED_IN_NAVIGATION_LINKS } from '../components/layout/navigationLinks'
 import ProjectCreateDialog, {
-  type ProjectCreateInput,
+  type ProjectCreateHandler,
 } from '../components/project/ProjectCreateDialog'
 import { ProjectCard, ProjectCardSkeleton, type ProjectCardProps } from '../components/project'
 import { formatUpdatedLabel } from '../components/project/formatUpdatedLabel'
@@ -46,7 +46,7 @@ type ProjectListViewProps = {
   previewMembers?: ApiTeamMember[]
   projects: ProjectListItem[]
   onOpenProject: (id: string) => void
-  onCreateProject?: (input: ProjectCreateInput) => void | Promise<void>
+  onCreateProject?: ProjectCreateHandler
   loading?: boolean
   error?: string
   onRetry?: () => void
@@ -223,26 +223,24 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
     updatedAt: project.updatedAt,
   }))
 
-  const createProject = async ({
-    name,
-    description,
-    video,
-    thumbnail,
-    visibility,
-    selectedMemberIds,
-  }: ProjectCreateInput) => {
+  const createProject: ProjectCreateHandler = async (
+    { name, description, video, thumbnail, visibility, selectedMemberIds },
+    { onRegister, ...upload },
+  ) => {
     if (!teamId) throw new Error('팀 정보를 찾을 수 없습니다.')
     if (visibility === 'members' && teamRole !== 'LEADER' && teamRole !== 'DEPUTY') {
       throw new Error('선택한 멤버 공개는 팀장과 부팀장만 설정할 수 있습니다.')
     }
     let uploadedVideo: Awaited<ReturnType<typeof uploadProjectVideo>>
     try {
-      uploadedVideo = await uploadProjectVideo(video)
+      uploadedVideo = await uploadProjectVideo(video, upload)
+      upload.signal?.throwIfAborted()
     } catch (reason) {
       throw new Error(`영상 업로드 실패: ${getApiErrorMessage(reason, '다시 시도해 주세요.')}`, {
         cause: reason,
       })
     }
+    onRegister()
     let uploadedImage: Awaited<ReturnType<typeof uploadProjectImage>> | undefined
     if (thumbnail) {
       try {
@@ -261,7 +259,7 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
       const response = await createTeamProject(teamId, {
         name,
         description,
-        videoUrl: resolveProjectMediaUrl(uploadedVideo.url),
+        videoUrl: uploadedVideo.url,
         videoFileName: uploadedVideo.fileName || video.name,
         thumbnailUrl: uploadedImage ? resolveProjectMediaUrl(uploadedImage.url) : undefined,
         visibility: visibility === 'members' ? 'SELECTED' : 'TEAM',

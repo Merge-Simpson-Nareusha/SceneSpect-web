@@ -12,6 +12,7 @@ import {
 import { Link, useHref, useLocation, useNavigate, useParams } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import { SIGNED_IN_NAVIGATION_LINKS } from '../components/layout/navigationLinks'
+import VideoUploadProgress from '../components/project/VideoUploadProgress'
 import uploadIcon from '../assets/icons/project-work/upload.svg'
 import { commonStyles } from '../components/common/styles'
 import {
@@ -254,6 +255,11 @@ export default function ProjectWorkPage({
   const [revisionDragging, setRevisionDragging] = useState(false)
   const [reviewReady, setReviewReady] = useState(false)
   const [revisionSaving, setRevisionSaving] = useState(false)
+  const [revisionConfirmedBytes, setRevisionConfirmedBytes] = useState(0)
+  const [revisionRegistering, setRevisionRegistering] = useState(false)
+  const [revisionCancelling, setRevisionCancelling] = useState(false)
+  const revisionUpload = useRef<AbortController | null>(null)
+  useEffect(() => () => revisionUpload.current?.abort(), [projectId])
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null)
   const [thumbnailSaving, setThumbnailSaving] = useState(false)
   const [thumbnailError, setThumbnailError] = useState('')
@@ -917,7 +923,7 @@ export default function ProjectWorkPage({
   const registerRevision = async () => {
     if (
       !revisionFile ||
-      revisionSaving ||
+      revisionUpload.current ||
       changingVersionId ||
       checklistSaving ||
       savingReview.current ||
@@ -930,21 +936,34 @@ export default function ProjectWorkPage({
       !window.confirm('새 버전을 등록할까요? 기존 이슈와 코멘트는 이전 영상 버전에 남습니다.')
     )
       return
+    const controller = new AbortController()
+    revisionUpload.current = controller
     setRevisionError('')
+    setRevisionConfirmedBytes(0)
     setRevisionSaving(true)
     try {
-      const uploaded = await uploadProjectVideo(revisionFile)
+      const uploaded = await uploadProjectVideo(revisionFile, {
+        signal: controller.signal,
+        onProgress: setRevisionConfirmedBytes,
+      })
+      controller.signal.throwIfAborted()
+      setRevisionRegistering(true)
       const { version } = await createProjectVersion(projectId, {
-        videoUrl: resolveProjectMediaUrl(uploaded.url),
+        videoUrl: uploaded.url,
         fileName: uploaded.fileName,
       })
       activateServerVersion(version)
       setRevisionFile(null)
       setReviewReady(false)
     } catch (reason) {
-      setRevisionError(getApiErrorMessage(reason, '새 영상 버전을 등록하지 못했습니다.'))
+      if (!controller.signal.aborted) {
+        setRevisionError(getApiErrorMessage(reason, '새 영상 버전을 등록하지 못했습니다.'))
+      }
     } finally {
+      revisionUpload.current = null
       setRevisionSaving(false)
+      setRevisionRegistering(false)
+      setRevisionCancelling(false)
     }
   }
 
@@ -1962,6 +1981,30 @@ export default function ProjectWorkPage({
                         </button>
                       </div>
                     </div>
+                    {revisionCancelling ? (
+                      <p role="status" className="text-[13px]">
+                        영상 업로드를 취소하는 중입니다.
+                      </p>
+                    ) : revisionSaving && revisionFile ? (
+                      <VideoUploadProgress
+                        confirmedBytes={revisionConfirmedBytes}
+                        totalBytes={revisionFile.size}
+                        registering={revisionRegistering}
+                        registrationLabel="새 영상 버전을 등록하는 중입니다."
+                      />
+                    ) : null}
+                    {revisionSaving && !revisionRegistering && !revisionCancelling && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRevisionCancelling(true)
+                          revisionUpload.current?.abort()
+                        }}
+                        className={`rounded-[8px] border border-[var(--theme-border,#e3e6eb)] px-4 py-2 text-[14px] font-semibold ${commonStyles.focus}`}
+                      >
+                        업로드 취소
+                      </button>
+                    )}
                     {revisionError && (
                       <p role="alert" className="text-[12px] text-[var(--theme-danger,#e64c50)]">
                         {revisionError}
@@ -1983,13 +2026,11 @@ export default function ProjectWorkPage({
                         }}
                         className={`w-full rounded-[8px] border border-[var(--theme-focus,#2563eb)] px-4 py-3 text-[14px] font-semibold text-[var(--theme-link,#2563eb)] disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
                       >
-                        {revisionSaving
-                          ? '새 버전 등록 중'
-                          : serverBacked
-                            ? '새 버전 등록'
-                            : reviewReady
-                              ? '검토 요청 준비됨'
-                              : '수정본 검토 요청 준비'}
+                        {serverBacked
+                          ? '새 버전 등록'
+                          : reviewReady
+                            ? '검토 요청 준비됨'
+                            : '수정본 검토 요청 준비'}
                       </button>
                     )}
                   </section>

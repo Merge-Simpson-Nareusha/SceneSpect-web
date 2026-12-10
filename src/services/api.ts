@@ -7,6 +7,7 @@ type ApiRequestOptions = Omit<RequestInit, 'body'> & {
   body?: unknown
   authenticated?: boolean
   retryAuthentication?: boolean
+  sameOrigin?: boolean
 }
 
 type FetchOptions = Omit<RequestInit, 'body'> & { body?: unknown }
@@ -43,9 +44,9 @@ export function resolveApiResourceUrl(url: string) {
   return resolveMediaResourceUrl(url, baseUrl)
 }
 
-function getApiUrl(path: string) {
+function getApiUrl(path: string, sameOrigin = false) {
   const suffix = path.startsWith('/api/') ? path.slice(4) : path.startsWith('/') ? path : `/${path}`
-  const root = SESSION_PATHS.has(suffix) ? '/api' : API_ROOT
+  const root = sameOrigin || SESSION_PATHS.has(suffix) ? '/api' : API_ROOT
   return `${root}${suffix}`
 }
 
@@ -109,7 +110,7 @@ async function parseError(response: Response) {
   }
 }
 
-async function sendRequest(path: string, options: FetchOptions, token?: string | null) {
+async function sendRequest(url: string, options: FetchOptions, token?: string | null) {
   const { body, headers, ...requestOptions } = options
   const requestHeaders = new Headers(headers)
   requestHeaders.set('Accept', 'application/json')
@@ -124,7 +125,7 @@ async function sendRequest(path: string, options: FetchOptions, token?: string |
 
   if (token) requestHeaders.set('Authorization', `Bearer ${token}`)
 
-  return fetch(getApiUrl(path), {
+  return fetch(url, {
     ...requestOptions,
     headers: requestHeaders,
     body: requestBody,
@@ -133,7 +134,13 @@ async function sendRequest(path: string, options: FetchOptions, token?: string |
 }
 
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
-  const { authenticated = true, retryAuthentication = true, ...fetchOptions } = options
+  const {
+    authenticated = true,
+    retryAuthentication = true,
+    sameOrigin = false,
+    ...fetchOptions
+  } = options
+  const url = getApiUrl(path, sameOrigin)
   if (!API_CONFIGURED) {
     throw new ApiError('API 주소가 설정되지 않았습니다.', 0)
   }
@@ -144,18 +151,20 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
       throw new ApiError('로그인이 필요합니다.', 401)
     }
   }
+  fetchOptions.signal?.throwIfAborted()
   ensureSession()
   const token = authenticated ? (accessToken ?? (await refreshAccessToken())) : null
+  fetchOptions.signal?.throwIfAborted()
   ensureSession()
   if (authenticated && !token) throw new ApiError('로그인이 필요합니다.', 401)
 
   try {
-    let response = await sendRequest(path, fetchOptions, token)
+    let response = await sendRequest(url, fetchOptions, token)
     if (response.status === 401 && authenticated && retryAuthentication) {
       ensureSession()
       const refreshedToken = await refreshAccessToken()
       ensureSession()
-      if (refreshedToken) response = await sendRequest(path, fetchOptions, refreshedToken)
+      if (refreshedToken) response = await sendRequest(url, fetchOptions, refreshedToken)
     }
 
     if (!response.ok) throw new ApiError(await parseError(response), response.status)

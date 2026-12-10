@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { commonStyles } from '../common/styles'
 import { getApiErrorMessage } from '../../services/api'
 import { getTeamMembers, type ApiTeamMember, type ApiTeamRole } from '../../services/teams'
+import type { VideoUploadOptions } from '../../services/projects'
+import VideoUploadProgress from './VideoUploadProgress'
 import uploadIcon from '../../assets/icons/project-work/upload.svg'
 
 type ProjectCreateDialogProps = {
@@ -11,7 +13,7 @@ type ProjectCreateDialogProps = {
   currentUserId?: string
   previewMembers?: ApiTeamMember[]
   onClose: () => void
-  onCreate?: (input: ProjectCreateInput) => void | Promise<void>
+  onCreate?: ProjectCreateHandler
 }
 
 export type ProjectCreateInput = {
@@ -22,6 +24,11 @@ export type ProjectCreateInput = {
   visibility: 'team' | 'members'
   selectedMemberIds: string[]
 }
+
+export type ProjectCreateHandler = (
+  input: ProjectCreateInput,
+  upload: VideoUploadOptions & { onRegister: () => void },
+) => void | Promise<void>
 
 const isSupportedImage = (file: File) =>
   file.type === 'image/jpeg' || file.type === 'image/png' || /\.(jpe?g|png)$/i.test(file.name)
@@ -57,6 +64,20 @@ export default function ProjectCreateDialog({
   const canSelectMembers = !teamId || teamRole === 'LEADER' || teamRole === 'DEPUTY'
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const uploadController = useRef<AbortController | null>(null)
+  const [confirmedBytes, setConfirmedBytes] = useState(0)
+  const [registering, setRegistering] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
+
+  useEffect(() => () => uploadController.current?.abort(), [])
+
+  const cancel = () => {
+    if (!saving) onClose()
+    else if (!registering && !cancelling) {
+      setCancelling(true)
+      uploadController.current?.abort()
+    }
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -97,17 +118,18 @@ export default function ProjectCreateDialog({
       ref={dialogRef}
       aria-labelledby={titleId}
       onCancel={(event) => {
-        if (saving) event.preventDefault()
+        if (!saving) return
+        event.preventDefault()
+        cancel()
       }}
       onClose={onClose}
       className="m-auto max-h-[calc(100svh-32px)] w-[min(850px,calc(100%-32px))] overflow-hidden rounded-[10px] border-0 bg-[var(--theme-surface,#fff)] p-0 text-[var(--theme-text,#16181d)] shadow-xl backdrop:bg-[#16181d]/45"
     >
       <form
         className="flex max-h-[calc(100svh-32px)] flex-col"
-        aria-busy={saving}
         onSubmit={async (event) => {
           event.preventDefault()
-          if (saving || !onCreate || !name.trim() || !video) return
+          if (uploadController.current || !onCreate || !name.trim() || !video) return
           if (
             visibility === 'members' &&
             (!canSelectMembers || selectedMemberIds.length === 0 || membersLoading || membersError)
@@ -117,22 +139,37 @@ export default function ProjectCreateDialog({
             setSaveError('썸네일은 JPG 또는 PNG 이미지를 선택해 주세요.')
             return
           }
+          const controller = new AbortController()
+          uploadController.current = controller
           setSaving(true)
           setSaveError('')
+          setConfirmedBytes(0)
           try {
-            await onCreate({
-              name: name.trim(),
-              description: description.trim(),
-              video,
-              thumbnail,
-              visibility,
-              selectedMemberIds,
-            })
-            onClose()
+            await onCreate(
+              {
+                name: name.trim(),
+                description: description.trim(),
+                video,
+                thumbnail,
+                visibility,
+                selectedMemberIds,
+              },
+              {
+                signal: controller.signal,
+                onProgress: setConfirmedBytes,
+                onRegister: () => setRegistering(true),
+              },
+            )
+            if (!controller.signal.aborted) onClose()
           } catch (error) {
-            setSaveError(getApiErrorMessage(error, '프로젝트를 만들지 못했습니다.'))
+            if (!controller.signal.aborted) {
+              setSaveError(getApiErrorMessage(error, '프로젝트를 만들지 못했습니다.'))
+            }
           } finally {
+            uploadController.current = null
             setSaving(false)
+            setRegistering(false)
+            setCancelling(false)
           }
         }}
       >
@@ -279,6 +316,20 @@ export default function ProjectCreateDialog({
           )}
         </div>
         <div className="shrink-0 border-t border-[var(--theme-border,#e4e7eb)] bg-[var(--theme-surface,#fff)] px-6 py-4 sm:px-8">
+          <div className={saving ? 'mb-3' : undefined}>
+            {cancelling ? (
+              <p role="status" className="text-[13px]">
+                영상 업로드를 취소하는 중입니다.
+              </p>
+            ) : saving && video ? (
+              <VideoUploadProgress
+                confirmedBytes={confirmedBytes}
+                totalBytes={video.size}
+                registering={registering}
+                registrationLabel="프로젝트를 등록하는 중입니다."
+              />
+            ) : null}
+          </div>
           {saveError && (
             <p role="alert" className="mb-3 text-[13px] text-[var(--theme-danger,#b42318)]">
               {saveError}
@@ -287,11 +338,11 @@ export default function ProjectCreateDialog({
           <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
-              onClick={onClose}
-              disabled={saving}
+              onClick={cancel}
+              disabled={registering || cancelling}
               className={`h-[45px] rounded-[7px] border border-[var(--theme-border,#e4e7eb)] px-6 text-[14px] font-semibold ${commonStyles.focus}`}
             >
-              취소
+              {saving ? '업로드 취소' : '취소'}
             </button>
             <button
               type="submit"
