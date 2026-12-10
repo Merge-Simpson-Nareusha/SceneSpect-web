@@ -122,6 +122,8 @@ export default function ProjectCard({
             key={coverSrc}
             src={coverSrc}
             alt=""
+            loading="lazy"
+            decoding="async"
             onError={(event) => {
               event.currentTarget.hidden = true
             }}
