@@ -1,13 +1,25 @@
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
+import { matchPath, useLocation } from 'react-router'
 import './displayTheme.css'
 import { getCachedUser, profileChangedEvent } from '../../services/auth'
 
+const lightModePaths = ['/', '/login', '/signup', '/signup/code', '/oauth/complete', '/about/team']
+
 export default function DisplayThemeSync() {
-  useEffect(() => {
+  const { pathname } = useLocation()
+  const forceLightMode = lightModePaths.some((path) => matchPath(path, pathname))
+
+  useLayoutEffect(() => {
+    const { dataset } = document.documentElement
+    if (forceLightMode) {
+      dataset.colorScheme = 'light'
+      return
+    }
+
     const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
     const sync = () => {
       const theme = getCachedUser()?.displayTheme?.toUpperCase()
-      document.documentElement.dataset.colorScheme =
+      dataset.colorScheme =
         theme === 'DARK' || (theme === 'SYSTEM' && systemTheme.matches) ? 'dark' : 'light'
     }
     sync()
@@ -16,8 +28,8 @@ export default function DisplayThemeSync() {
     return () => {
       window.removeEventListener(profileChangedEvent, sync)
       systemTheme.removeEventListener('change', sync)
-      delete document.documentElement.dataset.colorScheme
+      delete dataset.colorScheme
     }
-  }, [])
+  }, [forceLightMode])
   return null
 }
