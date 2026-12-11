@@ -7,7 +7,9 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ComponentProps,
 } from 'react'
+import { preload } from 'react-dom'
 import { Navigate, useLocation } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import { SIGNED_IN_NAVIGATION_LINKS } from '../components/layout/navigationLinks'
@@ -40,10 +42,33 @@ import galleryForest from '../assets/intro/gallery-forest-canopy.webp'
 import galleryPath from '../assets/intro/gallery-winding-path.webp'
 import galleryPortrait from '../assets/intro/gallery-monochrome-portrait.webp'
 import galleryCloseup from '../assets/intro/gallery-monochrome-closeup.webp'
+import heroWordmark from '../assets/logos/scenespect-logo-wordmark.svg'
 import 'lenis/dist/lenis.css'
 import './IntroPage.css'
 
 const ThreeLogoModel = lazy(() => import('../components/intro/ThreeLogoModel'))
+
+function IntroHeroModel(props: ComponentProps<typeof ThreeLogoModel>) {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    let frame = requestAnimationFrame(() => {
+      // Let the hero paint once before requesting the WebGL bundle.
+      frame = requestAnimationFrame(() => setReady(true))
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
+  const fallback = (
+    <div className="intro-hero__model-fallback">
+      <BrandLogo variant="symbol" width={248} decorative />
+    </div>
+  )
+  return ready ? (
+    <Suspense fallback={fallback}>
+      <ThreeLogoModel {...props} />
+    </Suspense>
+  ) : fallback
+}
 const INTRO_LINKS = [
   { label: '서비스 소개', href: '#service' },
   { label: '가격안내', href: '#projects' },
@@ -86,6 +111,8 @@ function RevealText({ text }: { text: string }) {
 }
 
 export default function IntroPage() {
+  preload(heroWordmark, { as: 'image', fetchPriority: 'high' })
+
   const { user, ready, signOut } = useNavigationAuth()
   const { hash } = useLocation()
 
@@ -128,6 +155,7 @@ function IntroExperience({
     progress: 0,
     direction: -1,
   })
+  const [sceneMediaRequested, setSceneMediaRequested] = useState(false)
   const [modelPaused, setModelPaused] = useState(false)
   const [navHidden, setNavHidden] = useState(false)
   const [reviewTutorialStage, setReviewTutorialStage] = useState<ReviewTutorialStage>('inactive')
@@ -135,10 +163,20 @@ function IntroExperience({
   useEffect(() => {
     let previousScrollY = window.scrollY
     let hidden = previousScrollY > 80
-    const initialVisibilityFrame = window.requestAnimationFrame(() => setNavHidden(hidden))
+    let mediaRequested = false
+    const requestSceneMedia = (scrollY: number) => {
+      if (mediaRequested || scrollY <= 0) return
+      mediaRequested = true
+      setSceneMediaRequested(true)
+    }
+    const initialVisibilityFrame = window.requestAnimationFrame(() => {
+      setNavHidden(hidden)
+      requestSceneMedia(window.scrollY)
+    })
 
     const syncNavigationVisibility = () => {
       const currentScrollY = window.scrollY
+      requestSceneMedia(currentScrollY)
       let nextHidden = hidden
 
       if (currentScrollY <= 80) nextHidden = false
@@ -208,9 +246,8 @@ function IntroExperience({
           const tutorialStudio = review?.querySelector('[data-workspace-studio]')
           const hero = heroRef.current
           const analysisCopy = analysisCopyRef.current
-          const edge = analysisEdgeRef.current
-            ? createEdgeGlow(analysisEdgeRef.current, finalFrame?.querySelector('video') ?? null)
-            : undefined
+          const edgeCanvas = analysisEdgeRef.current
+          let edge: ReturnType<typeof createEdgeGlow>
           const edgeGlow = { opacity: 0, pulseProgress: 0 }
           const onScroll = () => ScrollTrigger.update()
           lenis.on('scroll', onScroll)
@@ -285,6 +322,8 @@ function IntroExperience({
             if (!framesPreloaded && progress >= 0.06) {
               framesPreloaded = true
               frames.forEach((frame) => frame.preload?.())
+              // Prepare the shader ahead of the review scene without blocking the opening hero.
+              if (edgeCanvas) edge = createEdgeGlow(edgeCanvas, finalFrame?.querySelector('video') ?? null)
             }
             if (!finalVideoPreloaded && progress >= 0.4) {
               finalVideoPreloaded = true
@@ -803,13 +842,16 @@ function IntroExperience({
               <div className="intro-hero__gallery-layout">
                 <div className="intro-hero__gallery-column">
                   <div className="intro-hero__gallery-card">
-                    <img src={galleryForest} alt="" loading="lazy" decoding="async" />
+                    <img
+                      src={sceneMediaRequested ? galleryForest : undefined}
+                      alt=""
+                      decoding="async"
+                    />
                   </div>
                   <div className="intro-hero__gallery-card">
                     <img
-                      src={galleryPath}
+                      src={sceneMediaRequested ? galleryPath : undefined}
                       alt=""
-                      loading="lazy"
                       decoding="async"
                       style={{ objectPosition: 'center 72%' }}
                     />
@@ -818,15 +860,18 @@ function IntroExperience({
                 <div className="intro-hero__gallery-column">
                   <div className="intro-hero__gallery-card">
                     <img
-                      src={galleryPortrait}
+                      src={sceneMediaRequested ? galleryPortrait : undefined}
                       alt=""
-                      loading="lazy"
                       decoding="async"
                       style={{ objectPosition: 'center 38%' }}
                     />
                   </div>
                   <div className="intro-hero__gallery-card">
-                    <img src={galleryCloseup} alt="" loading="lazy" decoding="async" />
+                    <img
+                      src={sceneMediaRequested ? galleryCloseup : undefined}
+                      alt=""
+                      decoding="async"
+                    />
                   </div>
                 </div>
               </div>
@@ -836,14 +881,18 @@ function IntroExperience({
                 <video
                   className="intro-hero__final-video"
                   src={bigVideo}
-                  poster={bigVideoPoster}
+                  poster={sceneMediaRequested ? bigVideoPoster : undefined}
                   preload="none"
                   muted
                   playsInline
                 />
               </div>
             </div>
-            <GalleryReviewComments ref={galleryReviewRef} tutorialStage={reviewTutorialStage} />
+            <GalleryReviewComments
+              ref={galleryReviewRef}
+              tutorialStage={reviewTutorialStage}
+              sceneMediaRequested={sceneMediaRequested}
+            />
             <canvas ref={analysisEdgeRef} className="intro-hero__analysis-edge" aria-hidden="true" />
             <div ref={analysisCopyRef} className="intro-hero__analysis-copy">
               <h2>AI가 분석해 주니까</h2>
@@ -865,15 +914,7 @@ function IntroExperience({
 
               <div ref={modelRef} className="intro-hero__model" aria-hidden="true">
                 <div ref={modelZoomRef} className="intro-hero__model-zoom">
-                  <Suspense
-                    fallback={
-                      <div className="intro-hero__model-fallback">
-                        <BrandLogo variant="symbol" width={248} decorative />
-                      </div>
-                    }
-                  >
-                    <ThreeLogoModel paused={modelPaused} scrollTurnRef={scrollTurnRef} />
-                  </Suspense>
+                  <IntroHeroModel paused={modelPaused} scrollTurnRef={scrollTurnRef} />
                 </div>
               </div>
 

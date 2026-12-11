@@ -12,27 +12,17 @@ export default function ProjectPreviewPage() {
   const [message, setMessage] = useState('기본 카드에서 마우스와 키보드 동작을 확인할 수 있어요.')
 
   return (
-    <main className="mx-auto max-w-[1512px] space-y-[32px] px-[clamp(18px,4vw,60px)] py-[40px] text-[#16181d]">
+    <main className="mx-auto max-w-[1512px] space-y-[32px] px-[clamp(18px,4vw,60px)] py-[40px] text-[var(--theme-text,#16181d)]">
       <header className="space-y-[12px]">
-        <p className="text-[14px] text-[#737b88]">04_Component / 04 프로젝트</p>
         <h1 className="text-[28px] font-semibold">프로젝트 카드 미리보기</h1>
-        <nav
-          aria-label="컴포넌트 미리보기 이동"
-          className="flex flex-wrap gap-[24px] text-[14px] text-[#2962ff] underline underline-offset-4"
-        >
-          <a href="?preview=common">00 공통 보기</a>
-          <a href="?preview=intro">01 소개 보기</a>
-          <a href="?preview=team">03 팀 관리 보기</a>
-          <a href="?preview=settings">05 개인 설정 보기</a>
-        </nav>
-        <p role="status" className="text-[14px] text-[#737b88]">
+        <p role="status" className="text-[14px] text-[var(--theme-muted,#737b88)]">
           {message}
         </p>
       </header>
       <section aria-label="프로젝트 카드 동작" className="flex flex-wrap gap-[24px]">
         {states.map(({ label, state }) => (
           <div key={label} className="max-w-full space-y-[8px]">
-            <p className="text-[14px] text-[#737b88]">{label}</p>
+            <p className="text-[14px] text-[var(--theme-muted,#737b88)]">{label}</p>
             <ProjectCard
               name="프로젝트 이름"
               description="프로젝트 설명프로젝트 설명프로젝트 설명..."

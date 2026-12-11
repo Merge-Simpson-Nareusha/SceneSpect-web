@@ -94,7 +94,7 @@ export default function ProjectListPreviewPage() {
   }
 
   return (
-    <div className="min-h-svh bg-white">
+    <div className="min-h-svh bg-[var(--theme-surface,#fff)]">
       <NavigationHeader
         auth="signedIn"
         userName="이름임"

@@ -6,7 +6,7 @@ import AuthHomeLink from '../components/auth/AuthHomeLink'
 import Button from '../components/auth/Button'
 import FormDivider from '../components/auth/FormDivider'
 import SocialLoginButton from '../components/auth/SocialLoginButton'
-import authImage from '../assets/images/auth/auth-side-visual.png'
+import AuthSideVisual from '../components/auth/AuthSideVisual'
 import scenespectLogoLight from '../assets/logos/scenespect-logo-light.svg'
 import { ApiError, getApiErrorMessage } from '../services/api'
 import { login } from '../services/auth'
@@ -74,7 +74,7 @@ function LoginPage({ authenticate = login, onPasswordReset }: {
     <div className="login-page @container mx-auto flex h-svh w-full max-w-[2560px]">
       <div className="login-page-layout flex h-full w-full gap-[2.78cqw] px-[2.78cqw] py-[4.44svh] max-md:flex-col max-md:gap-0 max-md:px-5 max-md:py-6">
         <div className="login-page-visual flex w-[45%] shrink-0 items-center justify-center max-md:hidden">
-          <img src={authImage} alt="" className="h-full w-full object-contain" />
+          <AuthSideVisual />
         </div>
 
         <section className="login-page-panel flex min-h-0 min-w-0 flex-1 flex-col justify-center px-[9.72cqw] max-md:w-full max-md:justify-start max-md:px-0 max-md:pb-8">

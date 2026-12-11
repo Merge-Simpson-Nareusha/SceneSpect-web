@@ -19,7 +19,7 @@ import SocialLoginButton from '../components/auth/SocialLoginButton'
 import AuthActionText from '../components/auth/AuthActionText'
 import AuthProgress from '../components/auth/AuthProgress'
 import SignupStepHeader from '../components/auth/SignupStepHeader'
-import authImage from '../assets/images/auth/auth-side-visual.png'
+import AuthSideVisual from '../components/auth/AuthSideVisual'
 import AuthFormField from '../components/auth/AuthFormField'
 import EmailEditField from '../components/auth/EmailEditField'
 import TermsAgreement from '../components/auth/TermsAgreement'
@@ -357,7 +357,7 @@ const SignupPage = ({ error = null, requests = signupRequests, onOpenTeams }: Si
     <div className="@container mx-auto flex h-svh w-full max-w-[2560px] max-md:h-auto max-md:min-h-svh max-md:max-w-none">
       <div className="flex h-svh w-full gap-[2.78cqw] px-[2.78cqw] py-[4.44svh] max-md:h-auto max-md:min-h-svh max-md:flex-col max-md:gap-0 max-md:px-5 max-md:py-6">
         <div className="flex w-[45%] shrink-0 items-center justify-center max-md:hidden">
-          <img src={authImage} alt="" className="h-full w-full object-contain" />
+          <AuthSideVisual />
         </div>
         <div
           className={`flex min-h-0 min-w-0 flex-1 flex-col ${currentStep === 5 ? 'gap-[clamp(4rem,8cqw,7rem)]' : 'gap-[1.875rem]'} px-[9.72cqw] pb-[8.89svh] max-md:w-full max-md:gap-10 max-md:px-0 max-md:pb-8`}

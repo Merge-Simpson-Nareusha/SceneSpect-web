@@ -93,20 +93,11 @@ export default function TeamPreviewPage() {
   return (
     <main className="mx-auto w-full max-w-[1512px] space-y-[40px] py-[40px] text-[var(--theme-text,#16181d)]">
       <header className="space-y-[12px] px-[70px]">
-        <p className="text-[14px] text-[var(--theme-muted,#737b88)]">04_Component / 03 팀 관리</p>
         <h1 className="text-[28px] font-semibold">팀 관리 컴포넌트 미리보기</h1>
         <p className="text-[16px]">
           피그마 원본 크기의 컴포넌트입니다. 예시 데이터와 동작 안내는 개발용이며 서버 요청은 보내지
           않습니다.
         </p>
-        <nav
-          aria-label="컴포넌트 미리보기 이동"
-          className="flex gap-[24px] text-[14px] text-[var(--theme-link,#2962ff)] underline underline-offset-4"
-        >
-          <a href="?preview=common">00 공통 보기</a>
-          <a href="?preview=intro">01 소개 보기</a>
-          <a href="?preview=project">04 프로젝트 보기</a>
-        </nav>
       </header>
       <section aria-label="팀 목록 헤더와 카드">
         <TeamListHeader

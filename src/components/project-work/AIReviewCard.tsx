@@ -1,18 +1,20 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { commonStyles } from '../common/styles'
 
 type CardOptions = {
   variant?: 'project'
   analysisStatus?: string
+  analysisStatusLabel?: string
+  children?: ReactNode
   className?: string
 }
 
 export type AIReviewCardProps = CardOptions &
   (
-    | { status: 'unavailable' }
+    | { status: 'unavailable'; description?: string }
     | {
         status?: 'ready'
-        timecode: string
+        timecode?: string
         message: string
         onViewEvidence?: () => void
       }
@@ -46,9 +48,10 @@ function ReviewSparkle() {
 }
 
 export default function AIReviewCard(props: AIReviewCardProps) {
-  const { className = '', analysisStatus } = props
+  const { className = '', analysisStatus, analysisStatusLabel, children } = props
   const projectVariant = props.variant === 'project'
-  const statusLabel = analysisStatus ? analysisLabels.get(analysisStatus) : undefined
+  const statusLabel =
+    analysisStatusLabel ?? (analysisStatus ? analysisLabels.get(analysisStatus) : undefined)
 
   return (
     <article
@@ -70,10 +73,14 @@ export default function AIReviewCard(props: AIReviewCardProps) {
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <div className="flex min-w-0 items-center gap-2">
             <ReviewSparkle />
-            <h3 className="text-[16px] font-semibold text-[var(--theme-text,#202b3e)]">AI 검토 의견</h3>
+            <h3 className="text-[16px] font-semibold text-[var(--theme-text,#202b3e)]">
+              AI 검토 의견
+            </h3>
           </div>
           {statusLabel && (
-            <span className="ml-auto shrink-0 text-[12px] text-[var(--theme-muted,#86909e)]">{statusLabel}</span>
+            <span className="ml-auto shrink-0 text-[12px] text-[var(--theme-muted,#86909e)]">
+              {statusLabel}
+            </span>
           )}
         </div>
       ) : (
@@ -84,7 +91,7 @@ export default function AIReviewCard(props: AIReviewCardProps) {
           <span className="ai-review-card__title truncate text-[15px] font-semibold">
             AI 검토 의견
           </span>
-          {props.status !== 'unavailable' && (
+          {props.status !== 'unavailable' && props.timecode && (
             <span className="ai-review-card__timecode shrink-0 text-[12px] font-medium">
               {props.timecode}
             </span>
@@ -92,17 +99,27 @@ export default function AIReviewCard(props: AIReviewCardProps) {
         </div>
       )}
       {props.status === 'unavailable' ? (
-        projectVariant ? (
+        props.description ? (
+          <p role="status" className="text-[14px] text-[var(--theme-muted,#6b7280)]">
+            {props.description}
+          </p>
+        ) : projectVariant ? (
           <div className="space-y-1">
-            <p className="text-[14px] text-[var(--theme-muted,#6b7280)]">AI 검토 결과가 아직 연결되지 않았습니다.</p>
-            <p className="text-[12px] text-[var(--theme-muted,#929aa8)]">분석 결과가 준비되면 이곳에 표시됩니다.</p>
+            <p className="text-[14px] text-[var(--theme-muted,#6b7280)]">
+              AI 검토 결과가 아직 연결되지 않았습니다.
+            </p>
+            <p className="text-[12px] text-[var(--theme-muted,#929aa8)]">
+              분석 결과가 준비되면 이곳에 표시됩니다.
+            </p>
           </div>
         ) : (
-          <p className="text-[13px] text-[var(--theme-muted,#6b7280)]">AI 검토 결과가 아직 연결되지 않았습니다.</p>
+          <p className="text-[13px] text-[var(--theme-muted,#6b7280)]">
+            AI 검토 결과가 아직 연결되지 않았습니다.
+          </p>
         )
       ) : (
         <div className={projectVariant ? 'space-y-3' : 'contents'}>
-          {projectVariant && (
+          {projectVariant && props.timecode && (
             <span className="block text-[12px] font-medium text-[var(--theme-link,#2563eb)] tabular-nums">
               {props.timecode}
             </span>
@@ -128,6 +145,7 @@ export default function AIReviewCard(props: AIReviewCardProps) {
           </div>
         </div>
       )}
+      {children}
     </article>
   )
 }

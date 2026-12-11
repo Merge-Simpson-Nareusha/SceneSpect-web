@@ -14,15 +14,7 @@ export default function ProjectSettingsPreviewPage() {
 
   return (
     <main className="mx-auto max-w-[1220px] space-y-[24px] px-[clamp(18px,4vw,60px)] py-[40px]">
-      <p className="text-[14px] text-[#838a94]">04_Component / 07 프로젝트 설정</p>
       <h1 className="text-[28px] font-semibold">프로젝트 설정 컴포넌트 미리보기</h1>
-      <nav
-        aria-label="컴포넌트 미리보기 이동"
-        className="flex flex-wrap gap-[24px] text-[14px] text-[#2864e9] underline underline-offset-4"
-      >
-        <a href="?preview=common">00 공통 보기</a>
-        <a href="?preview=work">06 프로젝트 작업 보기</a>
-      </nav>
       <button
         type="button"
         onClick={() => setOpen(true)}

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { commonStyles } from '../common/styles'
 import { projectStatusLabels, type ProjectStatus } from '../project/projectStatuses'
+import ProjectDeletionDialog, { type ProjectDeletionAction } from './ProjectDeletionDialog'
 import type { ProjectApprovalRequest, ProjectSettingsValue } from './types'
 
 export type ProjectSettingsDialogProps = {
@@ -14,7 +15,8 @@ export type ProjectSettingsDialogProps = {
   approvalRequests: ProjectApprovalRequest[]
   avatarLabel?: string
   reviewerName?: string
-  onDeleteRequest?: () => void
+  deletion?: ProjectDeletionAction
+  deletionUnavailableReason?: string
   initialView?: 'info' | 'approval'
   saving?: boolean
   saveError?: string
@@ -32,7 +34,8 @@ export default function ProjectSettingsDialog({
   approvalRequests,
   avatarLabel,
   reviewerName,
-  onDeleteRequest,
+  deletion,
+  deletionUnavailableReason,
   initialView = 'info',
   saving = false,
   saveError,
@@ -44,6 +47,7 @@ export default function ProjectSettingsDialog({
   const approvalTabRef = useRef<HTMLButtonElement>(null)
   const saveErrorRef = useRef<HTMLParagraphElement>(null)
   const [view, setView] = useState(initialView)
+  const [deletionOpen, setDeletionOpen] = useState(false)
   const [nameError, setNameError] = useState('')
   const [imageError, setImageError] = useState('')
   const id = useId()
@@ -79,7 +83,7 @@ export default function ProjectSettingsDialog({
     }
   }
 
-  return (
+  const settingsDialog = (
     <dialog
       ref={dialogRef}
       aria-labelledby={`${id}-title`}
@@ -281,7 +285,7 @@ export default function ProjectSettingsDialog({
                     onChange={(event) =>
                       onChange({ ...value, status: event.target.value as ProjectStatus })
                     }
-                    className={`min-h-[46px] w-full rounded-[6px] border border-[var(--theme-border,#e3e6eb)] bg-[var(--theme-surface,#fff)] px-[14px] text-[14px] disabled:cursor-wait ${commonStyles.focus}`}
+                    className={`min-h-[46px] w-full rounded-[6px] border border-[var(--theme-border,#e3e6eb)] bg-[var(--theme-surface,#fff)] px-[14px] text-[14px] transition-colors enabled:cursor-pointer enabled:hover:border-[var(--theme-control-border,#a9b7cc)] enabled:hover:bg-[var(--theme-hover,#f1f5f9)] disabled:cursor-wait motion-reduce:transition-none ${commonStyles.focus}`}
                   >
                     {Object.entries(projectStatusLabels).map(([status, label]) => (
                       <option key={status} value={status}>
@@ -359,15 +363,17 @@ export default function ProjectSettingsDialog({
         <div className="flex min-h-[38px] items-center justify-between gap-[12px]">
           <button
             type="button"
-            onClick={onDeleteRequest}
-            disabled={!onDeleteRequest || saving}
+            onClick={() => setDeletionOpen(true)}
+            disabled={!deletion || saving}
             className={`text-[14px] font-medium text-[var(--theme-danger,#e64c50)] disabled:cursor-not-allowed ${commonStyles.focus}`}
           >
-            프로젝트 삭제
+            {deletion?.kind === 'request' ? '프로젝트 삭제 신청' : '프로젝트 삭제'}
           </button>
-          <span className="text-[12px] text-[var(--theme-muted,#9ca3af)]">
-            {onDeleteRequest ? '' : '권한 정책 미정'}
-          </span>
+          {deletionUnavailableReason && (
+            <span className="text-[12px] text-[var(--theme-muted,#6b7280)]">
+              {deletionUnavailableReason}
+            </span>
+          )}
         </div>
         <div className="h-px shrink-0 bg-[var(--theme-border,#e3e6eb)]" aria-hidden="true" />
         {saveError && (
@@ -396,5 +402,16 @@ export default function ProjectSettingsDialog({
         </footer>
       </form>
     </dialog>
+  )
+  return (
+    <>
+      {settingsDialog}
+      {deletionOpen && deletion && (
+        <ProjectDeletionDialog
+          action={deletion}
+          onClose={() => setDeletionOpen(false)}
+        />
+      )}
+    </>
   )
 }

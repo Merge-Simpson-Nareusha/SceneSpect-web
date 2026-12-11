@@ -2,9 +2,10 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { commonStyles } from '../common/styles'
 import { getApiErrorMessage } from '../../services/api'
 import { getTeamMembers, type ApiTeamMember, type ApiTeamRole } from '../../services/teams'
-import type { VideoUploadOptions } from '../../services/projects'
-import VideoUploadProgress from './VideoUploadProgress'
+import type { ProjectCreateInput } from '../../services/projectCreation'
 import uploadIcon from '../../assets/icons/project-work/upload.svg'
+
+export type { ProjectCreateInput } from '../../services/projectCreation'
 
 type ProjectCreateDialogProps = {
   open: boolean
@@ -16,19 +17,7 @@ type ProjectCreateDialogProps = {
   onCreate?: ProjectCreateHandler
 }
 
-export type ProjectCreateInput = {
-  name: string
-  description: string
-  video: File
-  thumbnail: File | null
-  visibility: 'team' | 'members'
-  selectedMemberIds: string[]
-}
-
-export type ProjectCreateHandler = (
-  input: ProjectCreateInput,
-  upload: VideoUploadOptions & { onRegister: () => void },
-) => void | Promise<void>
+export type ProjectCreateHandler = (input: ProjectCreateInput) => void
 
 const isSupportedImage = (file: File) =>
   file.type === 'image/jpeg' || file.type === 'image/png' || /\.(jpe?g|png)$/i.test(file.name)
@@ -62,22 +51,8 @@ export default function ProjectCreateDialog({
       : (previewMembers ?? [])
   const selectableMembers = visibleMembers.filter((member) => member.userId !== currentUserId)
   const canSelectMembers = !teamId || teamRole === 'LEADER' || teamRole === 'DEPUTY'
-  const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
-  const uploadController = useRef<AbortController | null>(null)
-  const [confirmedBytes, setConfirmedBytes] = useState(0)
-  const [registering, setRegistering] = useState(false)
-  const [cancelling, setCancelling] = useState(false)
-
-  useEffect(() => () => uploadController.current?.abort(), [])
-
-  const cancel = () => {
-    if (!saving) onClose()
-    else if (!registering && !cancelling) {
-      setCancelling(true)
-      uploadController.current?.abort()
-    }
-  }
+  const submitted = useRef(false)
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -117,19 +92,14 @@ export default function ProjectCreateDialog({
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      onCancel={(event) => {
-        if (!saving) return
-        event.preventDefault()
-        cancel()
-      }}
       onClose={onClose}
       className="m-auto max-h-[calc(100svh-32px)] w-[min(850px,calc(100%-32px))] overflow-hidden rounded-[10px] border-0 bg-[var(--theme-surface,#fff)] p-0 text-[var(--theme-text,#16181d)] shadow-xl backdrop:bg-[#16181d]/45"
     >
       <form
         className="flex max-h-[calc(100svh-32px)] flex-col"
-        onSubmit={async (event) => {
+        onSubmit={(event) => {
           event.preventDefault()
-          if (uploadController.current || !onCreate || !name.trim() || !video) return
+          if (submitted.current || !onCreate || !name.trim() || !video) return
           if (
             visibility === 'members' &&
             (!canSelectMembers || selectedMemberIds.length === 0 || membersLoading || membersError)
@@ -139,37 +109,20 @@ export default function ProjectCreateDialog({
             setSaveError('썸네일은 JPG 또는 PNG 이미지를 선택해 주세요.')
             return
           }
-          const controller = new AbortController()
-          uploadController.current = controller
-          setSaving(true)
-          setSaveError('')
-          setConfirmedBytes(0)
+          submitted.current = true
           try {
-            await onCreate(
-              {
-                name: name.trim(),
-                description: description.trim(),
-                video,
-                thumbnail,
-                visibility,
-                selectedMemberIds,
-              },
-              {
-                signal: controller.signal,
-                onProgress: setConfirmedBytes,
-                onRegister: () => setRegistering(true),
-              },
-            )
-            if (!controller.signal.aborted) onClose()
+            onCreate({
+              name: name.trim(),
+              description: description.trim(),
+              video,
+              thumbnail,
+              visibility,
+              selectedMemberIds,
+            })
+            onClose()
           } catch (error) {
-            if (!controller.signal.aborted) {
-              setSaveError(getApiErrorMessage(error, '프로젝트를 만들지 못했습니다.'))
-            }
-          } finally {
-            uploadController.current = null
-            setSaving(false)
-            setRegistering(false)
-            setCancelling(false)
+            submitted.current = false
+            setSaveError(getApiErrorMessage(error, '프로젝트를 만들지 못했습니다.'))
           }
         }}
       >
@@ -180,7 +133,6 @@ export default function ProjectCreateDialog({
           <button
             type="button"
             aria-label="닫기"
-            disabled={saving}
             onClick={onClose}
             className={`rounded-[5px] px-2 text-[27px] text-[var(--theme-muted,#555f6e)] ${commonStyles.focus}`}
           >
@@ -197,7 +149,6 @@ export default function ProjectCreateDialog({
             <input
               ref={nameRef}
               type="text"
-              disabled={saving}
               value={name}
               onChange={(event) => setName(event.target.value)}
               maxLength={100}
@@ -210,7 +161,6 @@ export default function ProjectCreateDialog({
             <input
               type="text"
               value={description}
-              disabled={saving}
               onChange={(event) => setDescription(event.target.value)}
               maxLength={8000}
               placeholder="어떤 영상을 작업하는 프로젝트인가요?"
@@ -222,7 +172,6 @@ export default function ProjectCreateDialog({
               label="영상 파일"
               required
               file={video}
-              disabled={saving}
               accept="video/mp4"
               hint="MP4 영상 · 서버 용량 제한 적용"
               onChange={setVideo}
@@ -230,7 +179,6 @@ export default function ProjectCreateDialog({
             <FileField
               label="썸네일 이미지"
               file={thumbnail}
-              disabled={saving}
               accept="image/jpeg,image/png"
               hint="16:9 이미지 권장 · JPG, PNG"
               onChange={setThumbnail}
@@ -254,7 +202,7 @@ export default function ProjectCreateDialog({
                     name="project-visibility"
                     value={value}
                     checked={visibility === value}
-                    disabled={saving || (value === 'members' && !canSelectMembers)}
+                    disabled={value === 'members' && !canSelectMembers}
                     onChange={() => setVisibility(value)}
                     className="accent-[var(--theme-focus,#2563eb)]"
                   />
@@ -269,7 +217,7 @@ export default function ProjectCreateDialog({
             </p>
           )}
           {visibility === 'members' && (
-            <fieldset disabled={saving} className="space-y-2">
+            <fieldset className="space-y-2">
               <legend className="text-[15px] font-semibold">팀원 선택</legend>
               {membersLoading ? (
                 <p role="status" className="text-[13px] text-[var(--theme-muted,#555f6e)]">
@@ -280,7 +228,9 @@ export default function ProjectCreateDialog({
                   {membersError}
                 </p>
               ) : selectableMembers.length === 0 ? (
-                <p className="text-[13px] text-[var(--theme-muted,#555f6e)]">선택할 팀원이 없습니다.</p>
+                <p className="text-[13px] text-[var(--theme-muted,#555f6e)]">
+                  선택할 팀원이 없습니다.
+                </p>
               ) : (
                 <div className="max-h-[172px] space-y-1 overflow-y-auto overscroll-contain rounded-[7px] border border-[var(--theme-border,#e4e7eb)] p-2">
                   {selectableMembers.map((member) => (
@@ -316,20 +266,6 @@ export default function ProjectCreateDialog({
           )}
         </div>
         <div className="shrink-0 border-t border-[var(--theme-border,#e4e7eb)] bg-[var(--theme-surface,#fff)] px-6 py-4 sm:px-8">
-          <div className={saving ? 'mb-3' : undefined}>
-            {cancelling ? (
-              <p role="status" className="text-[13px]">
-                영상 업로드를 취소하는 중입니다.
-              </p>
-            ) : saving && video ? (
-              <VideoUploadProgress
-                confirmedBytes={confirmedBytes}
-                totalBytes={video.size}
-                registering={registering}
-                registrationLabel="프로젝트를 등록하는 중입니다."
-              />
-            ) : null}
-          </div>
           {saveError && (
             <p role="alert" className="mb-3 text-[13px] text-[var(--theme-danger,#b42318)]">
               {saveError}
@@ -338,16 +274,15 @@ export default function ProjectCreateDialog({
           <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
-              onClick={cancel}
-              disabled={registering || cancelling}
+              onClick={onClose}
+
               className={`h-[45px] rounded-[7px] border border-[var(--theme-border,#e4e7eb)] px-6 text-[14px] font-semibold ${commonStyles.focus}`}
             >
-              {saving ? '업로드 취소' : '취소'}
+              취소
             </button>
             <button
               type="submit"
               disabled={
-                saving ||
                 !onCreate ||
                 !name.trim() ||
                 !video ||
@@ -357,9 +292,9 @@ export default function ProjectCreateDialog({
                     membersLoading ||
                     Boolean(membersError)))
               }
-              className="h-[45px] rounded-[7px] theme-primary bg-[#2563eb] px-6 text-[14px] font-semibold text-white enabled:cursor-pointer enabled:hover:bg-[var(--theme-primary-hover,#3d7af2)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="theme-primary h-[45px] rounded-[7px] bg-[#2563eb] px-6 text-[14px] font-semibold text-white enabled:cursor-pointer enabled:hover:bg-[var(--theme-primary-hover,#3d7af2)] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {saving ? '만드는 중...' : '프로젝트 만들기'}
+              프로젝트 만들기
             </button>
           </div>
         </div>

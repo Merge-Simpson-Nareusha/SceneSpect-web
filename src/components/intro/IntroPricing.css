@@ -1,5 +1,6 @@
 .intro-pricing,
 .intro-pricing__header--window {
+  --intro-pricing-unit: var(--intro-lower-unit);
   --pricing-text: #17191f;
   --pricing-secondary: #626b7d;
   color: var(--pricing-text);
@@ -32,30 +33,30 @@
 }
 
 .intro-pricing__content {
-  width: min(100%, 1280px);
+  width: min(100%, calc(1280 * var(--intro-pricing-unit)));
   min-height: 100svh;
   margin-inline: auto;
-  padding: clamp(44px, 6svh, 64px) clamp(16px, 4vw, 44px) clamp(60px, 9svh, 96px);
+  padding: clamp(calc(44 * var(--intro-pricing-unit)), calc(0.06 * var(--intro-lower-height)), calc(64 * var(--intro-pricing-unit))) clamp(calc(16 * var(--intro-pricing-unit)), 4vw, calc(44 * var(--intro-pricing-unit))) clamp(calc(60 * var(--intro-pricing-unit)), calc(0.09 * var(--intro-lower-height)), calc(96 * var(--intro-pricing-unit)));
 }
 
 .intro-pricing__header {
-  margin-block-end: 40px;
+  margin-block-end: calc(40 * var(--intro-pricing-unit));
   text-align: center;
   word-break: keep-all;
 }
 
 .intro-pricing__header h2 {
   margin: 0;
-  font-size: clamp(30px, 4.7vw, 48px);
+  font-size: clamp(calc(30 * var(--intro-pricing-unit)), 4.7vw, calc(48 * var(--intro-pricing-unit)));
   font-weight: 750;
   letter-spacing: -0.055em;
   line-height: 1.15;
 }
 
 .intro-pricing__description {
-  margin: 12px 0 0;
+  margin: calc(12 * var(--intro-pricing-unit)) 0 0;
   color: var(--pricing-secondary);
-  font-size: clamp(15px, 1.6vw, 17px);
+  font-size: clamp(calc(15 * var(--intro-pricing-unit)), 1.6vw, calc(17 * var(--intro-pricing-unit)));
   line-height: 1.6;
 }
 
@@ -79,13 +80,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 18px;
-  margin-block-end: 28px;
+  gap: calc(10 * var(--intro-pricing-unit)) calc(18 * var(--intro-pricing-unit));
+  margin-block-end: calc(28 * var(--intro-pricing-unit));
 }
 
 .intro-pricing__common h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: calc(14 * var(--intro-pricing-unit));
   font-weight: 700;
 }
 
@@ -101,15 +102,15 @@
 .intro-pricing__common ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: calc(8 * var(--intro-pricing-unit));
 }
 
 .intro-pricing__common li {
-  padding: 5px 10px;
-  border-radius: 6px;
+  padding: calc(5 * var(--intro-pricing-unit)) calc(10 * var(--intro-pricing-unit));
+  border-radius: calc(6 * var(--intro-pricing-unit));
   background: var(--pricing-primary);
   color: #fff;
-  font-size: 13px;
+  font-size: calc(13 * var(--intro-pricing-unit));
   font-weight: 600;
   line-height: 1.45;
   word-break: keep-all;
@@ -118,8 +119,8 @@
 .intro-pricing__plan-features li {
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  font-size: 14px;
+  gap: calc(8 * var(--intro-pricing-unit));
+  font-size: calc(14 * var(--intro-pricing-unit));
   line-height: 1.45;
   word-break: keep-all;
 }
@@ -132,14 +133,14 @@
 .intro-pricing__plans {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
+  gap: calc(18 * var(--intro-pricing-unit));
 }
 
 .intro-pricing__plan {
   min-width: 0;
-  padding: clamp(16px, 2vw, 24px);
+  padding: clamp(calc(16 * var(--intro-pricing-unit)), 2vw, calc(24 * var(--intro-pricing-unit)));
   border: 1px solid var(--pricing-border);
-  border-radius: 12px;
+  border-radius: calc(12 * var(--intro-pricing-unit));
   background: #fff;
 }
 
@@ -149,7 +150,7 @@
 
 .intro-pricing__plan h3 {
   margin: 0;
-  font-size: clamp(18px, 1.8vw, 21px);
+  font-size: clamp(calc(18 * var(--intro-pricing-unit)), 1.8vw, calc(21 * var(--intro-pricing-unit)));
   font-weight: 700;
   letter-spacing: -0.03em;
 }
@@ -162,16 +163,16 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 6px;
-  margin: 10px 0 18px;
+  gap: calc(4 * var(--intro-pricing-unit)) calc(6 * var(--intro-pricing-unit));
+  margin: calc(10 * var(--intro-pricing-unit)) 0 calc(18 * var(--intro-pricing-unit));
   color: var(--pricing-secondary);
-  font-size: 13px;
+  font-size: calc(13 * var(--intro-pricing-unit));
   font-variant-numeric: tabular-nums;
 }
 
 .intro-pricing__price strong {
   color: var(--pricing-text);
-  font-size: clamp(29px, 3vw, 40px);
+  font-size: clamp(calc(29 * var(--intro-pricing-unit)), 3vw, calc(40 * var(--intro-pricing-unit)));
   font-weight: 750;
   letter-spacing: -0.055em;
   line-height: 1.15;
@@ -181,12 +182,12 @@
 .intro-pricing__usage {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-radius: 8px;
+  border-radius: calc(8 * var(--intro-pricing-unit));
   background: #f8f9fa;
 }
 
 .intro-pricing__usage > div {
-  padding: 10px clamp(8px, 1.2vw, 14px);
+  padding: calc(10 * var(--intro-pricing-unit)) clamp(calc(8 * var(--intro-pricing-unit)), 1.2vw, calc(14 * var(--intro-pricing-unit)));
 }
 
 .intro-pricing__usage > div + div {
@@ -194,32 +195,32 @@
 }
 
 .intro-pricing__usage dt {
-  margin-block-end: 3px;
+  margin-block-end: calc(3 * var(--intro-pricing-unit));
   color: var(--pricing-secondary);
-  font-size: 12px;
+  font-size: calc(12 * var(--intro-pricing-unit));
 }
 
 .intro-pricing__usage dd {
-  font-size: 15px;
+  font-size: calc(15 * var(--intro-pricing-unit));
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .intro-pricing__plan-features {
-  margin-block-start: 20px;
+  margin-block-start: calc(20 * var(--intro-pricing-unit));
 }
 
 .intro-pricing__plan-features h4 {
-  margin: 0 0 10px;
+  margin: 0 0 calc(10 * var(--intro-pricing-unit));
   color: var(--pricing-secondary);
-  font-size: 13px;
+  font-size: calc(13 * var(--intro-pricing-unit));
   font-weight: 700;
 }
 
 .intro-pricing__plan-features ul {
   display: grid;
-  gap: 8px;
+  gap: calc(8 * var(--intro-pricing-unit));
 }
 
 .intro-pricing__limited-feature {
@@ -228,29 +229,29 @@
 
 .intro-pricing__limited {
   display: inline-block;
-  padding: 1px 7px;
+  padding: 1px calc(7 * var(--intro-pricing-unit));
   border: 1px solid var(--pricing-border);
-  border-radius: 5px;
+  border-radius: calc(5 * var(--intro-pricing-unit));
   background: var(--pricing-surface);
   color: var(--pricing-secondary);
-  font-size: 12px;
+  font-size: calc(12 * var(--intro-pricing-unit));
   font-weight: 650;
   white-space: nowrap;
 }
 
 .intro-pricing__details {
-  margin-block-start: clamp(24px, 4svh, 40px);
+  margin-block-start: clamp(calc(24 * var(--intro-pricing-unit)), calc(0.04 * var(--intro-lower-height)), calc(40 * var(--intro-pricing-unit)));
   border-block-end: 1px solid var(--pricing-border);
 }
 
 .intro-pricing__detail {
   display: grid;
-  grid-template-columns: minmax(112px, 1fr) minmax(0, 3fr);
+  grid-template-columns: minmax(calc(112 * var(--intro-pricing-unit)), 1fr) minmax(0, 3fr);
   align-items: baseline;
-  gap: 8px 18px;
-  padding: 16px 0;
+  gap: calc(8 * var(--intro-pricing-unit)) calc(18 * var(--intro-pricing-unit));
+  padding: calc(16 * var(--intro-pricing-unit)) 0;
   border-block-start: 1px solid var(--pricing-border);
-  font-size: 14px;
+  font-size: calc(14 * var(--intro-pricing-unit));
   line-height: 1.5;
 }
 
@@ -260,19 +261,19 @@
 }
 
 .intro-pricing__detail h3 {
-  font-size: 16px;
+  font-size: calc(16 * var(--intro-pricing-unit));
   font-weight: 700;
 }
 
 .intro-pricing__business-terms {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 20px;
+  gap: calc(4 * var(--intro-pricing-unit)) calc(20 * var(--intro-pricing-unit));
 }
 
 .intro-pricing__business-terms > div {
   display: flex;
-  gap: 6px;
+  gap: calc(6 * var(--intro-pricing-unit));
 }
 
 .intro-pricing__business-terms dt,
@@ -285,19 +286,20 @@
 }
 
 .intro-pricing__detail .intro-pricing__business-features {
-  margin-block-start: 6px;
+  margin-block-start: calc(6 * var(--intro-pricing-unit));
 }
 
 .intro-pricing__closing {
+  --intro-pricing-unit: max(1px, min(var(--intro-lower-unit), calc(100svh / 650)));
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   align-items: center;
   align-content: center;
-  gap: clamp(20px, 4vw, 56px);
+  gap: clamp(calc(20 * var(--intro-pricing-unit)), 4vw, calc(56 * var(--intro-pricing-unit)));
   min-height: 100svh;
-  width: min(100%, 1320px);
+  width: min(100%, calc(1320 * var(--intro-lower-unit)));
   margin-inline: auto;
-  padding: clamp(24px, 6svh, 64px) clamp(20px, 5vw, 70px);
+  padding: clamp(calc(24 * var(--intro-pricing-unit)), calc(0.06 * var(--intro-lower-height)), calc(64 * var(--intro-pricing-unit))) clamp(calc(20 * var(--intro-pricing-unit)), 5vw, calc(70 * var(--intro-pricing-unit)));
   text-align: left;
   word-break: keep-all;
 }
@@ -306,13 +308,13 @@
   --intro-model-canvas-width: 100%;
   display: grid;
   width: 100%;
-  height: min(62svh, 540px);
+  height: min(62svh, calc(501 * var(--intro-pricing-unit)));
   place-items: center;
 }
 
 .intro-pricing__closing-model > img,
 .intro-pricing__closing-model .three-logo-model__fallback img {
-  width: min(78%, 42svh, 340px);
+  width: min(78%, 42svh, calc(340 * var(--intro-pricing-unit)));
   height: auto;
 }
 
@@ -322,7 +324,7 @@
 
 .intro-pricing__closing h3 {
   margin: 0;
-  font-size: clamp(27px, 3.7vw, 49px);
+  font-size: clamp(calc(27 * var(--intro-pricing-unit)), 3.7vw, calc(49 * var(--intro-pricing-unit)));
   font-weight: 750;
   letter-spacing: -0.045em;
   line-height: 1.28;
@@ -343,21 +345,33 @@
 
 .intro-pricing__closing-brand img {
   display: inline-block;
-  width: clamp(142px, 18vw, 245px);
+  width: clamp(calc(142 * var(--intro-pricing-unit)), 18vw, calc(245 * var(--intro-pricing-unit)));
   height: auto;
   margin-inline-end: 0.08em;
   vertical-align: -0.24em;
 }
 
 .intro-pricing__closing p {
-  margin: 14px 0 22px;
+  margin: calc(14 * var(--intro-pricing-unit)) 0 calc(22 * var(--intro-pricing-unit));
   color: var(--pricing-secondary);
-  font-size: clamp(15px, 1.6vw, 17px);
+  font-size: clamp(calc(15 * var(--intro-pricing-unit)), 1.6vw, calc(17 * var(--intro-pricing-unit)));
   line-height: 1.6;
 }
 
 .intro-pricing__closing-button {
+  min-width: calc(240 * var(--intro-pricing-unit));
+  min-height: calc(56 * var(--intro-pricing-unit));
+  gap: calc(16 * var(--intro-pricing-unit));
+  padding: calc(14 * var(--intro-pricing-unit)) calc(24 * var(--intro-pricing-unit));
+  border-radius: calc(8 * var(--intro-pricing-unit));
   background: var(--pricing-primary);
+  font-size: calc(20 * var(--intro-pricing-unit));
+  line-height: 1.4;
+}
+
+.intro-pricing__closing-button img {
+  width: calc(22 * var(--intro-pricing-unit));
+  height: calc(18 * var(--intro-pricing-unit));
 }
 
 .intro-pricing__closing-button:hover {
@@ -383,19 +397,19 @@
 }
 
 @media (max-height: 460px) {
-  .intro-pricing__closing { padding-block: 14px; }
-  .intro-pricing__closing p { margin-block: 8px 12px; }
+  .intro-pricing__closing { padding-block: calc(14 * var(--intro-pricing-unit)); }
+  .intro-pricing__closing p { margin-block: calc(8 * var(--intro-pricing-unit)) calc(12 * var(--intro-pricing-unit)); }
 }
 
 @media (max-width: 699px) {
   .intro-pricing__closing {
     grid-template-columns: minmax(0, 1fr);
-    gap: clamp(10px, 3svh, 24px);
+    gap: clamp(calc(10 * var(--intro-pricing-unit)), calc(0.03 * var(--intro-lower-height)), calc(24 * var(--intro-pricing-unit)));
   }
 
-  .intro-pricing__closing-model { height: min(38svh, 280px); }
+  .intro-pricing__closing-model { height: min(calc(0.38 * var(--intro-lower-height)), calc(280 * var(--intro-pricing-unit))); }
   .intro-pricing__closing-model > img,
-  .intro-pricing__closing-model .three-logo-model__fallback img { width: min(65%, 26svh, 175px); }
+  .intro-pricing__closing-model .three-logo-model__fallback img { width: min(65%, calc(0.26 * var(--intro-lower-height)), calc(175 * var(--intro-pricing-unit))); }
 }
 
 @media (max-width: 1023px) {
@@ -403,9 +417,9 @@
 }
 
 @media (max-width: 599px) {
-  .intro-pricing__header { margin-block-end: 30px; }
-  .intro-pricing__common { margin-block-end: 26px; }
-  .intro-pricing__plans { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .intro-pricing__header { margin-block-end: calc(30 * var(--intro-pricing-unit)); }
+  .intro-pricing__common { margin-block-end: calc(26 * var(--intro-pricing-unit)); }
+  .intro-pricing__plans { grid-template-columns: minmax(0, 1fr); gap: calc(12 * var(--intro-pricing-unit)); }
   .intro-pricing__detail { grid-template-columns: minmax(0, 1fr); }
 }
 

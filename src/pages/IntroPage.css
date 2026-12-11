@@ -6,6 +6,9 @@
   --intro-content-block-inset: calc((100svh - var(--intro-content-height)) / 2);
   --intro-side-padding: calc(79 * var(--intro-unit));
   --intro-header-height: max(44px, calc(80 * var(--intro-unit)));
+  /* Match the MacBook composition's share of the viewport on wider displays. */
+  --intro-lower-unit: max(1px, calc(100vw / 1344));
+  --intro-lower-height: min(100svh, calc(808 * var(--intro-lower-unit)));
 }
 
 .intro-page {

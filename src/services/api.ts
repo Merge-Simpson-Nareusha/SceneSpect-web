@@ -38,6 +38,11 @@ const SESSION_PATHS = new Set([
 let accessToken: string | null = null
 let refreshRequest: Promise<string | null> | null = null
 let sessionVersion = 0
+let sessionController = new AbortController()
+
+export function getSessionSignal() {
+  return sessionController.signal
+}
 
 export function resolveApiResourceUrl(url: string) {
   const baseUrl = MEDIA_BASE_URL || window.location.origin
@@ -55,6 +60,9 @@ export function setAccessToken(token: string | null) {
   accessToken = token
   if (token) clearSignedOutState()
   else sessionStorage.setItem(SIGNED_OUT_KEY, '1')
+  const previousSession = sessionController
+  sessionController = new AbortController()
+  previousSession.abort()
 }
 
 export function clearSignedOutState() {

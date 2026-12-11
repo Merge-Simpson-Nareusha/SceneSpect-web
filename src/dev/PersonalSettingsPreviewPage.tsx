@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { BrowserRouter, useSearchParams } from 'react-router'
 import { PersonalSettingsView } from '../pages/PersonalSettingsPage'
 
-const previewLinks = {
-  account: '?preview=personal-settings',
-  profile: '?preview=personal-settings&section=profile',
-  display: '?preview=personal-settings&section=display',
-  service: '?preview=personal-settings&section=service',
+function settingsHref(params: URLSearchParams, section?: string) {
+  const next = new URLSearchParams(params)
+  if (section) next.set('section', section)
+  else next.delete('section')
+  return `?${next}`
 }
 
 const sampleUser = {
@@ -17,6 +17,12 @@ const sampleUser = {
 
 function PreviewContent() {
   const [params] = useSearchParams()
+  const previewLinks = {
+    account: settingsHref(params),
+    profile: settingsHref(params, 'profile'),
+    display: settingsHref(params, 'display'),
+    service: settingsHref(params, 'service'),
+  }
   const [message, setMessage] = useState('')
   const [withdrawn, setWithdrawn] = useState(false)
   const [withdrawalFailed, setWithdrawalFailed] = useState(false)
@@ -36,7 +42,7 @@ function PreviewContent() {
         section={params.get('section') ?? undefined}
         user={withdrawn ? null : sampleUser}
         links={previewLinks}
-        homeHref="?preview=settings"
+        homeHref={params.get('theme') === 'dark' ? '?preview=settings&theme=dark' : '?preview=settings'}
         onLogout={() => setMessage('샘플 계정으로 미리보기 중입니다.')}
         onWithdrawAccount={previewWithdrawal}
       />

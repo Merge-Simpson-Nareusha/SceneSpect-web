@@ -294,12 +294,6 @@ function PreviewScreens() {
     <>
       <div className="border-b border-[var(--theme-border,#e4e8ef)] bg-[var(--theme-canvas,#f5f6f8)] px-5 py-3 text-[14px]">
         <div className="mx-auto max-w-[1372px]">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <p className="font-semibold">전체 화면 미리보기</p>
-            <a href="?preview=common" className="text-[var(--theme-link,#2864e9)] underline underline-offset-2">
-              컴포넌트 보기
-            </a>
-          </div>
           <nav aria-label="미리보기 화면 선택" className="flex flex-wrap gap-1">
             {pages.map(([label, route]) => (
               <NavLink
