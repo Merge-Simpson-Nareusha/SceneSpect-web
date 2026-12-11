@@ -153,6 +153,8 @@
 }
 
 .intro-review__workspace {
+  --intro-review-ui-unit: 1px;
+  --intro-review-width-unit: calc(var(--intro-lower-width) / 100);
   position: absolute;
   inset: 0;
   display: grid;
@@ -177,7 +179,7 @@
   grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
   align-items: start;
   gap: clamp(16px, calc(2.5 * var(--intro-review-width-unit)), calc(36 * var(--intro-review-ui-unit)));
-  width: min(96%, 1560px, 210svh);
+  width: min(calc(0.96 * var(--intro-lower-width)), 210svh);
 }
 
 .intro-review__workspace-preview {
@@ -191,8 +193,8 @@
   --intro-review-monitor-approach: 0;
   --intro-review-monitor-zoom: 1;
   --intro-review-window-shade: 0;
-  --intro-review-monitor-rest-height: min(70svh, 62vw, 690px);
-  --intro-review-monitor-close-height: min(122svh, 86vw, 1120px);
+  --intro-review-monitor-rest-height: min(calc(0.7 * var(--intro-lower-height)), calc(0.62 * var(--intro-lower-width)), 690px);
+  --intro-review-monitor-close-height: min(calc(1.22 * var(--intro-lower-height)), calc(0.86 * var(--intro-lower-width)), 1120px);
   /* Align the studio floor with the bottom of the monitor stand. */
   --intro-review-studio-floor: calc(
     89% * (1 - var(--intro-review-studio-expanded)) +

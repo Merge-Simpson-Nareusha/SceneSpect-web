@@ -35,7 +35,7 @@
   width: min(100%, 1280px);
   min-height: 100svh;
   margin-inline: auto;
-  padding: clamp(44px, 6svh, 64px) clamp(16px, 4vw, 44px) clamp(60px, 9svh, 96px);
+  padding: clamp(44px, calc(0.06 * var(--intro-lower-height)), 64px) clamp(16px, calc(0.04 * var(--intro-lower-width)), 44px) clamp(60px, calc(0.09 * var(--intro-lower-height)), 96px);
 }
 
 .intro-pricing__header {
@@ -46,7 +46,7 @@
 
 .intro-pricing__header h2 {
   margin: 0;
-  font-size: clamp(30px, 4.7vw, 48px);
+  font-size: clamp(30px, calc(0.047 * var(--intro-lower-width)), 48px);
   font-weight: 750;
   letter-spacing: -0.055em;
   line-height: 1.15;
@@ -55,7 +55,7 @@
 .intro-pricing__description {
   margin: 12px 0 0;
   color: var(--pricing-secondary);
-  font-size: clamp(15px, 1.6vw, 17px);
+  font-size: clamp(15px, calc(0.016 * var(--intro-lower-width)), 17px);
   line-height: 1.6;
 }
 
@@ -137,7 +137,7 @@
 
 .intro-pricing__plan {
   min-width: 0;
-  padding: clamp(16px, 2vw, 24px);
+  padding: clamp(16px, calc(0.02 * var(--intro-lower-width)), 24px);
   border: 1px solid var(--pricing-border);
   border-radius: 12px;
   background: #fff;
@@ -149,7 +149,7 @@
 
 .intro-pricing__plan h3 {
   margin: 0;
-  font-size: clamp(18px, 1.8vw, 21px);
+  font-size: clamp(18px, calc(0.018 * var(--intro-lower-width)), 21px);
   font-weight: 700;
   letter-spacing: -0.03em;
 }
@@ -171,7 +171,7 @@
 
 .intro-pricing__price strong {
   color: var(--pricing-text);
-  font-size: clamp(29px, 3vw, 40px);
+  font-size: clamp(29px, calc(0.03 * var(--intro-lower-width)), 40px);
   font-weight: 750;
   letter-spacing: -0.055em;
   line-height: 1.15;
@@ -186,7 +186,7 @@
 }
 
 .intro-pricing__usage > div {
-  padding: 10px clamp(8px, 1.2vw, 14px);
+  padding: 10px clamp(8px, calc(0.012 * var(--intro-lower-width)), 14px);
 }
 
 .intro-pricing__usage > div + div {
@@ -239,7 +239,7 @@
 }
 
 .intro-pricing__details {
-  margin-block-start: clamp(24px, 4svh, 40px);
+  margin-block-start: clamp(24px, calc(0.04 * var(--intro-lower-height)), 40px);
   border-block-end: 1px solid var(--pricing-border);
 }
 
@@ -293,11 +293,11 @@
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   align-items: center;
   align-content: center;
-  gap: clamp(20px, 4vw, 56px);
+  gap: clamp(20px, calc(0.04 * var(--intro-lower-width)), 56px);
   min-height: 100svh;
   width: min(100%, 1320px);
   margin-inline: auto;
-  padding: clamp(24px, 6svh, 64px) clamp(20px, 5vw, 70px);
+  padding: clamp(24px, calc(0.06 * var(--intro-lower-height)), 64px) clamp(20px, calc(0.05 * var(--intro-lower-width)), 70px);
   text-align: left;
   word-break: keep-all;
 }
@@ -306,13 +306,13 @@
   --intro-model-canvas-width: 100%;
   display: grid;
   width: 100%;
-  height: min(62svh, 540px);
+  height: min(calc(0.62 * var(--intro-lower-height)), 540px);
   place-items: center;
 }
 
 .intro-pricing__closing-model > img,
 .intro-pricing__closing-model .three-logo-model__fallback img {
-  width: min(78%, 42svh, 340px);
+  width: min(78%, calc(0.42 * var(--intro-lower-height)), 340px);
   height: auto;
 }
 
@@ -322,7 +322,7 @@
 
 .intro-pricing__closing h3 {
   margin: 0;
-  font-size: clamp(27px, 3.7vw, 49px);
+  font-size: clamp(27px, calc(0.037 * var(--intro-lower-width)), 49px);
   font-weight: 750;
   letter-spacing: -0.045em;
   line-height: 1.28;
@@ -343,7 +343,7 @@
 
 .intro-pricing__closing-brand img {
   display: inline-block;
-  width: clamp(142px, 18vw, 245px);
+  width: clamp(142px, calc(0.18 * var(--intro-lower-width)), 245px);
   height: auto;
   margin-inline-end: 0.08em;
   vertical-align: -0.24em;
@@ -352,7 +352,7 @@
 .intro-pricing__closing p {
   margin: 14px 0 22px;
   color: var(--pricing-secondary);
-  font-size: clamp(15px, 1.6vw, 17px);
+  font-size: clamp(15px, calc(0.016 * var(--intro-lower-width)), 17px);
   line-height: 1.6;
 }
 
@@ -390,12 +390,12 @@
 @media (max-width: 699px) {
   .intro-pricing__closing {
     grid-template-columns: minmax(0, 1fr);
-    gap: clamp(10px, 3svh, 24px);
+    gap: clamp(10px, calc(0.03 * var(--intro-lower-height)), 24px);
   }
 
-  .intro-pricing__closing-model { height: min(38svh, 280px); }
+  .intro-pricing__closing-model { height: min(calc(0.38 * var(--intro-lower-height)), 280px); }
   .intro-pricing__closing-model > img,
-  .intro-pricing__closing-model .three-logo-model__fallback img { width: min(65%, 26svh, 175px); }
+  .intro-pricing__closing-model .three-logo-model__fallback img { width: min(65%, calc(0.26 * var(--intro-lower-height)), 175px); }
 }
 
 @media (max-width: 1023px) {
