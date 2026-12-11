@@ -12,7 +12,7 @@ SceneSpect는 공개 전 영상과 음성의 심의가 필요한 구간을 팀�
 - **영상 버전 관리** — 영상을 업로드하고 수정본을 새 버전으로 등록해 이전 버전을 확인합니다.
 - **타임라인 검토** — 영상의 재생 시점에 이슈를 남기고, 이슈를 선택해 해당 장면으로 이동하거나 댓글로 의견을 주고받습니다.
 
-현재 검토 화면에는 AI 분석 상태가 표시되며, 장면별 AI 검토 결과 연동은 준비 중입니다.
+검토 화면에서 편집 권한이 있는 사용자는 영상 버전의 AI 분석을 시작하고, 팀원은 저장된 검토 후보를 확인해 해당 장면으로 이동할 수 있습니다. 분석 실행에는 운영 Fusion 백엔드의 `analysis-jobs` API가 필요합니다.
 
 ## 기술 스택
 
@@ -59,6 +59,7 @@ npm run dev
 
 ### 개발용 미리보기
 
+- [컴포넌트 미리보기 목록](http://localhost:5173/components-preview.html?preview)에서 공통 UI, 팀·프로젝트 컴포넌트, 전체 화면을 찾을 수 있습니다. [프로젝트 업로드](http://localhost:5173/components-preview.html?preview=upload)에서 진행률과 취소·재시도 상태를 체험할 수 있습니다.
 - [전체 화면 미리보기](http://localhost:5173/components-preview.html?preview=pages)에서 예제 데이터로 화면을 확인할 수 있습니다.
 - [프로젝트 검토 컴포넌트](http://localhost:5173/components-preview.html?preview=work)와 [오류 화면](http://localhost:5173/components-preview.html?preview=errors)을 따로 확인할 수 있습니다.
 - [좌표 이슈 미리보기](http://localhost:5173/components-preview.html?preview=pages#/projects/work?project=intro)에서 `오프닝 자막` 이슈를 선택하면 영상 위 마커를 확인할 수 있습니다. [로컬 영상 검토](http://localhost:5173/projects/work)에서는 직접 연 영상에 마커를 추가할 수 있습니다. 작성한 좌표 이슈는 현재 화면에서만 유지됩니다.

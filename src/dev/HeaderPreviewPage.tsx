@@ -8,7 +8,7 @@ export default function HeaderPreviewPage() {
   const [userName, setUserName] = useState('이름임')
 
   return (
-    <div className="flex min-h-svh flex-col bg-white text-[#16181d]">
+    <div className="flex min-h-svh flex-col bg-[var(--theme-surface,#fff)] text-[var(--theme-text,#16181d)]">
       <NavigationHeader
         homeHref="?preview=header"
         links={[
@@ -32,22 +32,21 @@ export default function HeaderPreviewPage() {
             }
           : { auth, loginHref: '#preview-controls' })}
       />
-      <main className="mx-auto w-full max-w-[1512px] flex-1 px-[60px] py-[64px]">
-        <p className="text-[14px] tracking-[0.04em] text-[#8b929e]">HEADER PREVIEW</p>
+      <main className="mx-auto w-full max-w-[1512px] flex-1 px-[clamp(18px,4vw,60px)] py-[64px]">
         <h1 className="mt-[12px] text-[28px] leading-[40px] font-medium tracking-[-0.84px]">
           페이지 상단에 적용한 헤더
         </h1>
-        <p className="mt-[12px] text-[16px] leading-[26px] text-[#737b88]">
+        <p className="mt-[12px] text-[16px] leading-[26px] text-[var(--theme-muted,#737b88)]">
           아래 본문은 배치를 확인하기 위한 임시 영역입니다.
         </p>
       </main>
       <aside
         id="preview-controls"
         aria-label="헤더 미리보기 설정"
-        className="border-t border-[#eef0f3] bg-[#fafbfc]"
+        className="border-t border-[#eef0f3] bg-[var(--theme-raised,#fafbfc)]"
       >
-        <div className="mx-auto flex max-w-[1512px] items-center gap-[24px] px-[60px] py-[20px] text-[14px]">
-          <span className="text-[#737b88]">미리보기 설정</span>
+        <div className="mx-auto flex max-w-[1512px] flex-wrap items-center gap-[24px] px-[clamp(18px,4vw,60px)] py-[20px] text-[14px]">
+          <span className="text-[var(--theme-muted,#737b88)]">미리보기 설정</span>
           <label className="flex items-center gap-[8px]">
             로그인 상태
             <select
@@ -56,7 +55,7 @@ export default function HeaderPreviewPage() {
                 setAuth(event.target.value === 'guest' ? 'guest' : 'signedIn')
                 setAccountOpen(false)
               }}
-              className="rounded-[5px] border border-[#dde1e7] bg-white px-[12px] py-[8px]"
+              className="rounded-[5px] border border-[#dde1e7] bg-[var(--theme-surface,#fff)] px-[12px] py-[8px]"
             >
               <option value="signedIn">로그인 후</option>
               <option value="guest">로그인 전</option>
@@ -67,10 +66,10 @@ export default function HeaderPreviewPage() {
             <input
               value={userName}
               onChange={(event) => setUserName(event.target.value)}
-              className="w-[180px] rounded-[5px] border border-[#dde1e7] bg-white px-[12px] py-[8px]"
+              className="w-[180px] rounded-[5px] border border-[#dde1e7] bg-[var(--theme-surface,#fff)] px-[12px] py-[8px]"
             />
           </label>
-          <span className="ml-auto text-[#737b88]">데스크톱 · UI 미리보기</span>
+          <span className="ml-auto text-[var(--theme-muted,#737b88)]">데스크톱 · UI 미리보기</span>
         </div>
       </aside>
     </div>

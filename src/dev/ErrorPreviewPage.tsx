@@ -38,25 +38,14 @@ export default function ErrorPreviewPage() {
   }
 
   return (
-    <main className="mx-auto min-h-svh max-w-[1280px] space-y-[28px] px-[20px] py-[32px] text-[#16181d] sm:px-[40px]">
+    <main className="mx-auto min-h-svh max-w-[1280px] space-y-[28px] px-[20px] py-[32px] text-[var(--theme-text,#16181d)] sm:px-[40px]">
       <header className="space-y-[12px]">
         <BrandLogo width={146} />
-        <p className="pt-[16px] text-[12px] font-medium tracking-[0.08em] text-[#737b88]">
-          ERROR & EXCEPTION STATES
-        </p>
         <h1 className="text-[28px] font-semibold tracking-[-0.04em]">오류 화면 미리보기</h1>
-        <p className="text-[14px] leading-[24px] text-[#737b88]">
+        <p className="text-[14px] leading-[24px] text-[var(--theme-muted,#737b88)]">
           페이지 오류는 실제 경로를 표시합니다. 작업 실패 예외 상태의 재시도는 1.2초 뒤 완료되는
           개발용 동작입니다.
         </p>
-        <nav
-          aria-label="컴포넌트 미리보기 이동"
-          className="flex flex-wrap gap-[20px] text-[13px] text-[#2962ff] underline underline-offset-4"
-        >
-          <a href="?preview=common">공통 컴포넌트</a>
-          <a href="?preview=team">팀 관리</a>
-          <a href="?preview=work">프로젝트 작업</a>
-        </nav>
       </header>
 
       <nav aria-label="오류 유형 선택" className="flex flex-wrap gap-[8px]">
@@ -69,7 +58,7 @@ export default function ErrorPreviewPage() {
               setKind(preview.kind)
               setNotice('')
             }}
-            className={`min-h-[40px] cursor-pointer rounded-[7px] border px-[14px] text-[13px] font-medium ${kind === preview.kind ? 'border-[#16181d] bg-[#16181d] text-white' : 'border-[#e3e7ee] bg-white text-[#737b88] hover:border-[#aab7cd]'} ${commonStyles.focus}`}
+            className={`min-h-[40px] cursor-pointer rounded-[7px] border px-[14px] text-[13px] font-medium ${kind === preview.kind ? 'border-[#16181d] bg-[#16181d] text-white' : 'border-[#e3e7ee] bg-[var(--theme-surface,#fff)] text-[var(--theme-muted,#737b88)] hover:border-[#aab7cd]'} ${commonStyles.focus}`}
           >
             {preview.label}
           </button>
@@ -131,7 +120,7 @@ export default function ErrorPreviewPage() {
       </div>
 
       {selectedPage ? (
-        <div className="relative left-1/2 w-screen -translate-x-1/2 bg-white">
+        <div className="overflow-hidden rounded-xl border border-[var(--theme-border,#e3e7ee)]">
           <iframe
             key={selectedPage.href}
             src={selectedPage.href}

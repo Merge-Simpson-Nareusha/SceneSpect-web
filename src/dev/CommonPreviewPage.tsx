@@ -20,7 +20,7 @@ export default function CommonPreviewPage() {
   const action = (label: string) => setMessage(`${label} 클릭 — UI 동작 확인 완료`)
 
   return (
-    <div className="min-h-svh min-w-[1024px] bg-[#f8fafc] text-[#16181d]">
+    <div className="min-h-svh bg-[var(--theme-canvas,#f8fafc)] text-[var(--theme-text,#16181d)]">
       {mockBar && <MockMacMenuBar />}
       <NavigationHeader
         homeHref="?preview=common"
@@ -43,24 +43,17 @@ export default function CommonPreviewPage() {
             }
           : { auth, loginHref: '#preview-settings' })}
       />
-      <main className="mx-auto max-w-[1512px] space-y-[40px] px-[60px] py-[40px]">
+      <main className="mx-auto max-w-[1512px] space-y-[40px] px-[clamp(18px,4vw,60px)] py-[40px]">
         <div>
-          <p className="text-[14px] text-[#737b88]">04_Component / 00 · 공통</p>
           <h1 className="mt-[8px] text-[28px] font-semibold">공통 컴포넌트 미리보기</h1>
-          <p className="mt-[12px] text-[16px] text-[#737b88]">
+          <p className="mt-[12px] text-[16px] text-[var(--theme-muted,#737b88)]">
             로고 · 버튼 · 계정 드롭다운 · 로그인 전후 헤더
           </p>
-          <a
-            href="?preview=pages#/login"
-            className="mt-[12px] inline-block text-[14px] text-[#2864e9] underline underline-offset-4"
-          >
-            전체 화면 보기
-          </a>
         </div>
         <section
           id="preview-settings"
           aria-label="미리보기 설정"
-          className="flex flex-wrap items-center gap-[24px] rounded-[12px] border border-slate-200 bg-white p-[24px] text-[14px]"
+          className="flex flex-wrap items-center gap-[24px] rounded-[12px] border border-slate-200 bg-[var(--theme-surface,#fff)] p-[24px] text-[14px]"
         >
           <label className="flex items-center gap-[8px]">
             로그인 상태
@@ -105,30 +98,18 @@ export default function CommonPreviewPage() {
             />
             목업용 Mac 메뉴바
           </label>
-          <a href="?preview=header" className="text-[#2962ff] underline underline-offset-4">
-            헤더 단독 보기
-          </a>
-          <a href="?preview=intro" className="text-[#2962ff] underline underline-offset-4">
-            01 소개 컴포넌트 보기
-          </a>
-          <a href="?preview=team" className="text-[#2962ff] underline underline-offset-4">
-            03 팀 관리 컴포넌트 보기
-          </a>
-          <a href="?preview=errors" className="text-[#2962ff] underline underline-offset-4">
-            오류 화면 보기
-          </a>
         </section>
         <section
           aria-labelledby="logo-heading"
-          className="rounded-[12px] border border-slate-200 bg-white p-[32px]"
+          className="rounded-[12px] border border-slate-200 bg-[var(--theme-surface,#fff)] p-[32px]"
         >
           <h2 id="logo-heading" className="text-[20px] font-semibold">
             Brand/Logo
           </h2>
-          <div className="mt-[32px] flex items-center gap-[80px]">
+          <div className="mt-[32px] flex flex-wrap items-center gap-8 lg:gap-[80px]">
             {(['full', 'symbol', 'wordmark'] as const).map((variant) => (
               <div key={variant} className="space-y-[20px]">
-                <p className="text-[14px] text-[#737b88]">{variant}</p>
+                <p className="text-[14px] text-[var(--theme-muted,#737b88)]">{variant}</p>
                 <BrandLogo variant={variant} />
               </div>
             ))}
@@ -136,12 +117,12 @@ export default function CommonPreviewPage() {
         </section>
         <section
           aria-labelledby="button-heading"
-          className="rounded-[12px] border border-slate-200 bg-white p-[32px]"
+          className="rounded-[12px] border border-slate-200 bg-[var(--theme-surface,#fff)] p-[32px]"
         >
           <h2 id="button-heading" className="text-[20px] font-semibold">
             Button/Base
           </h2>
-          <p className="mt-[8px] text-[14px] text-[#737b88]">
+          <p className="mt-[8px] text-[14px] text-[var(--theme-muted,#737b88)]">
             {originalSizes
               ? 'Figma 기준 크기 (배치는 실사용 기준)'
               : '실사용 크기 · 일반 16px / CTA 20px'}{' '}
@@ -150,7 +131,7 @@ export default function CommonPreviewPage() {
           <div className="mt-[32px] space-y-[32px]">
             {variants.map((variant) => (
               <div key={variant}>
-                <h3 className="mb-[12px] text-[14px] text-[#737b88]">{variant}</h3>
+                <h3 className="mb-[12px] text-[14px] text-[var(--theme-muted,#737b88)]">{variant}</h3>
                 <div className="flex flex-wrap gap-[24px]">
                   <CommonButton
                     variant={variant}
@@ -183,12 +164,12 @@ export default function CommonPreviewPage() {
         </section>
         <section
           aria-labelledby="keyboard-heading"
-          className="rounded-[12px] border border-slate-200 bg-white p-[32px]"
+          className="rounded-[12px] border border-slate-200 bg-[var(--theme-surface,#fff)] p-[32px]"
         >
           <h2 id="keyboard-heading" className="text-[20px] font-semibold">
             키보드 포커스 확인
           </h2>
-          <p className="mt-[8px] text-[14px] text-[#737b88]">
+          <p className="mt-[8px] text-[14px] text-[var(--theme-muted,#737b88)]">
             시작점 링크에서 Tab으로 이동하면 파란 포커스 테두리가 표시됩니다. 비활성 버튼은
             건너뛰며, Shift+Tab으로 이전 항목으로 돌아갑니다. Enter·Space로 버튼을 실행합니다.
           </p>
@@ -211,18 +192,18 @@ export default function CommonPreviewPage() {
         <section
           id="account-preview"
           aria-labelledby="account-heading"
-          className="rounded-[12px] border border-slate-200 bg-white p-[32px]"
+          className="rounded-[12px] border border-slate-200 bg-[var(--theme-surface,#fff)] p-[32px]"
         >
           <h2 id="account-heading" className="text-[20px] font-semibold">
             Button/Base · Account
           </h2>
-          <p className="mt-[8px] text-[14px] text-[#737b88]">
+          <p className="mt-[8px] text-[14px] text-[var(--theme-muted,#737b88)]">
             프로필 버튼을 누르면 Open 상태를 확인할 수 있어요. 바깥 클릭·Escape·Tab 이동으로
             닫힙니다.
           </p>
-          <div className="mt-[32px] flex min-h-[360px] items-start gap-[48px]">
+          <div className="mt-[32px] grid min-h-[360px] items-start gap-[24px] min-[600px]:grid-cols-2">
             <div className="min-w-0 flex-1 space-y-[12px]">
-              <p className="text-[14px] text-[#737b88]">Default → Open</p>
+              <p className="text-[14px] text-[var(--theme-muted,#737b88)]">Default → Open</p>
               <AccountButton
                 userName={name}
                 email={email}
@@ -233,7 +214,7 @@ export default function CommonPreviewPage() {
               />
             </div>
             <div className="min-w-0 flex-1 space-y-[12px]">
-              <p className="text-[14px] text-[#737b88]">Hover → Open</p>
+              <p className="text-[14px] text-[var(--theme-muted,#737b88)]">Hover → Open</p>
               <AccountButton
                 userName={name}
                 email={email}
