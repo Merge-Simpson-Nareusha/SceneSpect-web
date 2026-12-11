@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import { SIGNED_IN_NAVIGATION_LINKS } from '../components/layout/navigationLinks'
@@ -6,6 +6,7 @@ import ProjectCreateDialog, {
   type ProjectCreateHandler,
 } from '../components/project/ProjectCreateDialog'
 import { ProjectCard, ProjectCardSkeleton, type ProjectCardProps } from '../components/project'
+import PendingProjectCard from '../components/project/PendingProjectCard'
 import { formatUpdatedLabel } from '../components/project/formatUpdatedLabel'
 import type { ProjectStatus } from '../components/project/projectStatuses'
 import TeamCreateButton from '../components/team/TeamCreateButton'
@@ -19,15 +20,21 @@ import { ApiError, getApiErrorKind, getApiErrorMessage } from '../services/api'
 import type { PageErrorKind } from '../services/errors'
 import { getLocalProject, setLocalProject, type LocalProject } from '../services/localProjects'
 import {
-  createTeamProject,
-  grantProjectPermission,
   getTeamProjects,
   resolveProjectMediaUrl,
-  uploadProjectImage,
-  uploadProjectVideo,
   type ApiProject,
   type ApiProjectStatus,
 } from '../services/projects'
+import {
+  cancelProjectCreation,
+  forgetCompletedProjectCreation,
+  getProjectCreations,
+  retryProjectCreation,
+  retryProjectCreationPermissions,
+  startProjectCreation,
+  subscribeProjectCreations,
+  type ProjectCreation,
+} from '../services/projectCreation'
 import styles from './ProjectListPage.module.css'
 
 export type ProjectListItem = Pick<
@@ -45,6 +52,7 @@ type ProjectListViewProps = {
   currentUserId?: string
   previewMembers?: ApiTeamMember[]
   projects: ProjectListItem[]
+  pendingProjects?: ProjectCreation[]
   onOpenProject: (id: string) => void
   onCreateProject?: ProjectCreateHandler
   loading?: boolean
@@ -59,6 +67,7 @@ export function ProjectListView({
   currentUserId,
   previewMembers,
   projects,
+  pendingProjects = [],
   onOpenProject,
   onCreateProject,
   loading = false,
@@ -78,6 +87,14 @@ export function ProjectListView({
           return Date.parse(right.updatedAt) - Date.parse(left.updatedAt)
         })
   const currentProjects = sortedProjects(sort)
+  const pendingCards = pendingProjects.map((creation) => (
+    <PendingProjectCard
+      key={creation.id}
+      creation={creation}
+      onCancel={() => cancelProjectCreation(creation.id)}
+      onRetry={() => retryProjectCreation(creation.id)}
+    />
+  ))
 
   useEffect(() => () => window.clearTimeout(sortTimer.current), [])
 
@@ -134,11 +151,12 @@ export function ProjectListView({
             <span role="status" className="sr-only">
               프로젝트 목록을 불러오는 중입니다.
             </span>
+            {pendingCards}
             {[1, 2, 3].map((card) => (
               <ProjectCardSkeleton key={card} />
             ))}
           </div>
-        ) : projects.length > 0 ? (
+        ) : projects.length > 0 || pendingProjects.length > 0 ? (
           <div className="grid">
             {previousSort && (
               <div inert className={`${gridClassName} ${styles.fadeOut} col-start-1 row-start-1`}>
@@ -154,6 +172,7 @@ export function ProjectListView({
             <div
               className={`${gridClassName} ${previousSort ? styles.fadeIn : ''} col-start-1 row-start-1`}
             >
+              {pendingCards}
               {currentProjects.map((project) => (
                 <ProjectCard
                   key={project.id}
@@ -190,17 +209,11 @@ export function ProjectListView({
 function ProjectListPageContent({ teamId }: { teamId?: string }) {
   const location = useLocation()
   const navigate = useNavigate()
+  const routeState = location.state as { teamName?: string; deletedProjectId?: string } | null
   const [teamName, setTeamName] = useState(
-    () => (location.state as { teamName?: string } | null)?.teamName ?? '프로젝트 목록',
+    () => routeState?.teamName ?? '프로젝트 목록',
   )
   const [teamRole, setTeamRole] = useState<ApiTeamRole>()
-  const [failedGrants, setFailedGrants] = useState<
-    Array<{
-      projectId: string
-      projectName: string
-      memberIds: string[]
-    }>
-  >([])
   const [retryingProjectId, setRetryingProjectId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [listError, setListError] = useState('')
@@ -211,7 +224,17 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
   const draftKey = `${user?.id ?? 'guest'}:${teamId ?? ''}`
   const [projects, setProjects] = useState<ApiProject[]>([])
 
-  const projectCards: ProjectListItem[] = projects.map((project) => ({
+  const creations = useSyncExternalStore(subscribeProjectCreations, getProjectCreations)
+  const teamCreations = creations.filter((creation) => creation.teamId === teamId)
+  const pendingProjects = teamCreations.filter((creation) => creation.stage !== 'complete')
+  const failedGrants = teamCreations.filter((creation) => creation.failedMemberIds?.length)
+  const listedIds = new Set(projects.map((project) => project.id))
+  const visibleProjects = [
+    ...teamCreations.flatMap(({ project }) => project && !listedIds.has(project.id) ? [project] : []),
+    ...projects,
+  ].filter((project) => project.id !== routeState?.deletedProjectId)
+
+  const projectCards: ProjectListItem[] = visibleProjects.map((project) => ({
     id: project.id,
     name: project.name,
     description: project.description,
@@ -223,85 +246,18 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
     updatedAt: project.updatedAt,
   }))
 
-  const createProject: ProjectCreateHandler = async (
-    { name, description, video, thumbnail, visibility, selectedMemberIds },
-    { onRegister, ...upload },
-  ) => {
+  const createProject: ProjectCreateHandler = (input) => {
     if (!teamId) throw new Error('팀 정보를 찾을 수 없습니다.')
-    if (visibility === 'members' && teamRole !== 'LEADER' && teamRole !== 'DEPUTY') {
+    if (input.visibility === 'members' && teamRole !== 'LEADER' && teamRole !== 'DEPUTY') {
       throw new Error('선택한 멤버 공개는 팀장과 부팀장만 설정할 수 있습니다.')
     }
-    let uploadedVideo: Awaited<ReturnType<typeof uploadProjectVideo>>
-    try {
-      uploadedVideo = await uploadProjectVideo(video, upload)
-      upload.signal?.throwIfAborted()
-    } catch (reason) {
-      throw new Error(`영상 업로드 실패: ${getApiErrorMessage(reason, '다시 시도해 주세요.')}`, {
-        cause: reason,
-      })
-    }
-    onRegister()
-    let uploadedImage: Awaited<ReturnType<typeof uploadProjectImage>> | undefined
-    if (thumbnail) {
-      try {
-        uploadedImage = await uploadProjectImage(thumbnail)
-      } catch (reason) {
-        throw new Error(
-          `썸네일 업로드 실패: ${getApiErrorMessage(reason, '다시 시도해 주세요.')}`,
-          {
-            cause: reason,
-          },
-        )
-      }
-    }
-    let project: ApiProject
-    try {
-      const response = await createTeamProject(teamId, {
-        name,
-        description,
-        videoUrl: uploadedVideo.url,
-        videoFileName: uploadedVideo.fileName || video.name,
-        thumbnailUrl: uploadedImage ? resolveProjectMediaUrl(uploadedImage.url) : undefined,
-        visibility: visibility === 'members' ? 'SELECTED' : 'TEAM',
-      })
-      project = response.project
-    } catch (reason) {
-      throw new Error(`프로젝트 생성 실패: ${getApiErrorMessage(reason, '다시 시도해 주세요.')}`, {
-        cause: reason,
-      })
-    }
-    setProjects((current) => [project, ...current])
-    rememberProject(project, draftKey, video.name)
-    if (visibility === 'members') {
-      const results = await Promise.allSettled(
-        selectedMemberIds.map((userId) => grantProjectPermission(project.id, userId)),
-      )
-      const memberIds = selectedMemberIds.filter((_, index) => results[index].status === 'rejected')
-      if (memberIds.length) {
-        setFailedGrants((current) => [
-          ...current,
-          { projectId: project.id, projectName: project.name, memberIds },
-        ])
-      }
-    }
+    startProjectCreation(teamId, input)
   }
 
-  const retryFailedGrants = async (entry: (typeof failedGrants)[number]) => {
-    setRetryingProjectId(entry.projectId)
+  const retryFailedGrants = async (id: string) => {
+    setRetryingProjectId(id)
     try {
-      const results = await Promise.allSettled(
-        entry.memberIds.map((userId) => grantProjectPermission(entry.projectId, userId)),
-      )
-      const memberIds = entry.memberIds.filter((_, index) => results[index].status === 'rejected')
-      setFailedGrants((current) =>
-        current.flatMap((item) =>
-          item.projectId !== entry.projectId
-            ? [item]
-            : memberIds.length
-              ? [{ ...item, memberIds }]
-              : [],
-        ),
-      )
+      await retryProjectCreationPermissions(id)
     } finally {
       setRetryingProjectId(null)
     }
@@ -361,6 +317,7 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
   }, [navigate, teamId])
 
   useEffect(() => {
+    if (!teamId || loading) return
     let active = true
     let fetching = false
     const refresh = async () => {
@@ -385,7 +342,16 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
       window.removeEventListener('focus', refresh)
       document.removeEventListener('visibilitychange', refresh)
     }
-  }, [teamId])
+  }, [teamId, loading])
+
+  useEffect(() => {
+    const ids = new Set(projects.map((project) => project.id))
+    for (const entry of creations) {
+      if (entry.teamId === teamId && entry.project && ids.has(entry.project.id)) {
+        forgetCompletedProjectCreation(entry.id)
+      }
+    }
+  }, [creations, projects, teamId])
 
   const handleLogout = async () => {
     try {
@@ -419,23 +385,28 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
           {error}
         </p>
       )}
+      {routeState?.deletedProjectId && (
+        <p role="status" className="mx-auto max-w-[1372px] px-5 pt-4 text-sm text-[var(--theme-muted,#6b7280)]">
+          프로젝트를 삭제했습니다.
+        </p>
+      )}
       {failedGrants.map((entry) => (
         <div
-          key={entry.projectId}
+          key={entry.id}
           role="alert"
           className="mx-auto flex max-w-[1372px] flex-wrap items-center gap-3 px-5 py-4 text-[14px] text-[var(--theme-danger,#b42318)]"
         >
           <span>
-            {entry.projectName} 프로젝트는 생성됐지만 {entry.memberIds.length}명의 접근 권한을
+            {entry.name} 프로젝트는 생성됐지만 {entry.failedMemberIds?.length}명의 접근 권한을
             저장하지 못했습니다.
           </span>
           <button
             type="button"
-            disabled={retryingProjectId === entry.projectId}
-            onClick={() => retryFailedGrants(entry)}
+            disabled={retryingProjectId === entry.id}
+            onClick={() => retryFailedGrants(entry.id)}
             className="rounded-[7px] border border-current px-3 py-1 font-semibold disabled:opacity-50"
           >
-            {retryingProjectId === entry.projectId ? '다시 시도 중...' : '권한 다시 저장'}
+            {retryingProjectId === entry.id ? '다시 시도 중...' : '권한 다시 저장'}
           </button>
         </div>
       ))}
@@ -461,12 +432,13 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
           teamRole={teamRole}
           currentUserId={user?.id}
           projects={projectCards}
+          pendingProjects={pendingProjects}
           loading={loading}
           onCreateProject={createProject}
           onOpenProject={(id) => {
-            const project = projects.find((item) => item.id === id)
+            const project = visibleProjects.find((item) => item.id === id)
             if (!project) return
-            const local = rememberProject(project, draftKey)
+            const local = rememberProject(project, draftKey, project.videoFileName || project.name)
             navigate(`/projects/${encodeURIComponent(project.id)}/work`, {
               state: {
                 draftVideo: { name: local.videoName, url: local.videoUrl, shared: true },

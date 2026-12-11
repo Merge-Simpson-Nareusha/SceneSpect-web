@@ -16,20 +16,8 @@ export default function SettingsPreviewPage() {
   return (
     <main className="mx-auto max-w-[1512px] space-y-[48px] px-[clamp(18px,4vw,60px)] py-[40px]">
       <header className="space-y-[12px]">
-        <p className="text-[14px] text-[#838a94]">04_Component / 05 개인 설정</p>
         <h1 className="text-[28px] font-semibold">개인 설정 컴포넌트 미리보기</h1>
-        <nav
-          aria-label="컴포넌트 미리보기 이동"
-          className="flex flex-wrap gap-[24px] text-[14px] text-[#2864e9] underline underline-offset-4"
-        >
-          <a href="?preview=common">00 공통 보기</a>
-          <a href="?preview=intro">01 소개 보기</a>
-          <a href="?preview=team">03 팀 관리 보기</a>
-          <a href="?preview=project">04 프로젝트 보기</a>
-          <a href="?preview=pages#/login">전체 화면 보기</a>
-          <a href="?preview=work">06 프로젝트 작업 보기</a>
-        </nav>
-        <p role="status" className="min-h-[20px] text-[14px] text-[#838a94]">
+        <p role="status" className="min-h-[20px] text-[14px] text-[var(--theme-muted,#838a94)]">
           {message}
         </p>
       </header>

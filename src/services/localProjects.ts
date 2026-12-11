@@ -30,6 +30,11 @@ export const setLocalProject = (teamKey: string, project: LocalProject) => {
   ])
 }
 
+export const removeLocalProject = (teamKey: string, projectId: string) => {
+  const projects = projectsByTeam.get(teamKey)
+  if (projects) projectsByTeam.set(teamKey, projects.filter(({ id }) => id !== projectId))
+}
+
 export const getLocalProject = (teamKey: string, projectId: string) =>
   getLocalProjects(teamKey).find((project) => project.id === projectId)
 

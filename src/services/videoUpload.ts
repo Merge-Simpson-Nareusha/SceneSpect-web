@@ -1,4 +1,4 @@
-import { apiRequest, getApiErrorStatus } from './api'
+import { apiRequest, getApiErrorStatus, getSessionSignal } from './api'
 
 type VideoUploadSession = {
   uploadId: string
@@ -20,6 +20,7 @@ type UploadedVideo = {
 export type VideoUploadOptions = {
   signal?: AbortSignal
   onProgress?: (confirmedBytes: number) => void
+  resume?: { uploadId?: string }
 }
 
 const uploadPath = '/api/v1/media/videos/uploads'
@@ -58,8 +59,9 @@ function waitForRetry(attempt: number, signal?: AbortSignal) {
 
 export async function uploadProjectVideo(
   file: File,
-  { signal, onProgress }: VideoUploadOptions = {},
+  { signal, onProgress, resume }: VideoUploadOptions = {},
 ) {
+  const authSession = getSessionSignal()
   const request = <T>(
     path: string,
     options: Parameters<typeof apiRequest>[1],
@@ -81,13 +83,28 @@ export async function uploadProjectVideo(
   const incompleteError = new Error(
     '영상 업로드를 완료하지 못했습니다. 처음부터 다시 시작해 주세요.',
   )
-  let sessionPath: string | undefined
+  let sessionPath = resume?.uploadId
+    ? `${uploadPath}/${encodeURIComponent(resume.uploadId)}`
+    : undefined
 
   try {
-    const session = await request<VideoUploadSession>(uploadPath, {
+    let session: VideoUploadSession | undefined
+    if (resume?.uploadId) {
+      try {
+        session = await request<VideoUploadSession>(
+          `${uploadPath}/${encodeURIComponent(resume.uploadId)}`,
+          { cache: 'no-store' },
+        )
+      } catch (error) {
+        if (![404, 410].includes(getApiErrorStatus(error) ?? 0)) throw error
+        delete resume.uploadId
+      }
+    }
+    session ??= await request<VideoUploadSession>(uploadPath, {
       method: 'POST',
       body: { fileName: file.name, sizeBytes: file.size },
     })
+    if (resume) resume.uploadId = session.uploadId
     sessionPath = `${uploadPath}/${encodeURIComponent(session.uploadId)}`
     const path = sessionPath
     const { chunkSizeBytes } = session
@@ -195,6 +212,7 @@ export async function uploadProjectVideo(
           transferTimeout,
         )
         signal?.throwIfAborted()
+        if (resume) delete resume.uploadId
         return uploaded
       } catch (error) {
         signal?.throwIfAborted()
@@ -206,7 +224,7 @@ export async function uploadProjectVideo(
       }
     }
   } catch (error) {
-    if (signal?.aborted && sessionPath) {
+    if (signal?.aborted && !authSession.aborted && sessionPath) {
       // The upload signal is already aborted. Give DELETE its own deadline.
       await apiRequest<void>(sessionPath, {
         method: 'DELETE',

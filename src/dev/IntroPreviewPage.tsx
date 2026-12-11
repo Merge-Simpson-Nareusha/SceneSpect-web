@@ -46,12 +46,11 @@ export default function IntroPreviewPage() {
   }
 
   return (
-    <main className="mx-auto min-h-svh max-w-[1100px] space-y-[32px] px-[40px] py-[40px] text-[#16181d]">
+    <main className="mx-auto min-h-svh max-w-[1100px] space-y-[32px] px-[clamp(18px,4vw,40px)] py-[40px] text-[var(--theme-text,#16181d)]">
       <header>
-        <p className="text-[14px] text-[#737b88]">04_Component / 01 · 소개</p>
         <h1 className="mt-[8px] text-[28px] font-semibold">영상 컨트롤 미리보기</h1>
         <p className="mt-[12px] text-[16px]">Figma 원본 60px 크기의 재생·일시정지 버튼입니다.</p>
-        <p className="mt-[8px] text-[14px] text-[#737b88]">
+        <p className="mt-[8px] text-[14px] text-[var(--theme-muted,#737b88)]">
           어두운 배경은 흰색 반투명 버튼을 확인하기 위한 미리보기용입니다. 실제 페이지에서는 영상
           위에 배치합니다.
         </p>
@@ -60,7 +59,7 @@ export default function IntroPreviewPage() {
         <h2 id="states-heading" className="mb-[16px] text-[20px] font-semibold">
           디자인 상태 예시
         </h2>
-        <p className="mb-[16px] text-[14px] text-[#737b88]">
+        <p className="mb-[16px] text-[14px] text-[var(--theme-muted,#737b88)]">
           아래 이미지는 모양 비교용입니다. 실제 버튼 동작은 영상 파일을 선택해 확인합니다.
         </p>
         <div className="flex flex-wrap gap-[40px] rounded-[8px] bg-[#16181d] p-[32px] text-white">
@@ -92,7 +91,7 @@ export default function IntroPreviewPage() {
             }}
           />
         </label>
-        <p className="text-[14px] text-[#737b88]">
+        <p className="text-[14px] text-[var(--theme-muted,#737b88)]">
           선택한 파일은 브라우저에서만 재생하며 서버로 전송하지 않습니다.
         </p>
         <div className="rounded-[8px] bg-[#16181d] p-[24px] text-white">
@@ -161,15 +160,6 @@ export default function IntroPreviewPage() {
           />
         )}
       </section>
-      <a href="?preview=common" className="text-[14px] text-[#2962ff] underline underline-offset-4">
-        00 공통 컴포넌트 보기
-      </a>
-      <a
-        href="?preview=team"
-        className="ml-[24px] text-[14px] text-[#2962ff] underline underline-offset-4"
-      >
-        03 팀 관리 컴포넌트 보기
-      </a>
     </main>
   )
 }

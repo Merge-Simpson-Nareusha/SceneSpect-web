@@ -1,5 +1,6 @@
 import { apiRequest, resolveApiResourceUrl } from './api'
 
+export { uploadImage as uploadProjectImage } from './media'
 export { uploadProjectVideo, type VideoUploadOptions } from './videoUpload'
 
 export type ProjectVisibility = 'TEAM' | 'SELECTED'
@@ -55,10 +56,10 @@ export function getTeamProjects(teamId: string, signal?: AbortSignal) {
   )
 }
 
-export function createTeamProject(teamId: string, payload: ProjectCreatePayload) {
+export function createTeamProject(teamId: string, payload: ProjectCreatePayload, signal?: AbortSignal) {
   return apiRequest<{ project: ApiProject }>(
     `/api/v1/teams/${encodeURIComponent(teamId)}/projects`,
-    { method: 'POST', body: payload },
+    { method: 'POST', body: payload, signal },
   )
 }
 
@@ -66,10 +67,21 @@ export function getProject(projectId: string) {
   return apiRequest<{ project: ApiProject }>(`/api/v1/projects/${encodeURIComponent(projectId)}`)
 }
 
-export function grantProjectPermission(projectId: string, userId: string) {
+export function deleteProject(projectId: string) {
+  return apiRequest<void>(`/api/v1/projects/${encodeURIComponent(projectId)}`, { method: 'DELETE' })
+}
+
+export function requestProjectDeletion(projectId: string, message: string) {
+  return apiRequest<unknown>(`/api/v1/projects/${encodeURIComponent(projectId)}/delete-requests`, {
+    method: 'POST',
+    body: { message },
+  })
+}
+
+export function grantProjectPermission(projectId: string, userId: string, signal?: AbortSignal) {
   return apiRequest<void>(
     `/api/v1/projects/${encodeURIComponent(projectId)}/permissions/${encodeURIComponent(userId)}`,
-    { method: 'PUT', body: { accessLevel: 'VIEWER' } },
+    { method: 'PUT', body: { accessLevel: 'VIEWER' }, signal },
   )
 }
 
@@ -124,12 +136,6 @@ export function saveVersionChecklist(
     `/api/v1/projects/${encodeURIComponent(projectId)}/versions/${encodeURIComponent(versionId)}/checklist`,
     { method: 'PUT', body: { items } },
   )
-}
-
-export function uploadProjectImage(file: File) {
-  const body = new FormData()
-  body.append('file', file)
-  return apiRequest<{ url: string }>('/api/v1/media/images', { method: 'POST', body })
 }
 
 export function resolveProjectMediaUrl(url: string) {

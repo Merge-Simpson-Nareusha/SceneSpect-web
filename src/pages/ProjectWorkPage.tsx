@@ -22,6 +22,7 @@ import {
   ThumbnailDropzone,
   VersionRow,
 } from '../components/project-work'
+import ProjectAnalysisReview from '../components/project-work/ProjectAnalysisReview'
 import IssueCommentThread from '../components/project-work/IssueCommentThread'
 import IssuePositionOverlay from '../components/project-work/IssuePositionOverlay'
 import {
@@ -35,10 +36,12 @@ import ReviewActions from '../components/project-work/ReviewActions'
 import ReviewPlayerControls from '../components/project-work/ReviewPlayerControls'
 import playerStyles from '../components/project-work/ReviewPlayer.module.css'
 import { ProjectSettingsDialog, type ProjectSettingsValue } from '../components/project-settings'
+import type { ProjectDeletionAction } from '../components/project-settings/ProjectDeletionDialog'
 import type { ProjectStatus } from '../components/project/projectStatuses'
 import { getCachedUser, logout, type AuthUser } from '../services/auth'
 import { ApiError, getApiErrorKind, getApiErrorMessage } from '../services/api'
-import { getLocalProject, updateLocalProject } from '../services/localProjects'
+import { getLocalProject, removeLocalProject, updateLocalProject } from '../services/localProjects'
+import { forgetDeletedProjectCreation } from '../services/projectCreation'
 import type { PageErrorKind } from '../services/errors'
 import ErrorPage from './ErrorPage'
 import {
@@ -52,10 +55,12 @@ import {
 } from '../services/projectIssues'
 import {
   createProjectVersion,
+  deleteProject,
   getProject,
   getProjectVersion,
   getProjectVersions,
   getVersionChecklist,
+  requestProjectDeletion,
   resolveProjectMediaUrl,
   saveVersionChecklist,
   setCurrentProjectVersion,
@@ -67,7 +72,7 @@ import {
   type ApiProjectStatus,
   type ApiProjectVersion,
 } from '../services/projects'
-import { getTeam, getTeamMembers } from '../services/teams'
+import { getTeam, getTeamMembers, type ApiTeamRole } from '../services/teams'
 
 type LocalVideo = { name: string; url: string; shared?: boolean }
 type WorkRouteState = {
@@ -219,6 +224,11 @@ export default function ProjectWorkPage({
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsSaving, setSettingsSaving] = useState(false)
   const [settingsError, setSettingsError] = useState('')
+  const [deletionPermission, setDeletionPermission] = useState<{
+    teamId: string
+    role?: ApiTeamRole
+    error?: string
+  } | null>(null)
   const [settingsValue, setSettingsValue] = useState<ProjectSettingsValue>({
     name: initialProject?.name ?? initialVideo?.name.replace(/\.[^.]+$/, '') ?? '프로젝트 작업',
     description: initialProject?.description ?? '',
@@ -678,6 +688,64 @@ export default function ProjectWorkPage({
   useEffect(() => {
     if (activeTab === 'issues' && checklistEditingId) checklistEditInput.current?.focus()
   }, [activeTab, checklistEditingId])
+
+  const deletionTeamId = serverBacked && serverProject?.id === projectId
+    ? serverProject?.teamId
+    : undefined
+
+  useEffect(() => {
+    if (!settingsOpen || !deletionTeamId) return
+    let active = true
+    getTeam(deletionTeamId).then(
+      ({ team }) => {
+        if (active) setDeletionPermission({ teamId: deletionTeamId, role: team.role })
+      },
+      (reason: unknown) => {
+        if (!active) return
+        setDeletionPermission({
+          teamId: deletionTeamId,
+          error: getApiErrorMessage(reason, '삭제 권한을 확인하지 못했습니다. 설정을 다시 열어 주세요.'),
+        })
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [settingsOpen, deletionTeamId])
+
+  const permission = deletionPermission?.teamId === deletionTeamId ? deletionPermission : null
+  let deletion: ProjectDeletionAction | undefined
+  if (projectId && deletionTeamId && serverProject) {
+    if (permission?.role === 'LEADER' || permission?.role === 'DEPUTY') {
+      deletion = {
+        kind: 'delete',
+        projectName: serverProject.name,
+        submit: async () => {
+          await deleteProject(projectId)
+          removeLocalProject(
+            routeState?.teamKey ?? `${user?.id ?? 'guest'}:${deletionTeamId}`,
+            projectId,
+          )
+          forgetDeletedProjectCreation(deletionTeamId, projectId)
+          navigate(`/teams/${encodeURIComponent(deletionTeamId)}/projects`, {
+            replace: true,
+            state: { teamName: currentTeamName, deletedProjectId: projectId },
+          })
+        },
+      }
+    } else if (permission?.role === 'MEMBER') {
+      deletion = {
+        kind: 'request',
+        projectName: serverProject.name,
+        submit: (message) => requestProjectDeletion(projectId, message),
+      }
+    }
+  }
+  const deletionUnavailableReason = deletion
+    ? undefined
+    : deletionTeamId
+      ? permission?.error ?? (permission ? '삭제 권한을 확인하지 못했습니다.' : '삭제 권한 확인 중…')
+      : '서버 프로젝트에서 사용할 수 있습니다.'
 
   const closeSettings = () => {
     if (settingsSaving) return
@@ -1238,6 +1306,7 @@ export default function ProjectWorkPage({
               onClick={() => {
                 setSettingsError('')
                 setSettingsDraft(settingsValue)
+                setDeletionPermission(null)
                 setSettingsOpen(true)
               }}
               className={`rounded-[7px] border border-[var(--theme-border,#e3e6eb)] px-5 py-2.5 text-[14px] font-semibold hover:bg-[var(--theme-canvas,#f8fafc)] ${commonStyles.focus}`}
@@ -1293,6 +1362,8 @@ export default function ProjectWorkPage({
             avatarLabel="P"
             approvalRequests={[]}
             immediateVersions={serverBacked}
+            deletion={deletion}
+            deletionUnavailableReason={deletionUnavailableReason}
           />
         )}
 
@@ -1600,14 +1671,26 @@ export default function ProjectWorkPage({
                       </p>
                     )
                   )}
-                  {video && (
-                    <AIReviewCard
-                      variant="project"
-                      status="unavailable"
-                      analysisStatus={issueVersionId ? currentVersion?.analysisStatus : undefined}
-                      className="mt-5 w-full"
+                </>
+              ) : null}
+              {video && (
+                <div hidden={activeTab !== 'issues'}>
+                  {projectId && issueVersionId ? (
+                    <ProjectAnalysisReview
+                      key={`${projectId}/${issueVersionId}/${user?.id ?? ''}`}
+                      projectId={projectId}
+                      versionId={issueVersionId}
+                      userId={user?.id}
+                      canEdit={serverProject?.accessLevel === 'EDITOR' || serverProject?.accessLevel === 'MANAGER'}
+                      onSeek={seekTo}
                     />
+                  ) : (
+                    <AIReviewCard variant="project" status="unavailable" className="mt-5 w-full" />
                   )}
+                </div>
+              )}
+              {activeTab === 'issues' ? (
+                <>
                   <button
                     type="button"
                     disabled={

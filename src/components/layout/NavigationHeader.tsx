@@ -1,3 +1,4 @@
+import AppLink from '../common/AppLink'
 import BrandLogo from '../common/BrandLogo'
 import AccountButton from '../common/AccountButton'
 import type { AccountButtonProps } from '../common/AccountButton'
@@ -43,7 +44,7 @@ export default function NavigationHeader(props: NavigationHeaderProps) {
       <div
         className={`mx-auto grid min-h-[80px] w-full grid-cols-[minmax(0,1fr)_minmax(0,160px)] grid-rows-[56px_auto] items-center gap-x-[16px] gap-y-1 px-5 py-[12px] lg:h-[80px] lg:grid-cols-[minmax(164px,1fr)_auto_minmax(164px,1fr)] lg:grid-rows-1 lg:gap-x-[24px] lg:gap-y-0 ${props.analysisTheme ? 'max-w-[1512px] lg:px-[clamp(24px,3.97vw,60px)]' : 'sm:px-6 xl:px-8 2xl:px-10'} ${mobileLinks.length ? '' : 'max-lg:grid-rows-[56px]'}`}
       >
-        <a
+        <AppLink
           href={homeHref}
           onClick={(event) => {
             if (
@@ -73,20 +74,20 @@ export default function NavigationHeader(props: NavigationHeaderProps) {
           ) : (
             <BrandLogo variant="adaptive" width={164} decorative className={logoSize} />
           )}
-        </a>
+        </AppLink>
         <nav
           aria-label="주 메뉴"
           className="hidden items-center gap-[clamp(24px,2.12vw,32px)] text-[16px] leading-[24px] tracking-[-0.32px] lg:flex"
         >
           {links.map(({ label, href }) => (
-            <a
+            <AppLink
               key={href}
               href={href}
               aria-current={activeHref === href ? 'page' : undefined}
               className={`flex min-h-[44px] items-center ${commonStyles.controlRadius} whitespace-nowrap transition-colors duration-150 hover:text-[var(--theme-link,#2962ff)] motion-reduce:transition-none ${activeHref === href ? 'text-[var(--theme-link,#2962ff)]' : ''} ${focusClasses}`}
             >
               {label}
-            </a>
+            </AppLink>
           ))}
         </nav>
         <div className="flex min-w-0 items-center justify-end gap-[8px]">
@@ -123,14 +124,14 @@ export default function NavigationHeader(props: NavigationHeaderProps) {
             className="col-span-2 flex min-w-0 items-center gap-6 overflow-x-auto whitespace-nowrap text-[13px] leading-[20px] lg:hidden"
           >
             {mobileLinks.map(({ label, href }) => (
-              <a
+              <AppLink
                 key={href}
                 href={href}
                 aria-current={activeHref === href ? 'page' : undefined}
                 className={`flex min-h-[28px] shrink-0 items-center ${commonStyles.controlRadius} transition-colors duration-150 hover:text-[var(--theme-link,#2962ff)] motion-reduce:transition-none ${activeHref === href ? 'text-[var(--theme-link,#2962ff)]' : ''} ${focusClasses}`}
               >
                 {label}
-              </a>
+              </AppLink>
             ))}
           </nav>
         )}
