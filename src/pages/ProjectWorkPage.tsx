@@ -38,7 +38,7 @@ import { ProjectSettingsDialog, type ProjectSettingsValue } from '../components/
 import type { ProjectDeletionAction } from '../components/project-settings/ProjectDeletionDialog'
 import type { ProjectStatus } from '../components/project/projectStatuses'
 import { getCachedUser, logout, type AuthUser } from '../services/auth'
-import { ApiError, getApiErrorKind, getApiErrorMessage } from '../services/api'
+import { ApiError, getApiErrorKind, getApiErrorMessage, getSessionSignal } from '../services/api'
 import { getLocalProject, removeLocalProject, updateLocalProject } from '../services/localProjects'
 import { forgetDeletedProjectCreation } from '../services/projectCreation'
 import type { PageErrorKind } from '../services/errors'
@@ -55,6 +55,7 @@ import {
 import {
   createProjectVersion,
   deleteProject,
+  downloadProjectVersion,
   getProject,
   getProjectVersion,
   getProjectVersions,
@@ -248,6 +249,10 @@ export default function ProjectWorkPage({
   const currentVersion = versions.find((item) => item.isCurrent)
   const [changingVersionId, setChangingVersionId] = useState<string | null>(null)
   const [versionChangeError, setVersionChangeError] = useState('')
+  const [versionDownloading, setVersionDownloading] = useState(false)
+  const [versionDownloadError, setVersionDownloadError] = useState('')
+  const versionDownload = useRef<AbortController | null>(null)
+  useEffect(() => () => versionDownload.current?.abort(), [projectId])
   const canChangeVersion = serverBacked && serverProject?.accessLevel !== 'VIEWER'
   const [checklistSaving, setChecklistSaving] = useState(false)
   const [checklistError, setChecklistError] = useState('')
@@ -938,6 +943,42 @@ export default function ProjectWorkPage({
         videoUrl,
       })
       if (saved) setProject(saved)
+    }
+  }
+
+  const downloadLatestVersion = async () => {
+    if (!serverBacked || !projectId || versionsLoading || versionDownload.current) return
+
+    const controller = new AbortController()
+    const signal = AbortSignal.any([controller.signal, getSessionSignal()])
+    versionDownload.current = controller
+    setVersionDownloading(true)
+    setVersionDownloadError('')
+    try {
+      const { versions } = await getProjectVersions(projectId, signal)
+      const [latestVersion] = versions
+      if (!latestVersion) {
+        setVersionDownloadError('다운로드할 영상 버전이 없습니다.')
+        return
+      }
+
+      const { blob, fileName } = await downloadProjectVersion(latestVersion, signal)
+      signal.throwIfAborted()
+      const objectUrl = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = objectUrl
+      link.download = fileName
+      document.body.append(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+    } catch (reason) {
+      if (!signal.aborted) {
+        setVersionDownloadError(getApiErrorMessage(reason, '영상 다운로드에 실패했습니다.'))
+      }
+    } finally {
+      versionDownload.current = null
+      setVersionDownloading(false)
     }
   }
 
@@ -1860,14 +1901,29 @@ export default function ProjectWorkPage({
                 </>
               ) : (
                 <div className="space-y-5">
-                  <div>
-                    <h2 className="text-[18px] font-semibold">영상 버전</h2>
-                    <p className="mt-1 text-[12px] text-[var(--theme-muted,#6b7280)]">
-                      {serverBacked
-                        ? '새 버전을 등록하면 현재 영상으로 지정됩니다.'
-                        : '기존 영상은 수정본 검토가 끝날 때까지 유지됩니다.'}
-                    </p>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h2 className="text-[18px] font-semibold">영상 버전</h2>
+                      <p className="mt-1 text-[12px] text-[var(--theme-muted,#6b7280)]">
+                        {serverBacked
+                          ? '새 버전을 등록하면 현재 영상으로 지정됩니다.'
+                          : '기존 영상은 수정본 검토가 끝날 때까지 유지됩니다.'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!serverBacked || versionsLoading || versionDownloading}
+                      onClick={() => void downloadLatestVersion()}
+                      className={`rounded-[6px] border border-[var(--theme-control-border,#cbd5e1)] bg-[var(--theme-surface,#fff)] px-2.5 py-1.5 text-[12px] font-medium text-[var(--theme-muted,#334155)] enabled:hover:border-[var(--theme-focus,#2563eb)] enabled:hover:text-[var(--theme-link,#2563eb)] disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
+                    >
+                      {versionDownloading ? '다운로드 중…' : '최신 버전 다운로드'}
+                    </button>
                   </div>
+                  {versionDownloadError && (
+                    <p role="alert" className="text-[12px] text-[var(--theme-danger,#e64c50)]">
+                      {versionDownloadError}
+                    </p>
+                  )}
                   {reviewReady && revisionFile && !serverBacked && (
                     <div className="rounded-[10px] border border-[var(--theme-warning-border,#eadcc2)] bg-[var(--theme-warning-surface,#fffcf7)] p-4 text-[13px]">
                       <p className="font-semibold">변경 제안 준비됨</p>

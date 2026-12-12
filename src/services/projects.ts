@@ -1,4 +1,4 @@
-import { apiRequest, resolveApiResourceUrl } from './api'
+import { apiFileRequest, apiRequest, resolveApiResourceUrl } from './api'
 
 export { uploadImage as uploadProjectImage } from './media'
 export { uploadProjectVideo, type VideoUploadOptions } from './videoUpload'
@@ -92,9 +92,10 @@ export function updateProject(projectId: string, payload: ProjectUpdatePayload) 
   })
 }
 
-export function getProjectVersions(projectId: string) {
+export function getProjectVersions(projectId: string, signal?: AbortSignal) {
   return apiRequest<{ versions: ApiProjectVersion[] }>(
     `/api/v1/projects/${encodeURIComponent(projectId)}/versions`,
+    { signal, cache: 'no-store' },
   )
 }
 
@@ -102,6 +103,28 @@ export function getProjectVersion(projectId: string, versionId: string) {
   return apiRequest<{ version: ApiProjectVersion }>(
     `/api/v1/projects/${encodeURIComponent(projectId)}/versions/${encodeURIComponent(versionId)}`,
   )
+}
+
+function getDownloadFileName(contentDisposition: string | null) {
+  const encodedName = contentDisposition?.match(/;\s*filename\*=utf-8'[^']*'([^;]+)/i)?.[1]
+  if (encodedName) {
+    try {
+      return decodeURIComponent(encodedName.trim())
+    } catch {
+      // A malformed extended filename can still have a usable plain filename.
+    }
+  }
+
+  const plainName = contentDisposition?.match(/;\s*filename\s*=\s*(?:"([^"]*)"|([^;]+))/i)
+  return (plainName?.[1] ?? plainName?.[2])?.trim()
+}
+
+export async function downloadProjectVersion(version: ApiProjectVersion, signal: AbortSignal) {
+  const { blob, contentDisposition } = await apiFileRequest(
+    `/api/v1/projects/${encodeURIComponent(version.projectId)}/versions/${encodeURIComponent(version.id)}/download`,
+    { headers: { Accept: 'video/mp4' }, signal },
+  )
+  return { blob, fileName: getDownloadFileName(contentDisposition) || version.fileName }
 }
 
 export function setCurrentProjectVersion(projectId: string, versionId: string) {
