@@ -121,7 +121,7 @@ async function parseError(response: Response) {
 async function sendRequest(url: string, options: FetchOptions, token?: string | null) {
   const { body, headers, ...requestOptions } = options
   const requestHeaders = new Headers(headers)
-  requestHeaders.set('Accept', 'application/json')
+  if (!requestHeaders.has('Accept')) requestHeaders.set('Accept', 'application/json')
 
   let requestBody: BodyInit | null | undefined
   if (body instanceof FormData || body instanceof Blob || typeof body === 'string') {
@@ -141,7 +141,11 @@ async function sendRequest(url: string, options: FetchOptions, token?: string | 
   })
 }
 
-export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+async function request<T>(
+  path: string,
+  options: ApiRequestOptions,
+  readResponse: (response: Response) => Promise<T>,
+): Promise<T> {
   const {
     authenticated = true,
     retryAuthentication = true,
@@ -178,7 +182,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     if (!response.ok) throw new ApiError(await parseError(response), response.status)
     ensureSession()
     if (response.status === 204) return undefined as T
-    const result = (await response.json()) as T
+    const result = await readResponse(response)
     ensureSession()
     return result
   } catch (error) {
@@ -187,4 +191,15 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     if (error instanceof ApiError) throw error
     throw new ApiError('서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.', 0)
   }
+}
+
+export function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  return request<T>(path, options, (response) => response.json())
+}
+
+export function apiFileRequest(path: string, options: ApiRequestOptions) {
+  return request(path, options, async (response) => ({
+    blob: await response.blob(),
+    contentDisposition: response.headers.get('Content-Disposition'),
+  }))
 }
