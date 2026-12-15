@@ -63,8 +63,27 @@ export function createTeamProject(teamId: string, payload: ProjectCreatePayload,
   )
 }
 
-export function getProject(projectId: string) {
-  return apiRequest<{ project: ApiProject }>(`/api/v1/projects/${encodeURIComponent(projectId)}`)
+export function getProject(projectId: string, signal?: AbortSignal) {
+  return apiRequest<{ project: ApiProject }>(`/api/v1/projects/${encodeURIComponent(projectId)}`, {
+    signal,
+    cache: 'no-store',
+  })
+}
+
+export function canUploadProjectMedia(project: ApiProject | null, projectId?: string) {
+  return Boolean(
+    projectId &&
+    project?.id === projectId &&
+    (project.accessLevel === 'EDITOR' || project.accessLevel === 'MANAGER'),
+  )
+}
+
+export const projectUploadHint = '수정 영상과 썸네일을 올리려면 프로젝트 편집 권한이 필요합니다.'
+
+export async function checkProjectUploadPermission(projectId: string, signal: AbortSignal) {
+  const { project } = await getProject(projectId, signal)
+  signal.throwIfAborted()
+  if (!canUploadProjectMedia(project, projectId)) throw new Error(projectUploadHint)
 }
 
 export function deleteProject(projectId: string) {

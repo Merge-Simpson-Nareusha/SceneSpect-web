@@ -11,6 +11,7 @@ export type ProjectSettingsDialogProps = {
   onChange: (value: ProjectSettingsValue) => void
   onSave: (value: ProjectSettingsValue) => void
   onImageChange: (file: File) => void
+  imageChangeDisabled?: boolean
   teamName: string
   approvalRequests: ProjectApprovalRequest[]
   avatarLabel?: string
@@ -30,6 +31,7 @@ export default function ProjectSettingsDialog({
   onChange,
   onSave,
   onImageChange,
+  imageChangeDisabled = false,
   teamName,
   approvalRequests,
   avatarLabel,
@@ -197,12 +199,14 @@ export default function ProjectSettingsDialog({
                 </div>
                 <div className="min-w-0 flex-1 space-y-[6px]">
                   <p className="text-[16px] font-semibold">대표 이미지</p>
-                  <p className="text-[13px] text-[var(--theme-muted,#6b7280)]">프로젝트 목록에 표시됩니다.</p>
+                  <p className="text-[13px] text-[var(--theme-muted,#6b7280)]">
+                    {imageChangeDisabled ? '이미지 변경에는 편집 권한이 필요합니다.' : '프로젝트 목록에 표시됩니다.'}
+                  </p>
                 </div>
                 <input
                   ref={imageInputRef}
                   type="file"
-                  disabled={saving}
+                  disabled={saving || imageChangeDisabled}
                   accept="image/jpeg,image/png"
                   aria-label="프로젝트 대표 이미지 선택"
                   aria-describedby={imageError ? `${id}-image-error` : undefined}
@@ -210,7 +214,7 @@ export default function ProjectSettingsDialog({
                   className="sr-only"
                   onChange={(event) => {
                     const file = event.target.files?.[0]
-                    if (file && !saving) {
+                    if (file && !saving && !imageChangeDisabled) {
                       if (file.type !== 'image/jpeg' && file.type !== 'image/png') {
                         setImageError('JPG 또는 PNG 이미지를 선택해 주세요.')
                       } else {
@@ -223,9 +227,9 @@ export default function ProjectSettingsDialog({
                 />
                 <button
                   type="button"
-                  disabled={saving}
+                  disabled={saving || imageChangeDisabled}
                   onClick={() => imageInputRef.current?.click()}
-                  className={`h-[40px] w-[100px] shrink-0 cursor-pointer rounded-[8px] border border-[var(--theme-border,#e3e6eb)] text-[14px] font-semibold disabled:cursor-wait ${commonStyles.focus}`}
+                  className={`h-[40px] w-[100px] shrink-0 cursor-pointer rounded-[8px] border border-[var(--theme-border,#e3e6eb)] text-[14px] font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
                 >
                   변경
                 </button>

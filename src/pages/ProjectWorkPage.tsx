@@ -53,6 +53,8 @@ import {
   type CommentPosition,
 } from '../services/projectIssues'
 import {
+  canUploadProjectMedia,
+  checkProjectUploadPermission,
   createProjectVersion,
   deleteProject,
   downloadProjectVersion,
@@ -60,6 +62,7 @@ import {
   getProjectVersion,
   getProjectVersions,
   getVersionChecklist,
+  projectUploadHint,
   requestProjectDeletion,
   resolveProjectMediaUrl,
   saveVersionChecklist,
@@ -253,7 +256,8 @@ export default function ProjectWorkPage({
   const [versionDownloadError, setVersionDownloadError] = useState('')
   const versionDownload = useRef<AbortController | null>(null)
   useEffect(() => () => versionDownload.current?.abort(), [projectId])
-  const canChangeVersion = serverBacked && serverProject?.accessLevel !== 'VIEWER'
+  const canChangeVersion = serverBacked && canUploadProjectMedia(serverProject, projectId)
+  const uploadBlocked = serverBacked && !canChangeVersion
   const [checklistSaving, setChecklistSaving] = useState(false)
   const [checklistError, setChecklistError] = useState('')
   const [revisionFile, setRevisionFile] = useState<File | null>(null)
@@ -261,6 +265,7 @@ export default function ProjectWorkPage({
   const [revisionDragging, setRevisionDragging] = useState(false)
   const [reviewReady, setReviewReady] = useState(false)
   const [revisionSaving, setRevisionSaving] = useState(false)
+  const revisionDisabled = !video || revisionSaving || uploadBlocked
   const [revisionConfirmedBytes, setRevisionConfirmedBytes] = useState(0)
   const [revisionRegistering, setRevisionRegistering] = useState(false)
   const [revisionCancelling, setRevisionCancelling] = useState(false)
@@ -743,6 +748,13 @@ export default function ProjectWorkPage({
     setSettingsOpen(false)
   }
 
+  const uploadThumbnail = async (id: string, file: File) => {
+    if (uploadBlocked) throw new Error(projectUploadHint)
+    const signal = getSessionSignal()
+    await checkProjectUploadPermission(id, signal)
+    return uploadProjectImage(file, signal)
+  }
+
   const saveSettings = async (next: ProjectSettingsValue) => {
     if (settingsSaving) return
     setSettingsError('')
@@ -751,7 +763,7 @@ export default function ProjectWorkPage({
       let savedValue = { ...next, name: next.name.trim() }
       if (serverBacked && projectId) {
         const uploadedImage = temporaryImageFile.current
-          ? await uploadProjectImage(temporaryImageFile.current)
+          ? await uploadThumbnail(projectId, temporaryImageFile.current)
           : undefined
         const { project: updated } = await updateProject(projectId, {
           name: savedValue.name,
@@ -800,7 +812,7 @@ export default function ProjectWorkPage({
     setThumbnailSaving(true)
     try {
       if (serverBacked && projectId) {
-        const uploaded = await uploadProjectImage(file)
+        const uploaded = await uploadThumbnail(projectId, file)
         const { project: updated } = await updateProject(projectId, {
           name: settingsValue.name,
           description: settingsValue.description,
@@ -886,7 +898,7 @@ export default function ProjectWorkPage({
   }
 
   const selectRevision = (file?: File) => {
-    if (!file) return
+    if (!file || uploadBlocked || revisionSaving) return
     if (!video) {
       setRevisionError('기존 영상을 먼저 선택해 주세요.')
       return
@@ -1009,6 +1021,7 @@ export default function ProjectWorkPage({
 
   const registerRevision = async () => {
     if (
+      !canChangeVersion ||
       !revisionFile ||
       revisionUpload.current ||
       changingVersionId ||
@@ -1029,11 +1042,13 @@ export default function ProjectWorkPage({
     setRevisionConfirmedBytes(0)
     setRevisionSaving(true)
     try {
+      const signal = AbortSignal.any([controller.signal, getSessionSignal()])
+      await checkProjectUploadPermission(projectId, signal)
       const uploaded = await uploadProjectVideo(revisionFile, {
-        signal: controller.signal,
+        signal,
         onProgress: setRevisionConfirmedBytes,
       })
-      controller.signal.throwIfAborted()
+      signal.throwIfAborted()
       setRevisionRegistering(true)
       const { version } = await createProjectVersion(projectId, {
         videoUrl: uploaded.url,
@@ -1340,7 +1355,8 @@ export default function ProjectWorkPage({
             </button>
             <button
               type="button"
-              disabled={!video}
+              disabled={revisionDisabled}
+              title={uploadBlocked ? projectUploadHint : undefined}
               onClick={() => {
                 setActiveTab('versions')
                 revisionInputRef.current?.click()
@@ -1355,6 +1371,7 @@ export default function ProjectWorkPage({
         {settingsOpen && (
           <ProjectSettingsDialog
             open
+            imageChangeDisabled={uploadBlocked}
             value={settingsDraft}
             onChange={setSettingsDraft}
             onClose={closeSettings}
@@ -1397,7 +1414,7 @@ export default function ProjectWorkPage({
           ref={revisionInputRef}
           type="file"
           accept="video/mp4"
-          disabled={!video || revisionSaving}
+          disabled={revisionDisabled}
           className="sr-only"
           aria-label="수정 영상 파일 선택"
           onChange={(event) => {
@@ -2000,14 +2017,16 @@ export default function ProjectWorkPage({
                   <section className="space-y-2 border-t border-[var(--theme-border,#e3e6eb)] pt-5">
                     <h3 className="text-[18px] font-semibold">수정 영상 파일</h3>
                     <p className="text-[12px] text-[var(--theme-muted,#6b7280)]">
-                      {serverBacked
-                        ? '등록하면 새 영상이 바로 현재 버전이 됩니다.'
-                        : '검토받을 새 영상 파일을 등록하세요.'}
+                      {uploadBlocked
+                        ? projectUploadHint
+                        : serverBacked
+                          ? '등록하면 새 영상이 바로 현재 버전이 됩니다.'
+                          : '검토받을 새 영상 파일을 등록하세요.'}
                     </p>
                     <div
                       onDragOver={(event) => {
                         event.preventDefault()
-                        if (video && !revisionSaving) setRevisionDragging(true)
+                        if (!revisionDisabled) setRevisionDragging(true)
                       }}
                       onDragLeave={(event) => {
                         if (!event.currentTarget.contains(event.relatedTarget as Node))
@@ -2016,13 +2035,13 @@ export default function ProjectWorkPage({
                       onDrop={(event) => {
                         event.preventDefault()
                         setRevisionDragging(false)
-                        if (!revisionSaving) selectRevision(event.dataTransfer.files[0])
+                        if (!revisionDisabled) selectRevision(event.dataTransfer.files[0])
                       }}
                       className={`rounded-[10px] border border-[var(--theme-border,#e3e6eb)] bg-[var(--theme-surface,#fff)] p-4 ${revisionDragging ? 'ring-2 ring-[var(--theme-focus,#2563eb)]' : ''}`}
                     >
                       <button
                         type="button"
-                        disabled={!video || revisionSaving}
+                        disabled={revisionDisabled}
                         onClick={() => revisionInputRef.current?.click()}
                         className={`flex h-[140px] w-full flex-col items-center justify-center gap-2 rounded-[8px] border border-[var(--theme-control-border,#cad5e4)] bg-[var(--theme-canvas,#f8fafc)] px-3 text-center hover:border-[var(--theme-focus,#2563eb)] disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
                       >
@@ -2038,7 +2057,7 @@ export default function ProjectWorkPage({
                         <span className="text-[12px] text-[var(--theme-muted,#6b7280)]">MP4 파일</span>
                         <button
                           type="button"
-                          disabled={!video || revisionSaving}
+                          disabled={revisionDisabled}
                           onClick={() => revisionInputRef.current?.click()}
                           className={`rounded-[8px] theme-primary bg-[#2563eb] px-4 py-2.5 text-[14px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
                         >
@@ -2078,13 +2097,7 @@ export default function ProjectWorkPage({
                     {revisionFile && (
                       <button
                         type="button"
-                        disabled={
-                          !video ||
-                          reviewReady ||
-                          revisionSaving ||
-                          checklistSaving ||
-                          Boolean(changingVersionId)
-                        }
+                        disabled={revisionDisabled || reviewReady || checklistSaving || Boolean(changingVersionId)}
                         onClick={() => {
                           if (serverBacked) void registerRevision()
                           else setReviewReady(true)
@@ -2107,7 +2120,7 @@ export default function ProjectWorkPage({
                     <ThumbnailDropzone
                       onFileSelect={saveThumbnail}
                       imageUrl={thumbnailUrl ?? settingsValue.imageUrl}
-                      disabled={thumbnailSaving}
+                      disabled={thumbnailSaving || uploadBlocked}
                       className="w-full"
                     />
                     {thumbnailSaving && <p role="status">썸네일 저장 중입니다.</p>}
