@@ -17,7 +17,11 @@ type UploadedVideo = {
   contentType: string
 }
 
-export type VideoUploadOptions = {
+type VideoUploadTarget =
+  | { teamId: string; projectId?: never }
+  | { projectId: string; teamId?: never }
+
+export type VideoUploadOptions = VideoUploadTarget & {
   signal?: AbortSignal
   onProgress?: (confirmedBytes: number) => void
   resume?: { uploadId?: string }
@@ -59,7 +63,7 @@ function waitForRetry(attempt: number, signal?: AbortSignal) {
 
 export async function uploadProjectVideo(
   file: File,
-  { signal, onProgress, resume }: VideoUploadOptions = {},
+  { teamId, projectId, signal, onProgress, resume }: VideoUploadOptions,
 ) {
   const authSession = getSessionSignal()
   const request = <T>(
@@ -102,7 +106,7 @@ export async function uploadProjectVideo(
     }
     session ??= await request<VideoUploadSession>(uploadPath, {
       method: 'POST',
-      body: { fileName: file.name, sizeBytes: file.size },
+      body: { fileName: file.name, sizeBytes: file.size, teamId, projectId },
     })
     if (resume) resume.uploadId = session.uploadId
     sessionPath = `${uploadPath}/${encodeURIComponent(session.uploadId)}`

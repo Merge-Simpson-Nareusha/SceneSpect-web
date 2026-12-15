@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import AuthHomeLink from '../components/auth/AuthHomeLink'
 import Button from '../components/auth/Button'
@@ -28,7 +28,7 @@ function readEmailVerificationRequirement(params: URLSearchParams) {
 
 function getSignupErrorMessage(reason: unknown, fallback: string) {
   if (reason instanceof ApiError && (reason.status === 401 || reason.status === 410)) {
-    return '가입 세션이 만료되었습니다. Google 회원가입을 다시 시작해 주세요.'
+    return '가입 세션이 만료되었습니다. 소셜 회원가입을 다시 시작해 주세요.'
   }
   return getApiErrorMessage(reason, fallback)
 }
@@ -54,6 +54,8 @@ export default function OAuthSignupPage() {
   const [termsError, setTermsError] = useState('')
   const [termsAttempt, setTermsAttempt] = useState(0)
   const [submitting, setSubmitting] = useState(false)
+  const [conflict, setConflict] = useState<'email' | 'linked' | 'unknown' | null>(null)
+  const submittingRef = useRef(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -94,6 +96,7 @@ export default function OAuthSignupPage() {
     nickname.trim() &&
     allRequiredAccepted &&
     (!verificationRequired || emailVerified) &&
+    !conflict &&
     !submitting,
   )
 
@@ -131,8 +134,9 @@ export default function OAuthSignupPage() {
   }
 
   const handleComplete = async () => {
-    if (!canSubmit) return
+    if (!canSubmit || submittingRef.current) return
 
+    submittingRef.current = true
     setSubmitting(true)
     setError('')
     try {
@@ -164,12 +168,15 @@ export default function OAuthSignupPage() {
         state: { accountName: user.nickname, email: user.email, user },
       })
     } catch (reason) {
-      setError(
-        reason instanceof ApiError && reason.status === 409
-          ? '이미 사용 중인 닉네임 또는 이메일입니다.'
-          : getSignupErrorMessage(reason, '소셜 회원가입을 완료하지 못했습니다.'),
-      )
+      if (reason instanceof ApiError && reason.status === 409) {
+        if (reason.code === 'OAUTH_EMAIL_IN_USE') setConflict('email')
+        else if (reason.code === 'OAUTH_ALREADY_LINKED') setConflict('linked')
+        else setConflict('unknown')
+      } else {
+        setError(getSignupErrorMessage(reason, '소셜 회원가입을 완료하지 못했습니다.'))
+      }
     } finally {
+      submittingRef.current = false
       setSubmitting(false)
     }
   }
@@ -225,12 +232,15 @@ export default function OAuthSignupPage() {
               void handleComplete()
             }}
           >
-            <fieldset disabled={submitting} className="min-w-0 space-y-6">
+            <fieldset disabled={submitting || conflict === 'email' || conflict === 'linked'} className="min-w-0 space-y-6">
               <label className="block space-y-2 text-sm font-semibold">
                 <span>닉네임</span>
                 <input
                   value={nickname}
-                  onChange={(event) => setNickname(event.currentTarget.value)}
+                  onChange={(event) => {
+                    setNickname(event.currentTarget.value)
+                    setConflict(null)
+                  }}
                   maxLength={30}
                   required
                   className={fieldClassName}
@@ -341,24 +351,45 @@ export default function OAuthSignupPage() {
                 {error}
               </p>
             )}
-            <div className="[&>button]:min-h-12">
-              <Button type="submit" name={canSubmit ? 'default' : 'disabled'} disabled={!canSubmit}>
-                {submitting ? '가입 완료 중…' : '동의하고 가입 완료'}
-              </Button>
-              {submitting && (
-                <p role="status" className="mt-2 text-center text-sm text-[var(--theme-muted,#475569)]">
-                  가입을 완료하고 있습니다.
+            {conflict ? (
+              <div className="space-y-3">
+                <p role="alert" className="rounded-lg bg-[var(--theme-canvas,#f8fafc)] p-4 text-sm leading-6 break-keep">
+                  {conflict === 'email'
+                    ? '이미 가입한 이메일입니다. 기존 계정의 이메일과 비밀번호로 로그인한 뒤 Google 계정 연결을 선택할 수 있습니다.'
+                    : conflict === 'linked'
+                      ? '이미 연결된 소셜 계정입니다. 로그인 화면에서 소셜 로그인을 선택해 주세요.'
+                      : '가입 정보가 기존 계정과 겹칩니다. 기존 계정으로 로그인하거나 닉네임을 확인해 주세요.'}
                 </p>
-              )}
-            </div>
+                <Link
+                  to="/login"
+                  state={conflict === 'email' ? { offerGoogleLink: true } : null}
+                  replace
+                  className="flex min-h-12 items-center justify-center rounded-lg bg-[var(--theme-strong,#16181D)] font-semibold text-white"
+                >
+                  {conflict === 'linked' ? '소셜 로그인으로 돌아가기' : '기존 계정으로 로그인'}
+                </Link>
+              </div>
+            ) : (
+              <div className="[&>button]:min-h-12">
+                <Button type="submit" name={canSubmit ? 'default' : 'disabled'} disabled={!canSubmit}>
+                  {submitting ? '가입 완료 중…' : '동의하고 가입 완료'}
+                </Button>
+                {submitting && (
+                  <p role="status" className="mt-2 text-center text-sm text-[var(--theme-muted,#475569)]">
+                    가입을 완료하고 있습니다.
+                  </p>
+                )}
+              </div>
+            )}
           </form>
         )}
 
         <Link
-          to="/login"
+          to={conflict ? '/password/forgot' : '/login'}
+          replace
           className="mt-6 block rounded-md text-center text-sm font-medium text-[var(--theme-muted,#475569)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--theme-focus,#2563eb)]"
         >
-          로그인으로 돌아가기
+          {conflict ? '비밀번호 재설정' : '로그인으로 돌아가기'}
         </Link>
       </section>
     </div>

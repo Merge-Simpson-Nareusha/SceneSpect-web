@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import NavigationHeader from '../components/layout/NavigationHeader'
 import { SIGNED_IN_NAVIGATION_LINKS } from '../components/layout/navigationLinks'
@@ -14,7 +14,7 @@ import TeamSortButton from '../components/team/TeamSortButton'
 import type { TeamSort } from '../components/team/types'
 import { commonStyles } from '../components/common/styles'
 import { getCachedUser, logout } from '../services/auth'
-import { getTeam, type ApiTeamMember, type ApiTeamRole } from '../services/teams'
+import { getTeam, type ApiTeamMember } from '../services/teams'
 import ErrorPage from './ErrorPage'
 import { ApiError, getApiErrorKind, getApiErrorMessage } from '../services/api'
 import type { PageErrorKind } from '../services/errors'
@@ -27,7 +27,10 @@ import {
 } from '../services/projects'
 import {
   cancelProjectCreation,
+  canCreateProject,
+  creationPermissionHint,
   forgetCompletedProjectCreation,
+  getProjectCreationMember,
   getProjectCreations,
   retryProjectCreation,
   retryProjectCreationPermissions,
@@ -48,8 +51,8 @@ const gridClassName =
 type ProjectListViewProps = {
   teamName: string
   teamId?: string
-  teamRole?: ApiTeamRole
-  currentUserId?: string
+  creationMember?: ApiTeamMember | null
+  onRecheckPermission?: () => void
   previewMembers?: ApiTeamMember[]
   projects: ProjectListItem[]
   pendingProjects?: ProjectCreation[]
@@ -63,8 +66,8 @@ type ProjectListViewProps = {
 export function ProjectListView({
   teamName,
   teamId,
-  teamRole,
-  currentUserId,
+  creationMember,
+  onRecheckPermission,
   previewMembers,
   projects,
   pendingProjects = [],
@@ -77,6 +80,8 @@ export function ProjectListView({
   const [sort, setSort] = useState<TeamSort>('recent')
   const [previousSort, setPreviousSort] = useState<TeamSort | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
+  const permissionId = useId()
+  const canCreate = !teamId || Boolean(creationMember && canCreateProject(creationMember, 'team'))
   const sortTimer = useRef<number | undefined>(undefined)
   const sortedProjects = (order: TeamSort) =>
     order === 'recent'
@@ -125,11 +130,36 @@ export function ProjectListView({
               showSelectedLabel
               showModified
             />
-            <TeamCreateButton disabled={loading} onClick={() => setCreateOpen(true)}>
+            <TeamCreateButton
+              disabled={loading || !canCreate}
+              aria-describedby={canCreate ? undefined : permissionId}
+              onClick={() => setCreateOpen(true)}
+            >
               새 프로젝트
             </TeamCreateButton>
           </div>
         </header>
+
+        {!canCreate && (
+          <div className="mb-5 flex flex-wrap items-center justify-end gap-3 text-[14px] text-[var(--theme-muted,#555f6e)]">
+            <p id={permissionId} role="status">
+              {creationMember === undefined
+                ? '프로젝트 생성 권한을 확인하고 있습니다.'
+                : creationMember === null
+                  ? '프로젝트 생성 권한을 확인하지 못했습니다.'
+                  : creationPermissionHint}
+            </p>
+            {creationMember !== undefined && onRecheckPermission && (
+              <button
+                type="button"
+                onClick={onRecheckPermission}
+                className={`rounded-md px-2 py-1.5 font-semibold text-[var(--theme-link,#1d4ed8)] ${commonStyles.focus}`}
+              >
+                권한 다시 확인
+              </button>
+            )}
+          </div>
+        )}
 
         {error && (
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--theme-danger-border,#fecaca)] bg-[var(--theme-danger-surface,#fef2f2)] px-4 py-3 text-[14px] text-[var(--theme-danger,#b42318)]">
@@ -191,12 +221,12 @@ export function ProjectListView({
           </div>
         )}
       </main>
-      {createOpen && (
+      {createOpen && canCreate && (
         <ProjectCreateDialog
           open
           teamId={teamId}
-          teamRole={teamRole}
-          currentUserId={currentUserId}
+          teamRole={creationMember?.role}
+          currentUserId={creationMember?.userId}
           previewMembers={previewMembers}
           onClose={() => setCreateOpen(false)}
           onCreate={onCreateProject}
@@ -213,7 +243,8 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
   const [teamName, setTeamName] = useState(
     () => routeState?.teamName ?? '프로젝트 목록',
   )
-  const [teamRole, setTeamRole] = useState<ApiTeamRole>()
+  const [creationMember, setCreationMember] = useState<ApiTeamMember | null>()
+  const [permissionKey, setPermissionKey] = useState(0)
   const [retryingProjectId, setRetryingProjectId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [listError, setListError] = useState('')
@@ -248,7 +279,10 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
 
   const createProject: ProjectCreateHandler = (input) => {
     if (!teamId) throw new Error('팀 정보를 찾을 수 없습니다.')
-    if (input.visibility === 'members' && teamRole !== 'LEADER' && teamRole !== 'DEPUTY') {
+    if (!creationMember || !canCreateProject(creationMember, 'team')) {
+      throw new Error(creationPermissionHint)
+    }
+    if (!canCreateProject(creationMember, input.visibility)) {
       throw new Error('선택한 멤버 공개는 팀장과 부팀장만 설정할 수 있습니다.')
     }
     startProjectCreation(teamId, input)
@@ -291,14 +325,25 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
   }, [navigate, reloadKey, teamId])
 
   useEffect(() => {
+    if (!teamId) return
+    const controller = new AbortController()
+    getProjectCreationMember(teamId, controller.signal).then(
+      (member) => {
+        if (!controller.signal.aborted) setCreationMember(member)
+      },
+      () => {
+        if (!controller.signal.aborted) setCreationMember(null)
+      },
+    )
+    return () => controller.abort()
+  }, [teamId, permissionKey])
+
+  useEffect(() => {
     let active = true
     if (!teamId) return
     getTeam(teamId).then(
       ({ team }) => {
-        if (active) {
-          setTeamName(team.name)
-          setTeamRole(team.role)
-        }
+        if (active) setTeamName(team.name)
       },
       (reason: unknown) => {
         if (!active) return
@@ -429,8 +474,11 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
         <ProjectListView
           teamName={teamName}
           teamId={teamId}
-          teamRole={teamRole}
-          currentUserId={user?.id}
+          creationMember={creationMember}
+          onRecheckPermission={() => {
+            setCreationMember(undefined)
+            setPermissionKey((key) => key + 1)
+          }}
           projects={projectCards}
           pendingProjects={pendingProjects}
           loading={loading}

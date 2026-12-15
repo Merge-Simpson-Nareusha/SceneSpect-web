@@ -62,7 +62,7 @@ function TermsAgreement(props: TermsAgreementProps) {
           {checkbox}
           {checkboxIcon}
           <span className="truncate text-[1rem] font-normal tracking-[-0.04em] text-[var(--theme-text,#16181D)]">
-            {term.title} 동의
+            {term.title.trimEnd().endsWith('동의') ? term.title : `${term.title} 동의`}
           </span>
         </label>
         <span

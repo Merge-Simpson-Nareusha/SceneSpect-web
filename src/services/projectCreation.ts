@@ -1,4 +1,6 @@
 import { getApiErrorMessage, getApiErrorStatus, getSessionSignal } from './api'
+import { getCurrentUser } from './auth'
+import { getTeamMembers, type ApiTeamMember } from './teams'
 import {
   createTeamProject,
   getTeamProjects,
@@ -25,7 +27,7 @@ export type ProjectCreation = {
   description: string
   totalBytes: number
   confirmedBytes: number
-  stage: 'uploading' | 'registering' | 'failed' | 'complete'
+  stage: 'checking' | 'uploading' | 'registering' | 'failed' | 'complete'
   error?: string
   project?: ApiProject
   failedMemberIds?: string[]
@@ -49,6 +51,21 @@ let creations: ProjectCreation[] = []
 let nextCreationId = 0
 const tasks = new Map<string, CreationTask>()
 const listeners = new Set<() => void>()
+
+export const creationPermissionHint = '팀장에게 프로젝트 생성 권한(수정허용)을 요청해 주세요.'
+
+export async function getProjectCreationMember(teamId: string, signal: AbortSignal) {
+  const [user, { members }] = await Promise.all([getCurrentUser(), getTeamMembers(teamId, signal)])
+  signal.throwIfAborted()
+  const member = members.find((item) => item.userId === user.id)
+  if (!user.id || !member) throw new Error('현재 계정의 팀원 정보를 확인하지 못했습니다.')
+  return member
+}
+
+export function canCreateProject(member: ApiTeamMember, visibility: ProjectCreateInput['visibility']) {
+  if (member.role === 'LEADER' || member.role === 'DEPUTY') return true
+  return visibility === 'team' && member.role === 'MEMBER' && member.canCreateProjects === true
+}
 
 export function subscribeProjectCreations(listener: () => void) {
   listeners.add(listener)
@@ -83,14 +100,24 @@ async function run(task: CreationTask, entry: ProjectCreation) {
   task.controller = controller
   const signal = AbortSignal.any([controller.signal, task.session])
   const { id, teamId } = task
-  let stageLabel = '영상 업로드'
-  update(id, {
-    stage: task.video ? 'registering' : 'uploading',
-    error: undefined,
-  })
+  let stageLabel = '프로젝트 생성 권한 확인'
+  let registrationDenied = false
+  update(id, { stage: 'checking', error: undefined })
 
   try {
+    // 목록을 연 뒤 권한이 변경될 수 있어 전송과 재시도 직전에 다시 확인합니다.
+    const member = await getProjectCreationMember(teamId, signal)
+    if (!canCreateProject(member, input.visibility)) {
+      throw new Error(
+        input.visibility === 'members'
+          ? '선택한 멤버 공개는 팀장과 부팀장만 설정할 수 있습니다.'
+          : creationPermissionHint,
+      )
+    }
+    stageLabel = '영상 업로드'
+    if (!task.video) update(id, { stage: 'uploading' })
     task.video ??= await uploadProjectVideo(input.video, {
+      teamId,
       signal,
       resume: task.resume,
       onProgress: (confirmedBytes) => {
@@ -131,6 +158,7 @@ async function run(task: CreationTask, entry: ProjectCreation) {
         const status = getApiErrorStatus(error)
         task.registrationUncertain =
           status === undefined || status === 0 || status === 408 || status >= 500
+        registrationDenied = status === 403
         throw error
       }
     }
@@ -150,7 +178,9 @@ async function run(task: CreationTask, entry: ProjectCreation) {
     else
       update(id, {
         stage: 'failed',
-        error: `${stageLabel} 실패. ${getApiErrorMessage(reason, '다시 시도해 주세요.')}`,
+        error: registrationDenied
+          ? '프로젝트 등록 실패. 팀장에게 생성 권한을 확인한 뒤 새로고침 없이 이 카드에서 다시 시도해 주세요.'
+          : `${stageLabel} 실패. ${getApiErrorMessage(reason, '다시 시도해 주세요.')}`,
       })
   } finally {
     task.controller = undefined
@@ -174,7 +204,7 @@ export function startProjectCreation(teamId: string, input: ProjectCreateInput) 
     description: input.description,
     totalBytes: input.video.size,
     confirmedBytes: 0,
-    stage: 'uploading',
+    stage: 'checking',
   }
   const onSessionEnd = () => remove(id)
   const task: CreationTask = { id, teamId, input, session, onSessionEnd, resume: {} }
@@ -192,7 +222,7 @@ export function retryProjectCreation(id: string) {
 
 export function cancelProjectCreation(id: string) {
   const entry = creations.find((item) => item.id === id)
-  if (entry?.stage !== 'uploading') return
+  if (entry?.stage !== 'checking' && entry?.stage !== 'uploading') return
   tasks.get(id)?.controller?.abort()
   remove(id)
 }

@@ -107,9 +107,10 @@ export function deleteTeam(teamId: string) {
   return apiRequest<void>(`/api/v1/teams/${encodeURIComponent(teamId)}`, { method: 'DELETE' })
 }
 
-export function getTeamMembers(teamId: string) {
+export function getTeamMembers(teamId: string, signal?: AbortSignal) {
   return apiRequest<{ members: ApiTeamMember[] }>(
     `/api/v1/teams/${encodeURIComponent(teamId)}/members`,
+    { signal, cache: 'no-store' },
   )
 }
 

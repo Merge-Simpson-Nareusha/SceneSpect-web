@@ -66,7 +66,7 @@ export default function ProjectCreateDialog({
   }, [open])
 
   useEffect(() => {
-    if (!open || !teamId) return
+    if (!open || !teamId || !canSelectMembers || visibility !== 'members') return
     let active = true
     getTeamMembers(teamId).then(
       ({ members: loaded }) => {
@@ -86,7 +86,7 @@ export default function ProjectCreateDialog({
     return () => {
       active = false
     }
-  }, [open, teamId])
+  }, [open, teamId, canSelectMembers, visibility])
 
   return (
     <dialog
