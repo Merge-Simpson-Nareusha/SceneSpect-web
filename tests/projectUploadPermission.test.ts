@@ -68,8 +68,13 @@ test('수정본과 썸네일은 전송 직전 대상 프로젝트의 최신 편�
 
   let project: { id: string; accessLevel?: string } = { id: 'p', accessLevel: 'EDITOR' }
   const calls: string[] = []
+  const uploadTargets: unknown[] = []
   t.mock.method(globalThis, 'fetch', async (path: string, options: RequestInit) => {
     if (path.endsWith('/refresh')) return Response.json({ accessToken: 'test' })
+    if (path.endsWith('/uploads')) {
+      uploadTargets.push(JSON.parse(String(options.body)))
+      return Response.json({ error: '접근 권한이 없습니다' }, { status: 403 })
+    }
     calls.push(path)
     assert.equal(options.cache, 'no-store')
     return Response.json({ project })
@@ -88,4 +93,11 @@ test('수정본과 썸네일은 전송 직전 대상 프로젝트의 최신 편�
   controller.abort()
   await assert.rejects(check, { name: 'AbortError' })
   assert.deepEqual(calls, Array(5).fill('/api/v1/projects/p'))
+  t.mock.method(console, 'error', () => {})
+  await assert.rejects(
+    projects.uploadProjectVideo(new File(['test'], 'revision.mp4'), { projectId: 'p' }),
+    { status: 403 },
+  )
+  assert.deepEqual(uploadTargets, [{ projectId: 'p', fileName: 'revision.mp4', sizeBytes: 4 }])
+  assert.equal(calls.length, 5)
 })

@@ -52,6 +52,7 @@ test('생성 권한 확인과 영상 재사용', async (t) => {
   let current: ApiTeamMember | null = null
   let rejectRegistration = true
   const media: string[] = []
+  const uploadTargets: unknown[] = []
   const registrations: string[] = []
   t.mock.method(console, 'error', () => {})
   t.mock.method(globalThis, 'fetch', async (path: string, options: RequestInit) => {
@@ -63,6 +64,7 @@ test('생성 권한 확인과 영상 재사용', async (t) => {
     }
     if (path.includes('/media/')) media.push(path.split('/').pop()!)
     if (path.endsWith('/uploads')) {
+      uploadTargets.push(JSON.parse(String(options.body)))
       return Response.json({
         uploadId: 'upload',
         chunkSizeBytes: 16,
@@ -124,6 +126,7 @@ test('생성 권한 확인과 영상 재사용', async (t) => {
   service.retryProjectCreation(id)
   await settle()
   assert.equal(latest().stage, 'complete')
+  assert.deepEqual(uploadTargets, [{ teamId: 'team', fileName: 'test.mp4', sizeBytes: 5 }])
   assert.deepEqual(media, ['uploads', '0', 'complete', 'images'])
   assert.deepEqual(registrations, ['/media/test.mp4', '/media/test.mp4'])
   service.forgetCompletedProjectCreation(id)
