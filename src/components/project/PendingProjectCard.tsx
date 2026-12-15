@@ -30,6 +30,10 @@ export default function PendingProjectCard({
           <p role="alert" className="text-[14px] break-keep text-[var(--theme-danger,#b42318)] [overflow-wrap:anywhere]">
             {creation.error}
           </p>
+        ) : creation.stage === 'checking' ? (
+          <p role="status" className="text-[14px]">
+            프로젝트 생성 권한을 확인하고 있습니다.
+          </p>
         ) : (
           <VideoUploadProgress
             confirmedBytes={creation.confirmedBytes}
@@ -38,7 +42,9 @@ export default function PendingProjectCard({
             registrationLabel="프로젝트를 등록하는 중입니다."
           />
         )}
-        {(creation.stage === 'failed' || creation.stage === 'uploading') && (
+        {(creation.stage === 'failed' ||
+          creation.stage === 'checking' ||
+          creation.stage === 'uploading') && (
           <div className="mt-2 flex justify-end">
             <button
               type="button"
