@@ -15,6 +15,23 @@ export function startOAuth(provider: OAuthProvider) {
   window.location.assign(`/api/v1/auth/oauth/${provider}/start`)
 }
 
+export async function startGoogleAccountLink() {
+  const { authorizationUrl } = await apiRequest<{ authorizationUrl: string }>(
+    '/api/v1/auth/oauth/google/link/start',
+    { method: 'POST', sameOrigin: true, retryAuthentication: false },
+  )
+  const target = new URL(authorizationUrl)
+  if (
+    target.origin !== 'https://accounts.google.com' ||
+    target.pathname !== '/o/oauth2/v2/auth' ||
+    target.username ||
+    target.password
+  ) {
+    throw new Error('Google 계정 연결 주소를 확인할 수 없습니다.')
+  }
+  window.location.assign(target.href)
+}
+
 export function getOAuthSignupTerms() {
   return apiRequest<{ terms: SignupTerm[] }>('/api/v1/auth/signup/terms', {
     authenticated: false,

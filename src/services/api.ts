@@ -94,7 +94,7 @@ async function refreshAccessToken(): Promise<string | null> {
       if (version === sessionVersion) accessToken = null
       return null
     }
-    if (!response.ok) throw new ApiError(await parseError(response), response.status)
+    if (!response.ok) throw await parseError(response)
 
     const body = (await response.json()) as TokenResponse
     if (version !== sessionVersion) return null
@@ -110,11 +110,14 @@ async function refreshAccessToken(): Promise<string | null> {
 }
 
 async function parseError(response: Response) {
+  const fallback = `요청에 실패했습니다. (${response.status})`
   try {
-    const body = (await response.json()) as { error?: string; message?: string }
-    return body.error ?? body.message ?? `요청에 실패했습니다. (${response.status})`
+    const body = (await response.json()) as { error?: string; message?: string; code?: string }
+    return new ApiError(body.error ?? body.message ?? fallback, response.status, {
+      code: typeof body.code === 'string' ? body.code : undefined,
+    })
   } catch {
-    return `요청에 실패했습니다. (${response.status})`
+    return new ApiError(fallback, response.status)
   }
 }
 
@@ -179,7 +182,7 @@ async function request<T>(
       if (refreshedToken) response = await sendRequest(url, fetchOptions, refreshedToken)
     }
 
-    if (!response.ok) throw new ApiError(await parseError(response), response.status)
+    if (!response.ok) throw await parseError(response)
     ensureSession()
     if (response.status === 204) return undefined as T
     const result = await readResponse(response)

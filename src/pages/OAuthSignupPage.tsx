@@ -54,7 +54,7 @@ export default function OAuthSignupPage() {
   const [termsError, setTermsError] = useState('')
   const [termsAttempt, setTermsAttempt] = useState(0)
   const [submitting, setSubmitting] = useState(false)
-  const [conflict, setConflict] = useState(false)
+  const [conflict, setConflict] = useState<'email' | 'linked' | 'unknown' | null>(null)
   const submittingRef = useRef(false)
   const [error, setError] = useState('')
 
@@ -169,7 +169,9 @@ export default function OAuthSignupPage() {
       })
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 409) {
-        setConflict(true)
+        if (reason.code === 'OAUTH_EMAIL_IN_USE') setConflict('email')
+        else if (reason.code === 'OAUTH_ALREADY_LINKED') setConflict('linked')
+        else setConflict('unknown')
       } else {
         setError(getSignupErrorMessage(reason, '소셜 회원가입을 완료하지 못했습니다.'))
       }
@@ -230,14 +232,14 @@ export default function OAuthSignupPage() {
               void handleComplete()
             }}
           >
-            <fieldset disabled={submitting} className="min-w-0 space-y-6">
+            <fieldset disabled={submitting || conflict === 'email' || conflict === 'linked'} className="min-w-0 space-y-6">
               <label className="block space-y-2 text-sm font-semibold">
                 <span>닉네임</span>
                 <input
                   value={nickname}
                   onChange={(event) => {
                     setNickname(event.currentTarget.value)
-                    setConflict(false)
+                    setConflict(null)
                   }}
                   maxLength={30}
                   required
@@ -352,15 +354,19 @@ export default function OAuthSignupPage() {
             {conflict ? (
               <div className="space-y-3">
                 <p role="alert" className="rounded-lg bg-[var(--theme-canvas,#f8fafc)] p-4 text-sm leading-6 break-keep">
-                  이미 가입한 이메일이나 연결된 소셜 계정일 수 있습니다. 이 경우 닉네임을 바꿔도
-                  새로 가입할 수 없습니다. 기존 계정으로 로그인해 주세요.
+                  {conflict === 'email'
+                    ? '이미 가입한 이메일입니다. 기존 계정의 이메일과 비밀번호로 로그인한 뒤 Google 계정 연결을 선택할 수 있습니다.'
+                    : conflict === 'linked'
+                      ? '이미 연결된 소셜 계정입니다. 로그인 화면에서 소셜 로그인을 선택해 주세요.'
+                      : '가입 정보가 기존 계정과 겹칩니다. 기존 계정으로 로그인하거나 닉네임을 확인해 주세요.'}
                 </p>
                 <Link
                   to="/login"
+                  state={conflict === 'email' ? { offerGoogleLink: true } : null}
                   replace
                   className="flex min-h-12 items-center justify-center rounded-lg bg-[var(--theme-strong,#16181D)] font-semibold text-white"
                 >
-                  기존 계정으로 로그인
+                  {conflict === 'linked' ? '소셜 로그인으로 돌아가기' : '기존 계정으로 로그인'}
                 </Link>
               </div>
             ) : (
