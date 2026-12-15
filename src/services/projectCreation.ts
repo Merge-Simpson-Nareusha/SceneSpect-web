@@ -117,6 +117,7 @@ async function run(task: CreationTask, entry: ProjectCreation) {
     stageLabel = '영상 업로드'
     if (!task.video) update(id, { stage: 'uploading' })
     task.video ??= await uploadProjectVideo(input.video, {
+      teamId,
       signal,
       resume: task.resume,
       onProgress: (confirmedBytes) => {

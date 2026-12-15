@@ -1045,6 +1045,7 @@ export default function ProjectWorkPage({
       const signal = AbortSignal.any([controller.signal, getSessionSignal()])
       await checkProjectUploadPermission(projectId, signal)
       const uploaded = await uploadProjectVideo(revisionFile, {
+        projectId,
         signal,
         onProgress: setRevisionConfirmedBytes,
       })
