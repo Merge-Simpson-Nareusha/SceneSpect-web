@@ -170,12 +170,13 @@ const handleChecklistKey = (
 }
 
 export default function ProjectWorkPage({
-  account, initialIssues = [], initialDraft, projectName,
+  account, initialIssues = [], initialDraft, projectName, exampleAnalysis,
 }: {
   account?: { user: AuthUser; onLogout: () => void }
   initialIssues?: ReviewIssue[]
   initialDraft?: LocalVideo
   projectName?: string
+  exampleAnalysis?: { time: number; message: string }
 } = {}) {
   const location = useLocation()
   const navigate = useNavigate()
@@ -1596,6 +1597,7 @@ export default function ProjectWorkPage({
               </button>
               <button
                 id={`${tabId}-versions`}
+                data-tutorial="review-versions"
                 type="button"
                 role="tab"
                 aria-selected={activeTab === 'versions'}
@@ -1633,7 +1635,7 @@ export default function ProjectWorkPage({
                 </>
               ) : null}
               {video && (
-                <div hidden={activeTab !== 'issues'}>
+                <div data-tutorial="review-ai" hidden={activeTab !== 'issues'}>
                   {projectId && issueVersionId ? (
                     <ProjectAnalysisReview
                       key={`${projectId}/${issueVersionId}/${user?.id ?? ''}`}
@@ -1642,6 +1644,15 @@ export default function ProjectWorkPage({
                       userId={user?.id}
                       canEdit={serverProject?.accessLevel === 'EDITOR' || serverProject?.accessLevel === 'MANAGER'}
                       onSeek={seekTo}
+                    />
+                  ) : exampleAnalysis ? (
+                    <AIReviewCard
+                      variant="project"
+                      analysisStatusLabel="분석 예시"
+                      timecode={formatTime(exampleAnalysis.time)}
+                      message={exampleAnalysis.message}
+                      onViewEvidence={() => seekTo(exampleAnalysis.time)}
+                      className="mt-5 w-full"
                     />
                   ) : (
                     <AIReviewCard variant="project" status="unavailable" className="mt-5 w-full" />
@@ -1652,6 +1663,7 @@ export default function ProjectWorkPage({
                 <>
                   <button
                     type="button"
+                    data-tutorial="review-add-issue"
                     disabled={
                       !video || !duration || !issueListReady || reviewSaving || revisionSaving
                     }

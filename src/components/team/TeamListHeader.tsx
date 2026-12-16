@@ -21,12 +21,12 @@ export default function TeamListHeader({
     <header
       className={`flex w-full items-start justify-between gap-[24px] px-[70px] py-[16px] text-[var(--theme-text,#16181d)] ${className}`}
     >
-      <h2 className="text-[32px] leading-[normal] font-semibold tracking-[-0.04em] max-md:text-[28px] max-sm:text-[24px]">
+      <h2 data-tutorial="teams-heading" className="text-[32px] leading-[normal] font-semibold tracking-[-0.04em] max-md:text-[28px] max-sm:text-[24px]">
         {title}
       </h2>
       <div className="flex shrink-0 items-center gap-[16px] max-md:gap-3">
         <TeamSortButton value={sort} onChange={onSortChange} />
-        <TeamCreateButton onClick={onCreate} />
+        <TeamCreateButton data-tutorial="create-team" onClick={onCreate} />
       </div>
     </header>
   )

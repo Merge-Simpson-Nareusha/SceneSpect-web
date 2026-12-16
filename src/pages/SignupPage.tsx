@@ -23,6 +23,8 @@ import AuthSideVisual from '../components/auth/AuthSideVisual'
 import AuthFormField from '../components/auth/AuthFormField'
 import EmailEditField from '../components/auth/EmailEditField'
 import TermsAgreement from '../components/auth/TermsAgreement'
+import { useOpenTutorial } from '../components/tutorial/tutorialContext'
+import { invitationTutorialSteps } from '../components/tutorial/tutorialSteps'
 import completionIcon from '../assets/icons/signup/signup-complete.svg'
 import scenespectLogoFull from '../assets/logos/scenespect-logo-full.svg'
 
@@ -65,6 +67,7 @@ const VERIFICATION_CODE_EXPIRES_IN = 300
 
 const SignupPage = ({ error = null, requests = signupRequests, onOpenTeams }: SignupPageProps) => {
   const navigate = useNavigate()
+  const openTutorial = useOpenTutorial()
   const selectedError = error ? errorMessages[error] : null
   const [currentStep, setCurrentStep] = useState(1)
   const [email, setEmail] = useState('')
@@ -311,9 +314,14 @@ const SignupPage = ({ error = null, requests = signupRequests, onOpenTeams }: Si
 
   const handleOpenTeams = async () => {
     if (!completedUser || isPreparingTeam) return
-    if (onOpenTeams) return onOpenTeams()
+    if (onOpenTeams) {
+      onOpenTeams()
+      openTutorial()
+      return
+    }
     if (getPendingTeamInvitation()) {
       navigate(teamInvitationPath, { replace: true })
+      openTutorial(invitationTutorialSteps)
       return
     }
 
@@ -343,6 +351,7 @@ const SignupPage = ({ error = null, requests = signupRequests, onOpenTeams }: Si
           user: completedUser,
         },
       })
+      openTutorial()
     } catch (error) {
       console.error('[API] 가입 후 기본 팀 준비 실패', error)
       setTeamSetupError(

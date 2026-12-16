@@ -87,7 +87,7 @@ export default function TeamInvitationPage() {
   return (
     <section className="mx-auto flex min-h-svh max-w-md flex-col justify-center gap-5 px-5 py-10 text-[var(--theme-text,#16181d)]">
       <BrandLogo variant="adaptive" width={144} />
-      <h1 className="text-3xl font-semibold">팀 초대</h1>
+      <h1 data-tutorial="team-invitation" className="text-3xl font-semibold">팀 초대</h1>
       {!hasInvite ? (
         <ExceptionState kind="invalidInvitation" reason="invalid" />
       ) : inviteFailure ? (

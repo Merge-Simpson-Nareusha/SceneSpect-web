@@ -86,6 +86,7 @@ export default function TeamCard({
   const extraMembers = Math.max(0, memberCount - (visibleMembers?.length ?? 0))
   return (
     <article
+      data-tutorial="team-card"
       className={`${cardLayout} group relative text-[var(--theme-text,#16181d)] transition-colors focus-within:border-[var(--theme-selected-border,#b7cbff)] focus-within:bg-[var(--theme-hover,#f8faff)] hover:border-[var(--theme-selected-border,#b7cbff)] hover:bg-[var(--theme-hover,#f8faff)] motion-reduce:transition-none ${className}`}
     >
       <button
@@ -98,6 +99,7 @@ export default function TeamCard({
         <TeamAvatar src={avatarSrc} className="size-[46px] shrink-0 rounded-full object-cover" />
         <button
           type="button"
+          data-tutorial="team-settings"
           aria-label={`${name} 팀 설정`}
           onClick={onSettings}
           className={`pointer-events-auto relative z-10 flex size-[32px] translate-x-[5px] cursor-pointer items-center justify-center rounded-[8px] ${commonStyles.focus}`}

@@ -111,7 +111,7 @@ export default function ReviewVideo({
         />
       </div>
       <div className="pt-2">
-        <div className="relative mx-5 flex h-[25px] items-end">
+        <div data-tutorial="review-timeline" className="relative mx-5 flex h-[25px] items-end">
           <input
             type="range"
             min={0}

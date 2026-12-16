@@ -3,6 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import AuthHomeLink from '../components/auth/AuthHomeLink'
 import Button from '../components/auth/Button'
 import TermsAgreement from '../components/auth/TermsAgreement'
+import { useOpenTutorial } from '../components/tutorial/tutorialContext'
+import { invitationTutorialSteps } from '../components/tutorial/tutorialSteps'
 import { ApiError, getApiErrorMessage } from '../services/api'
 import type { SignupTerm } from '../services/auth'
 import {
@@ -39,6 +41,7 @@ const fieldClassName =
 export default function OAuthSignupPage() {
   const location = useLocation()
   const navigate = useNavigate()
+  const openTutorial = useOpenTutorial()
   const params = useMemo(() => new URLSearchParams(location.search), [location.search])
   const oauthSessionId = params.get('oauthSessionId') ?? ''
   const [terms, setTerms] = useState<SignupTerm[]>([])
@@ -167,6 +170,7 @@ export default function OAuthSignupPage() {
         replace: true,
         state: { accountName: user.nickname, email: user.email, user },
       })
+      openTutorial(hasPendingInvitation ? invitationTutorialSteps : undefined)
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 409) {
         if (reason.code === 'OAUTH_EMAIL_IN_USE') setConflict('email')

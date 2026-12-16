@@ -24,6 +24,8 @@ import { PersonalSettingsView } from '../pages/PersonalSettingsPage'
 import { ProjectListView } from '../pages/ProjectListPage'
 import ProjectWorkPage from '../pages/ProjectWorkPage'
 import SignupPage from '../pages/SignupPage'
+import { useOpenTutorial } from '../components/tutorial/tutorialContext'
+import TutorialProvider from '../components/tutorial/TutorialProvider'
 import type { ApiTeam } from '../services/teams'
 import {
   previewSignupRequests,
@@ -203,6 +205,8 @@ function SettingsPreview({
   onNicknameSave: (nickname: string) => Promise<void>
 }) {
   const { section } = useParams()
+  const navigate = useNavigate()
+  const openTutorial = useOpenTutorial()
   const homeHref = useHref('/teams')
   return (
     <PersonalSettingsView
@@ -215,14 +219,19 @@ function SettingsPreview({
       passwordHref="/settings/password"
       teamsHref="/teams"
       loadTerms={previewSignupRequests.getSignupTerms}
+      onOpenTutorial={() => {
+        navigate('/teams')
+        openTutorial()
+      }}
       onLogout={onLogout}
     />
   )
 }
 
 function PreviewScreens() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const navigate = useNavigate()
+  const openTutorial = useOpenTutorial()
   const [teams, setTeams] = useState(sampleTeams)
   const [projects, setProjects] = useState(sampleProjects)
   const [notifications, setNotifications] = useState(sampleNotifications)
@@ -237,6 +246,12 @@ function PreviewScreens() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
+  useEffect(() => {
+    if (pathname === '/teams' && new URLSearchParams(search).get('tutorial') === '1') {
+      navigate('/teams', { replace: true })
+      openTutorial()
+    }
+  }, [navigate, openTutorial, pathname, search])
 
   const onLogout = () => navigate('/login', { replace: true })
   const saveAvatar = async (file: File) => {
@@ -431,7 +446,9 @@ function PreviewScreens() {
 export default function FullPagesPreview() {
   return (
     <HashRouter>
-      <PreviewScreens />
+      <TutorialProvider>
+        <PreviewScreens />
+      </TutorialProvider>
     </HashRouter>
   )
 }

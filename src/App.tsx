@@ -7,6 +7,7 @@ import SiteScrollbar from './components/layout/SiteScrollbar'
 import { teamInvitationPath } from './services/pendingTeamInvitation'
 import ErrorPage from './pages/ErrorPage'
 import ErrorBoundary from './components/feedback/ErrorBoundary'
+import TutorialProvider from './components/tutorial/TutorialProvider'
 
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const PasswordResetPage = lazy(() => import('./pages/PasswordResetPage'))
@@ -79,7 +80,9 @@ function App() {
       <PageMetadata />
       <DisplayThemeSync />
       <main id="site-page-content" className="min-h-svh">
-        <AppRoutes />
+        <TutorialProvider>
+          <AppRoutes />
+        </TutorialProvider>
       </main>
       <SiteScrollbar />
     </BrowserRouter>

@@ -131,6 +131,7 @@ export function ProjectListView({
               showModified
             />
             <TeamCreateButton
+              data-tutorial="create-project"
               disabled={loading || !canCreate}
               aria-describedby={canCreate ? undefined : permissionId}
               onClick={() => setCreateOpen(true)}
