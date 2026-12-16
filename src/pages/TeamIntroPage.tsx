@@ -58,6 +58,7 @@ export default function TeamIntroPage() {
               auth: 'signedIn' as const,
               userName: user.nickname,
               email: user.email,
+              avatarUrl: user.avatarUrl,
               onLogout: async () => {
                 await signOut()
                 navigate('/login', { replace: true })

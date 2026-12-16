@@ -15,6 +15,7 @@ type AccountStateProps =
 export type AccountButtonProps = AccountStateProps & {
   userName: string
   email: string
+  avatarUrl?: string
   profileHref?: string
   settingsHref?: string
   onLogout: () => void | Promise<void>
@@ -27,6 +28,7 @@ export type AccountButtonProps = AccountStateProps & {
 export default function AccountButton({
   userName,
   email,
+  avatarUrl,
   profileHref,
   settingsHref,
   onLogout,
@@ -39,6 +41,7 @@ export default function AccountButton({
   const [localOpen, setLocalOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState('')
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string>()
   const expanded = open ?? localOpen
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -131,7 +134,21 @@ export default function AccountButton({
         className={`absolute top-[calc(100%+11px)] z-30 flex w-max max-w-[min(420px,calc(100vw-48px))] flex-col gap-[20px] ${commonStyles.controlRadius} border border-[var(--theme-border,#f1f5f9)] bg-[var(--theme-surface,#fff)] p-[16px] ${align === 'end' ? 'right-0' : 'left-0'} ${originalSize ? 'min-w-[225px]' : 'min-w-[260px]'}`}
       >
         <div className="flex items-center gap-[10px] py-[2px]">
-          <div aria-hidden="true" className="size-[50px] shrink-0 rounded-full bg-[var(--theme-raised,#f1f5f9)]" />
+          <span
+            aria-hidden="true"
+            className="flex size-[50px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--theme-raised,#f1f5f9)]"
+          >
+            {avatarUrl && avatarUrl !== failedAvatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt=""
+                className="size-full object-cover"
+                onError={() => setFailedAvatarUrl(avatarUrl)}
+              />
+            ) : (
+              <img src={userIcon} alt="" className="theme-icon size-[23.5px] opacity-70" />
+            )}
+          </span>
           <div className="min-w-0">
             <p
               className={`${originalSize ? 'text-[28px] leading-[34px]' : 'text-[18px] leading-[26px] font-normal'} [overflow-wrap:anywhere]`}
