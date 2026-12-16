@@ -581,6 +581,7 @@ export function PersonalSettingsView({
           auth="signedIn"
           userName={user.nickname || user.username}
           email={user.email}
+          avatarUrl={user.avatarUrl}
           profileHref={profileHref}
           settingsHref={settingsHref}
           onLogout={onLogout}

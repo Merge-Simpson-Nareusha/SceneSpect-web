@@ -806,6 +806,7 @@ export default function TeamListPage() {
         auth="signedIn"
         userName={accountName}
         email={accountEmail}
+        avatarUrl={user?.avatarUrl}
         profileHref="/mypage"
         settingsHref="/settings"
         onLogout={handleLogout}

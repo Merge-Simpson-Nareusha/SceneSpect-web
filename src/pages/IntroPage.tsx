@@ -801,6 +801,7 @@ function IntroExperience({
               auth: 'signedIn' as const,
               userName: user.nickname,
               email: user.email,
+              avatarUrl: user.avatarUrl,
               onLogout,
             }
           : { auth: 'guest' as const, loginHref: '/login', signupHref: '/signup' })}

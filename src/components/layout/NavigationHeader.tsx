@@ -13,7 +13,7 @@ type HeaderAuthProps =
   | { auth: 'guest'; loginHref: string; signupHref?: string }
   | ({ auth: 'signedIn' } & Pick<
       AccountButtonProps,
-      'userName' | 'email' | 'profileHref' | 'settingsHref' | 'onLogout'
+      'userName' | 'email' | 'avatarUrl' | 'profileHref' | 'settingsHref' | 'onLogout'
     > &
       HeaderAccountState)
 
@@ -111,6 +111,7 @@ export default function NavigationHeader(props: NavigationHeaderProps) {
               align="end"
               userName={props.userName}
               email={props.email}
+              avatarUrl={props.avatarUrl}
               profileHref={props.profileHref ?? '/mypage'}
               settingsHref={props.settingsHref ?? '/settings'}
               onLogout={props.onLogout}

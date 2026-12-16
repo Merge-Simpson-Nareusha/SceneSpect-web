@@ -107,6 +107,7 @@ export function MyPageView({
           auth="signedIn"
           userName={userName}
           email={user.email}
+          avatarUrl={user.avatarUrl}
           profileHref={profileHref}
           settingsHref={settingsHref}
           onLogout={onLogout}

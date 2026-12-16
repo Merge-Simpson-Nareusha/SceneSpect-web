@@ -419,6 +419,7 @@ function ProjectListPageContent({ teamId }: { teamId?: string }) {
         auth="signedIn"
         userName={user?.nickname ?? ''}
         email={user?.email ?? ''}
+        avatarUrl={user?.avatarUrl}
         profileHref="/mypage"
         settingsHref="/settings"
         onLogout={handleLogout}
