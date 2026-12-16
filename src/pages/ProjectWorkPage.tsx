@@ -1272,6 +1272,7 @@ export default function ProjectWorkPage({
       auth="signedIn"
       userName={user.nickname}
       email={user.email}
+      avatarUrl={user.avatarUrl}
       onLogout={account?.onLogout ?? handleLogout}
       homeHref={account ? teamsHref : listPath}
       onHomeClick={() => navigate(listPath)}
