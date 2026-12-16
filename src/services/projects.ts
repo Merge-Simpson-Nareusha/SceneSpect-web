@@ -118,9 +118,10 @@ export function getProjectVersions(projectId: string, signal?: AbortSignal) {
   )
 }
 
-export function getProjectVersion(projectId: string, versionId: string) {
+export function getProjectVersion(projectId: string, versionId: string, signal?: AbortSignal) {
   return apiRequest<{ version: ApiProjectVersion }>(
     `/api/v1/projects/${encodeURIComponent(projectId)}/versions/${encodeURIComponent(versionId)}`,
+    { signal, cache: 'no-store' },
   )
 }
 
