@@ -159,12 +159,18 @@
   color: var(--pricing-primary);
 }
 
+.intro-pricing__audience {
+  margin: calc(1 * var(--intro-pricing-unit)) 0 0;
+  color: var(--pricing-secondary);
+  font-size: calc(13 * var(--intro-pricing-unit));
+}
+
 .intro-pricing__price {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: calc(4 * var(--intro-pricing-unit)) calc(6 * var(--intro-pricing-unit));
-  margin: calc(10 * var(--intro-pricing-unit)) 0 calc(18 * var(--intro-pricing-unit));
+  margin: calc(5 * var(--intro-pricing-unit)) 0 calc(18 * var(--intro-pricing-unit));
   color: var(--pricing-secondary);
   font-size: calc(13 * var(--intro-pricing-unit));
   font-variant-numeric: tabular-nums;
@@ -181,21 +187,20 @@
 
 .intro-pricing__usage {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   border-radius: calc(8 * var(--intro-pricing-unit));
   background: #f8f9fa;
 }
 
 .intro-pricing__usage > div {
-  padding: calc(10 * var(--intro-pricing-unit)) clamp(calc(8 * var(--intro-pricing-unit)), 1.2vw, calc(14 * var(--intro-pricing-unit)));
-}
-
-.intro-pricing__usage > div + div {
-  border-inline-start: 1px solid #eceef1;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: calc(8 * var(--intro-pricing-unit));
+  padding: calc(6 * var(--intro-pricing-unit)) clamp(calc(8 * var(--intro-pricing-unit)), 1.2vw, calc(14 * var(--intro-pricing-unit)));
 }
 
 .intro-pricing__usage dt {
-  margin-block-end: calc(3 * var(--intro-pricing-unit));
   color: var(--pricing-secondary);
   font-size: calc(12 * var(--intro-pricing-unit));
 }
@@ -221,6 +226,114 @@
 .intro-pricing__plan-features ul {
   display: grid;
   gap: calc(8 * var(--intro-pricing-unit));
+}
+
+.intro-pricing__compare-action {
+  display: flex;
+  justify-content: center;
+  margin-block: calc(20 * var(--intro-pricing-unit));
+}
+
+.intro-pricing__compare-button,
+.intro-pricing__compare-close {
+  cursor: pointer;
+  font: inherit;
+}
+
+.intro-pricing__compare-button {
+  padding: calc(10 * var(--intro-pricing-unit)) calc(20 * var(--intro-pricing-unit));
+  border: 1px solid var(--pricing-primary);
+  border-radius: calc(8 * var(--intro-pricing-unit));
+  background: #fff;
+  color: var(--pricing-primary);
+  font-weight: 700;
+}
+
+.intro-pricing__compare-button:hover {
+  background: #eef3ff;
+}
+
+.intro-pricing__compare-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(850px, calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100svh - 32px);
+  margin: auto;
+  padding: 24px;
+  overflow: hidden;
+  border: 1px solid var(--pricing-border);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--pricing-text);
+  box-shadow: 0 16px 48px #17191f30;
+}
+
+.intro-pricing__compare-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.intro-pricing__compare-dialog::backdrop {
+  background: #17191f70;
+}
+
+.intro-pricing__compare-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-block-end: 16px;
+}
+
+.intro-pricing__compare-header h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.intro-pricing__compare-close {
+  padding: 6px 12px;
+  border: 1px solid var(--pricing-border);
+  border-radius: 6px;
+  background: var(--pricing-surface);
+  color: var(--pricing-text);
+}
+
+.intro-pricing__compare-scroll {
+  min-height: 0;
+  max-height: calc(100svh - 150px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.intro-pricing__compare-scroll table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 14px;
+  text-align: center;
+}
+
+.intro-pricing__compare-scroll :is(th, td) {
+  padding: 10px 8px;
+  border-block-end: 1px solid var(--pricing-border);
+}
+
+.intro-pricing__compare-scroll thead th {
+  background: var(--pricing-surface);
+  color: var(--pricing-primary);
+}
+
+.intro-pricing__compare-scroll th[scope="row"] {
+  text-align: start;
+  font-weight: 600;
+}
+
+.intro-pricing__compare-note {
+  margin: 12px 0 0;
+  color: var(--pricing-secondary);
+  font-size: 12px;
 }
 
 .intro-pricing__limited-feature {

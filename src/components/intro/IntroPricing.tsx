@@ -6,34 +6,96 @@ import './IntroPricing.css'
 const ThreeLogoModel = lazy(() => import('./ThreeLogoModel'))
 
 const plans = [
-  { name: '무료 체험', price: 0, people: 2, analysis: '총 1시간' },
-  { name: '크리에이터', price: 19_000, people: 2, analysis: '월 8시간' },
-  { name: '팀 스타터', price: 49_000, people: 5, analysis: '월 25시간' },
-  { name: '팀 스튜디오', price: 99_000, people: 10, analysis: '월 60시간' },
+  { name: 'FREE', audience: '서비스 체험', price: 0, people: 1, storage: '50GB', analysis: '총 1시간', features: ['기본 이슈 등록', '분석 결과 공유'] },
+  { name: 'CREATOR', audience: '개인 크리에이터', price: 9_900, people: 1, storage: '500GB', analysis: '월 8시간', features: ['분석 이력', '영상 버전 관리'] },
+  { name: 'STARTER', audience: '소규모 제작팀', price: 29_900, people: 5, storage: '2TB', analysis: '월 25시간', features: ['팀 워크스페이스', '팀 피드백', '일괄 분석'] },
+  { name: 'STUDIO', audience: '전문 제작팀', price: 99_000, people: 10, storage: '무제한', analysis: '월 60시간', features: ['승인 관리', '세부 권한 관리'] },
 ] as const
 
-type FeatureStatus = true | false | 'limited'
-type Feature = readonly [string, FeatureStatus, FeatureStatus, FeatureStatus, FeatureStatus]
-
-const features: readonly Feature[] = [
-  ['영상·음성 분석', true, true, true, true],
-  ['채널 맞춤 분석', true, true, true, true],
-  ['분석 근거 및 수정 제안', true, true, true, true],
-  ['분석 이력', 'limited', true, true, true],
-  ['일괄 분석', false, false, true, true],
-  ['결과 공유', true, true, true, true],
-  ['팀 피드백', true, true, true, true],
-  ['영상 버전 관리', 'limited', true, true, true],
-  ['검수 이력', false, false, true, true],
-  ['승인 관리', false, false, false, true],
-  ['세부 권한 관리', false, false, false, true],
+const commonFeatures = [
+  '영상·음성 분석',
+  '채널 맞춤 분석',
+  '분석 근거 및 수정 제안',
+  '결과 공유',
+  '팀 피드백',
 ]
 
 const formatPrice = (price: number) => price ? `${price.toLocaleString('ko-KR')}원` : '무료'
-const isCommonFeature = ([, ...statuses]: Feature) => statuses.every((status) => status === true)
-const commonFeatures = features.filter(isCommonFeature)
-const planFeatures = features.filter((feature) => !isCommonFeature(feature))
 const pricingTitle = '필요한 만큼 분석하세요.'
+const comparisonFeatures = [...new Set<string>(plans.flatMap((plan) => [...plan.features]))]
+  .filter((feature) => !commonFeatures.includes(feature))
+
+function PlanComparison() {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
+  return (
+    <>
+      <div className="intro-pricing__compare-action">
+        <button
+          type="button"
+          className="intro-pricing__compare-button"
+          aria-haspopup="dialog"
+          onClick={() => dialogRef.current?.showModal()}
+        >
+          요금제 비교하기
+        </button>
+      </div>
+      <dialog
+        ref={dialogRef}
+        className="intro-pricing__compare-dialog"
+        aria-labelledby="intro-pricing-compare-title"
+        data-lenis-prevent
+        onClick={(event) => {
+          if (event.target !== event.currentTarget) return
+          const bounds = event.currentTarget.getBoundingClientRect()
+          if (event.clientX < bounds.left || event.clientX > bounds.right ||
+              event.clientY < bounds.top || event.clientY > bounds.bottom) {
+            event.currentTarget.close()
+          }
+        }}
+      >
+        <header className="intro-pricing__compare-header">
+          <h2 id="intro-pricing-compare-title">요금제 비교</h2>
+          <form method="dialog">
+            <button type="submit" className="intro-pricing__compare-close">닫기</button>
+          </form>
+        </header>
+        <div className="intro-pricing__compare-scroll" role="region" aria-label="요금제 비교표" tabIndex={0} data-lenis-prevent>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">항목</th>
+                {plans.map((plan) => <th scope="col" key={plan.name}>{plan.name}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">월 요금</th>{plans.map((plan) => <td key={plan.name}>{formatPrice(plan.price)}</td>)}</tr>
+              <tr><th scope="row">최대 인원</th>{plans.map((plan) => <td key={plan.name}>{plan.people}명</td>)}</tr>
+              <tr><th scope="row">저장공간</th>{plans.map((plan) => <td key={plan.name}>{plan.storage}</td>)}</tr>
+              <tr><th scope="row">분석 시간</th>{plans.map((plan) => <td key={plan.name}>{plan.analysis}</td>)}</tr>
+              {commonFeatures.map((feature) => (
+                <tr key={feature}>
+                  <th scope="row">{feature}</th>
+                  {plans.map((plan) => <td key={plan.name}><span className="intro-pricing__check" aria-label="포함">✓</span></td>)}
+                </tr>
+              ))}
+              {comparisonFeatures.map((feature) => (
+                <tr key={feature}>
+                  <th scope="row">{feature}</th>
+                  {plans.map((plan) => {
+                    const listed = (plan.features as readonly string[]).includes(feature)
+                    return <td key={plan.name}>{listed ? <span className="intro-pricing__check" aria-label="주요 제공 기능">✓</span> : <span aria-label="별도 표기 없음">—</span>}</td>
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="intro-pricing__compare-note">— 는 요금제 카드에 별도로 표기되지 않은 기능입니다.</p>
+      </dialog>
+    </>
+  )
+}
 
 function PricingWords({ text, className }: { text: string; className: string }) {
   return text.split(' ').map((word, index) => (
@@ -86,7 +148,7 @@ function IntroPricingClosing({ isAuthenticated }: { isAuthenticated: boolean }) 
           </span>
         </h3>
         <p>
-          <PricingWords text="최대 2명까지, 총 1시간의 영상 분석을 무료로 체험할 수 있어요." className="intro-pricing__closing-word" />
+          <PricingWords text="1명이 총 1시간의 영상 분석을 무료로 체험할 수 있어요." className="intro-pricing__closing-word" />
         </p>
         <CommonButtonLink
           href={isAuthenticated ? '/teams' : '/signup'}
@@ -124,7 +186,7 @@ export default function IntroPricing({
             <section className="intro-pricing__common" aria-labelledby="intro-pricing-common-title">
               <h3 id="intro-pricing-common-title">모든 요금제에 포함</h3>
               <ul>
-                {commonFeatures.map(([label]) => (
+                {commonFeatures.map((label) => (
                   <li key={label}>{label}</li>
                 ))}
               </ul>
@@ -132,48 +194,32 @@ export default function IntroPricing({
           )}
 
           <ul className="intro-pricing__plans" aria-label="팀 요금제">
-            {plans.map((plan, index) => {
-              const included = planFeatures.filter(([, ...statuses]) => statuses[index] === true)
-              const limited = planFeatures.filter(([, ...statuses]) => statuses[index] === 'limited')
-
-              return (
-                <li key={plan.name} className="intro-pricing__plan" data-featured={plan.name === '팀 스타터' || undefined}>
-                  <h3>{plan.name}</h3>
-                  <p className="intro-pricing__price">
-                    <strong>{formatPrice(plan.price)}</strong>
-                    {plan.price > 0 && <span>/ 월</span>}
-                  </p>
-                  <dl className="intro-pricing__usage">
-                    <div><dt>최대 인원</dt><dd>{plan.people}명</dd></div>
-                    <div><dt>분석 시간</dt><dd>{plan.analysis}</dd></div>
-                  </dl>
-
-                  {included.length > 0 && (
-                    <div className="intro-pricing__plan-features">
-                      <h4>추가 제공 기능</h4>
-                      <ul>
-                        {included.map(([label]) => (
-                          <li key={label}><span className="intro-pricing__check" aria-hidden="true">✓</span>{label}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  {limited.length > 0 && (
-                    <div className="intro-pricing__plan-features">
-                      <h4>이용 제한</h4>
-                      <ul>
-                        {limited.map(([label]) => (
-                          <li key={label} className="intro-pricing__limited-feature">
-                            {label}<span className="intro-pricing__limited">제한</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </li>
-              )
-            })}
+            {plans.map((plan) => (
+              <li key={plan.name} className="intro-pricing__plan" data-featured={plan.name === 'CREATOR' || plan.name === 'STARTER' || undefined}>
+                <h3>{plan.name}</h3>
+                <p className="intro-pricing__audience">{plan.audience}</p>
+                <p className="intro-pricing__price">
+                  <strong>{formatPrice(plan.price)}</strong>
+                  <span>{plan.price > 0 ? '/ 월' : '무료 체험'}</span>
+                </p>
+                <dl className="intro-pricing__usage">
+                  <div><dt>최대 인원</dt><dd>{plan.people}명</dd></div>
+                  <div><dt>저장공간</dt><dd>{plan.storage}</dd></div>
+                  <div><dt>분석 시간</dt><dd>{plan.analysis}</dd></div>
+                </dl>
+                <div className="intro-pricing__plan-features">
+                  <h4>주요 제공 기능</h4>
+                  <ul>
+                    {plan.features.map((label) => (
+                      <li key={label}><span className="intro-pricing__check" aria-hidden="true">✓</span>{label}</li>
+                    ))}
+                  </ul>
+                </div>
+              </li>
+            ))}
           </ul>
+          <PlanComparison />
+          <p className="intro-pricing__audience">포트폴리오 요금제 제안 · 출시 가격 확정 아님</p>
 
           <div className="intro-pricing__details">
             <section className="intro-pricing__detail" aria-labelledby="intro-pricing-extra-analysis">
