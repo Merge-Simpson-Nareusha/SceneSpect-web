@@ -180,7 +180,11 @@ export default function AccountButton({
           className={`${rowClasses} cursor-pointer text-[var(--theme-danger,#ef4444)] disabled:cursor-wait disabled:opacity-60`}
           onClick={() => void handleLogout()}
         >
-          <img src={logoutIcon} alt="" className="size-[17.5px] shrink-0" />
+          <span
+            aria-hidden="true"
+            className="size-[17.5px] shrink-0 bg-current"
+            style={{ mask: `url(${logoutIcon}) center / contain no-repeat` }}
+          />
           {loggingOut ? '로그아웃 중...' : '로그아웃'}
         </button>
         {logoutError && (
