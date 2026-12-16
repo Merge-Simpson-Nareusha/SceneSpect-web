@@ -25,6 +25,7 @@ import {
 import ProjectAnalysisReview from '../components/project-work/ProjectAnalysisReview'
 import IssueCommentThread from '../components/project-work/IssueCommentThread'
 import ReviewVideo from '../components/project-work/ReviewVideo'
+import VersionPreview from '../components/project-work/VersionPreview'
 import { formatTime } from '../components/project-work/formatTime'
 import {
   isCommentPosition,
@@ -59,14 +60,12 @@ import {
   deleteProject,
   downloadProjectVersion,
   getProject,
-  getProjectVersion,
   getProjectVersions,
   getVersionChecklist,
   projectUploadHint,
   requestProjectDeletion,
   resolveProjectMediaUrl,
   saveVersionChecklist,
-  setCurrentProjectVersion,
   updateProject,
   uploadProjectImage,
   uploadProjectVideo,
@@ -250,8 +249,7 @@ export default function ProjectWorkPage({
   const [versions, setVersions] = useState<ApiProjectVersion[]>([])
   const [versionsLoading, setVersionsLoading] = useState(serverBacked)
   const currentVersion = versions.find((item) => item.isCurrent)
-  const [changingVersionId, setChangingVersionId] = useState<string | null>(null)
-  const [versionChangeError, setVersionChangeError] = useState('')
+  const [previewVersionId, setPreviewVersionId] = useState<string | null>(null)
   const [versionDownloading, setVersionDownloading] = useState(false)
   const [versionDownloadError, setVersionDownloadError] = useState('')
   const versionDownload = useRef<AbortController | null>(null)
@@ -521,8 +519,9 @@ export default function ProjectWorkPage({
     let active = true
     getProjectVersions(projectId)
       .then(({ versions }) => {
-        if (!active || localVideoSelected.current) return
+        if (!active) return
         setVersions(versions)
+        if (localVideoSelected.current) return
         const current = versions.find((version) => version.isCurrent)
         if (!current) {
           setChecklistError('현재 영상 버전을 찾을 수 없습니다.')
@@ -621,7 +620,7 @@ export default function ProjectWorkPage({
     next: ApiChecklistItem[],
     draftChange?: { apply: () => void; rollback: () => void },
   ) => {
-    if (checklistSaving || revisionSaving || changingVersionId || !checklistReady) return false
+    if (checklistSaving || revisionSaving || !checklistReady) return false
     if (serverBacked && (!projectId || !checklistVersionId)) return false
     setChecklistError('')
     const previous = checks
@@ -843,7 +842,7 @@ export default function ProjectWorkPage({
   }
 
   const selectFile = (file?: File) => {
-    if (savingReview.current || checklistSaving || revisionSaving || changingVersionId) return
+    if (savingReview.current || checklistSaving || revisionSaving) return
     if (!file) return
     if (!file.type.startsWith('video/')) {
       setError('영상 파일을 선택해 주세요.')
@@ -994,37 +993,11 @@ export default function ProjectWorkPage({
     }
   }
 
-  const changeCurrentVersion = async (versionId: string) => {
-    if (
-      !projectId ||
-      !canChangeVersion ||
-      projectLoading ||
-      changingVersionId ||
-      revisionSaving ||
-      checklistSaving ||
-      savingReview.current ||
-      versionId === currentVersion?.id
-    )
-      return
-    setVersionChangeError('')
-    setChangingVersionId(versionId)
-    try {
-      const { version } = await getProjectVersion(projectId, versionId)
-      await setCurrentProjectVersion(projectId, versionId)
-      activateServerVersion(version)
-    } catch (reason) {
-      setVersionChangeError(getApiErrorMessage(reason, '현재 영상 버전을 변경하지 못했습니다.'))
-    } finally {
-      setChangingVersionId(null)
-    }
-  }
-
   const registerRevision = async () => {
     if (
       !canChangeVersion ||
       !revisionFile ||
       revisionUpload.current ||
-      changingVersionId ||
       checklistSaving ||
       savingReview.current ||
       !serverBacked ||
@@ -1118,7 +1091,7 @@ export default function ProjectWorkPage({
   }
 
   const saveReviewChange = async (operation: () => Promise<void>, errorMessage: string) => {
-    if (savingReview.current || revisionSaving || changingVersionId || !issueListReady) return
+    if (savingReview.current || revisionSaving || !issueListReady) return
     savingReview.current = true
     if (serverBacked) {
       issueWriteRevision.current += 1
@@ -1924,7 +1897,7 @@ export default function ProjectWorkPage({
                       <h2 className="text-[18px] font-semibold">영상 버전</h2>
                       <p className="mt-1 text-[12px] text-[var(--theme-muted,#6b7280)]">
                         {serverBacked
-                          ? '새 버전을 등록하면 현재 영상으로 지정됩니다.'
+                          ? '이전 버전은 미리보기에서 확인할 수 있습니다. 새 버전을 등록하면 현재 영상으로 지정됩니다.'
                           : '기존 영상은 수정본 검토가 끝날 때까지 유지됩니다.'}
                       </p>
                     </div>
@@ -1974,47 +1947,58 @@ export default function ProjectWorkPage({
                   )}
                   {[...versions]
                     .sort((a, b) => a.versionNumber - b.versionNumber)
-                    .map((version) => (
-                      <VersionRow
-                        key={version.id}
-                        title={`Version ${String(version.versionNumber).padStart(2, '0')}`}
-                        detail={version.fileName}
-                        isCurrent={version.isCurrent}
-                        onSelect={
-                          version.isCurrent && video?.shared
-                            ? () =>
-                                videoRef.current?.scrollIntoView({
-                                  behavior: 'smooth',
-                                  block: 'center',
-                                })
-                            : undefined
-                        }
-                        className="w-full"
-                        action={
-                          !version.isCurrent && canChangeVersion ? (
-                            <button
-                              type="button"
-                              aria-label={`Version ${String(version.versionNumber).padStart(2, '0')}을 현재 버전으로 변경`}
-                              disabled={
-                                Boolean(changingVersionId) ||
-                                revisionSaving ||
-                                checklistSaving ||
-                                reviewSaving
-                              }
-                              onClick={() => void changeCurrentVersion(version.id)}
-                              className={`shrink-0 rounded-[6px] border border-[var(--theme-control-border,#cbd5e1)] bg-[var(--theme-surface,#fff)] px-2.5 py-1.5 text-[12px] font-medium text-[var(--theme-muted,#334155)] hover:border-[var(--theme-focus,#2563eb)] hover:bg-[var(--theme-selected,#eff5ff)] hover:text-[var(--theme-link,#2563eb)] disabled:cursor-not-allowed disabled:opacity-60 ${commonStyles.focus}`}
-                            >
-                              {changingVersionId === version.id ? '변경 중…' : '이 버전으로 변경'}
-                            </button>
-                          ) : undefined
-                        }
-                      />
-                    ))}
-                  {versionChangeError && (
-                    <p role="alert" className="text-[12px] text-[var(--theme-danger,#e64c50)]">
-                      {versionChangeError}
-                    </p>
-                  )}
+                    .filter((version) => version.projectId === projectId)
+                    .map((version) => {
+                      const title = `Version ${String(version.versionNumber).padStart(2, '0')}`
+                      const previewOpen = !version.isCurrent && previewVersionId === version.id
+                      const previewId = `${tabId}-preview-${version.id}`
+                      return (
+                        <div key={version.id}>
+                          <VersionRow
+                            title={title}
+                            detail={version.fileName}
+                            isCurrent={version.isCurrent}
+                            onSelect={
+                              version.isCurrent && video?.shared
+                                ? () => {
+                                    setPreviewVersionId(null)
+                                    videoRef.current?.scrollIntoView({
+                                      behavior: 'smooth',
+                                      block: 'center',
+                                    })
+                                  }
+                                : undefined
+                            }
+                            className="w-full"
+                            action={
+                              !version.isCurrent ? (
+                                <button
+                                  type="button"
+                                  aria-label={`${title} 미리보기 ${previewOpen ? '닫기' : '열기'}`}
+                                  aria-expanded={previewOpen}
+                                  aria-controls={previewOpen ? previewId : undefined}
+                                  onClick={() => {
+                                    if (!previewOpen) videoRef.current?.pause()
+                                    setPreviewVersionId(previewOpen ? null : version.id)
+                                  }}
+                                  className={`shrink-0 rounded-[6px] border border-[var(--theme-control-border,#cbd5e1)] bg-[var(--theme-surface,#fff)] px-2.5 py-1.5 text-[12px] font-medium text-[var(--theme-muted,#334155)] hover:border-[var(--theme-focus,#2563eb)] hover:bg-[var(--theme-selected,#eff5ff)] hover:text-[var(--theme-link,#2563eb)] ${commonStyles.focus}`}
+                                >
+                                  {previewOpen ? '미리보기 닫기' : '미리보기'}
+                                </button>
+                              ) : undefined
+                            }
+                          />
+                          {previewOpen && (
+                            <VersionPreview
+                              id={previewId}
+                              projectId={version.projectId}
+                              versionId={version.id}
+                              title={title}
+                            />
+                          )}
+                        </div>
+                      )
+                    })}
                   <section className="space-y-2 border-t border-[var(--theme-border,#e3e6eb)] pt-5">
                     <h3 className="text-[18px] font-semibold">수정 영상 파일</h3>
                     <p className="text-[12px] text-[var(--theme-muted,#6b7280)]">
@@ -2098,7 +2082,7 @@ export default function ProjectWorkPage({
                     {revisionFile && (
                       <button
                         type="button"
-                        disabled={revisionDisabled || reviewReady || checklistSaving || Boolean(changingVersionId)}
+                        disabled={revisionDisabled || reviewReady || checklistSaving}
                         onClick={() => {
                           if (serverBacked) void registerRevision()
                           else setReviewReady(true)
