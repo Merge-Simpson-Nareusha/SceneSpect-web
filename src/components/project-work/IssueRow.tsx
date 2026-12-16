@@ -113,6 +113,7 @@ export default function IssueRow({
         )}
         <button
           type="button"
+          data-tutorial="review-comments"
           aria-expanded={expanded}
           aria-controls={threadId}
           aria-label={`${title} 댓글 ${commentCount}개`}

@@ -43,6 +43,11 @@ function PreviewContent() {
         user={withdrawn ? null : sampleUser}
         links={previewLinks}
         homeHref={params.get('theme') === 'dark' ? '?preview=settings&theme=dark' : '?preview=settings'}
+        onOpenTutorial={() => {
+          const query = new URLSearchParams({ preview: 'pages' })
+          if (params.get('theme') === 'dark') query.set('theme', 'dark')
+          window.location.assign(`?${query}#/teams?tutorial=1`)
+        }}
         onLogout={() => setMessage('샘플 계정으로 미리보기 중입니다.')}
         onWithdrawAccount={previewWithdrawal}
       />

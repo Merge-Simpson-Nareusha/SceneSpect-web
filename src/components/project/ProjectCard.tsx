@@ -107,6 +107,7 @@ export default function ProjectCard({
   return (
     <article
       ref={cardRef}
+      data-tutorial="project-card"
       data-preview-state={previewState}
       className={`${styles.card} ${cardLayout} relative isolate bg-gradient-to-br from-[#3867c8] via-[#254c9a] to-[#172e60] leading-[normal] text-white focus-within:ring-2 focus-within:ring-[var(--theme-focus,#2962ff)] focus-within:ring-inset ${className}`}
     >

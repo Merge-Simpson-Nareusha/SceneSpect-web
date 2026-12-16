@@ -8,6 +8,7 @@ import ProfileImageEditor, {
 } from '../components/settings/ProfileImageEditor'
 import TermDetailsDialog from '../components/auth/TermDetailsDialog'
 import AccountWithdrawalDialog from '../components/settings/AccountWithdrawalDialog'
+import { useOpenTutorial } from '../components/tutorial/tutorialContext'
 import {
   SettingsItem,
   SettingsSectionHeading,
@@ -104,6 +105,7 @@ function AccountSettings({
   links,
   myPagePath,
   passwordHref,
+  onOpenTutorial,
   onLogout,
   onWithdrawAccount,
 }: {
@@ -111,6 +113,7 @@ function AccountSettings({
   links: SettingsLinks
   myPagePath?: string
   passwordHref?: string
+  onOpenTutorial?: () => void
   onLogout?: () => void
   onWithdrawAccount?: () => Promise<void>
 }) {
@@ -157,6 +160,14 @@ function AccountSettings({
           actionLabel="보기"
           href={myPagePath}
         />
+        {onOpenTutorial && (
+          <SettingsItem
+            title="튜토리얼"
+            description="팀 만들기부터 영상 검토까지 주요 사용 방법을 확인합니다."
+            actionLabel="다시 보기"
+            onAction={onOpenTutorial}
+          />
+        )}
       </SettingsGroup>
       <SettingsGroup
         title="서비스 및 계정 관리"
@@ -511,6 +522,7 @@ export function PersonalSettingsView({
   myPagePath,
   passwordHref,
   teamsHref,
+  onOpenTutorial,
   onLogout,
   onWithdrawAccount,
   profileActions,
@@ -528,6 +540,7 @@ export function PersonalSettingsView({
   myPagePath?: string
   passwordHref?: string
   teamsHref?: string
+  onOpenTutorial?: () => void
   onLogout: () => void
   onWithdrawAccount?: () => Promise<void>
   profileActions?: ProfileActions
@@ -626,6 +639,7 @@ export function PersonalSettingsView({
               links={links}
               myPagePath={myPagePath}
               passwordHref={passwordHref}
+              onOpenTutorial={user ? onOpenTutorial : undefined}
               onLogout={user ? onLogout : undefined}
               onWithdrawAccount={user ? onWithdrawAccount : undefined}
             />
@@ -667,6 +681,7 @@ export function PersonalSettingsView({
 export default function PersonalSettingsPage() {
   const { section } = useParams()
   const navigate = useNavigate()
+  const openTutorial = useOpenTutorial()
   const [user, setUser] = useState(getCachedUser)
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<{
@@ -747,6 +762,10 @@ export default function PersonalSettingsPage() {
       myPagePath="/mypage"
       passwordHref={user ? '/settings/password' : undefined}
       teamsHref="/teams"
+      onOpenTutorial={() => {
+        navigate('/teams')
+        openTutorial()
+      }}
       onLogout={handleLogout}
       onWithdrawAccount={canEdit ? handleWithdrawAccount : undefined}
       profileActions={profileActions}

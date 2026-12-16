@@ -104,6 +104,7 @@ export default function AccountButton({
       <button
         ref={triggerRef}
         type="button"
+        data-tutorial="account-menu"
         aria-label={`${displayName} 계정 메뉴`}
         title={displayName}
         aria-expanded={expanded}
@@ -183,7 +184,7 @@ export default function AccountButton({
           <span
             aria-hidden="true"
             className="size-[17.5px] shrink-0 bg-current"
-            style={{ mask: `url(${logoutIcon}) center / contain no-repeat` }}
+            style={{ mask: `url("${logoutIcon}") center / contain no-repeat` }}
           />
           {loggingOut ? '로그아웃 중...' : '로그아웃'}
         </button>
