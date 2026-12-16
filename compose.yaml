@@ -6,6 +6,7 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
+        FUSION_UPLOAD_TIMEOUT_SECONDS: "${FUSION_UPLOAD_TIMEOUT_SECONDS:-7200}"
         VITE_API_BASE_URL: "${VITE_API_BASE_URL:?Set the GitHub Actions variable VITE_API_BASE_URL}"
         VITE_MEDIA_BASE_URL: "${VITE_MEDIA_BASE_URL:?Set the GitHub Actions variable VITE_MEDIA_BASE_URL}"
     networks:
