@@ -26,6 +26,9 @@ const versionPath = (projectId: string, versionId: string) =>
 const jobPath = (projectId: string, versionId: string, jobId: string) =>
   `${versionPath(projectId, versionId)}/analysis-jobs/${encodeURIComponent(jobId)}`
 
+const analysisStartTimeoutMs =
+  Number(import.meta.env.VITE_FUSION_UPLOAD_TIMEOUT_SECONDS ?? 7200) * 1000
+
 const requestSignal = (signal: AbortSignal, timeout = 35_000) =>
   AbortSignal.any([signal, AbortSignal.timeout(timeout)])
 
@@ -42,7 +45,7 @@ export function getProjectAnalysis(projectId: string, versionId: string, signal:
 export function startProjectAnalysis(projectId: string, versionId: string, signal: AbortSignal) {
   return apiRequest<{ job: AnalysisJob }>(`${versionPath(projectId, versionId)}/analysis-jobs`, {
     method: 'POST',
-    signal: requestSignal(signal, 360_000),
+    signal: requestSignal(signal, analysisStartTimeoutMs),
   })
 }
 
