@@ -16,11 +16,17 @@ SceneSpect는 공개 전 영상과 음성의 심의가 필요한 구간을 팀�
 
 ## 기술 스택
 
-| 영역 | 기술 |
-| --- | --- |
-| 웹 앱 | React 19, TypeScript, React Router, Vite, Tailwind CSS, Axios |
-| 소개 페이지 | GSAP, Lenis, React Three Fiber, Three.js |
-| 배포 | Nginx, Docker Compose, GitHub Actions |
+### 웹 앱
+
+<img src="./docs/tech-icons/react.svg" width="28" height="28" alt="" /> React 19 &nbsp; <img src="./docs/tech-icons/typescript.svg" width="28" height="28" alt="" /> TypeScript &nbsp; <img src="./docs/tech-icons/reactrouter.svg" width="28" height="28" alt="" /> React Router &nbsp; <img src="./docs/tech-icons/vite.svg" width="28" height="28" alt="" /> Vite &nbsp; <img src="./docs/tech-icons/tailwindcss.svg" width="28" height="28" alt="" /> Tailwind CSS &nbsp; <img src="./docs/tech-icons/axios.svg" width="28" height="28" alt="" /> Axios
+
+### 소개 페이지
+
+<img src="./docs/tech-icons/gsap.svg" width="28" height="28" alt="" /> GSAP &nbsp; <img src="./docs/tech-icons/lenis.svg" width="28" height="28" alt="" /> Lenis &nbsp; <img src="./docs/tech-icons/react.svg" width="28" height="28" alt="" /> React Three Fiber &nbsp; <img src="./docs/tech-icons/threejs.svg" width="28" height="28" alt="" /> Three.js
+
+### 배포
+
+<img src="./docs/tech-icons/nginx.svg" width="28" height="28" alt="" /> Nginx &nbsp; <img src="./docs/tech-icons/docker.svg" width="28" height="28" alt="" /> Docker Compose &nbsp; <img src="./docs/tech-icons/githubactions.svg" width="28" height="28" alt="" /> GitHub Actions
 
 ## 로컬 실행
 
