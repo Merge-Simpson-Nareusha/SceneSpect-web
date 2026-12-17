@@ -1,6 +1,6 @@
 import { scrollSiteTo } from '../layout/siteScroll'
 
-const DESCENT_PIXELS_PER_SECOND = 160
+const DESCENT_PIXELS_PER_SECOND = 200
 const RETURN_DURATION_MS = 1400
 const MAX_FRAME_MS = 50
 
