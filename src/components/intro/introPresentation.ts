@@ -2,6 +2,7 @@ import { scrollSiteTo } from '../layout/siteScroll'
 
 const DESCENT_PIXELS_PER_SECOND = 210
 const RETURN_DURATION_MS = 1400
+const TOP_PAUSE_MS = 1500
 const MAX_FRAME_MS = 50
 
 export function installIntroPresentationCommands() {
@@ -13,29 +14,36 @@ export function installIntroPresentationCommands() {
   let previousTime: number | undefined
   let position = 0
   let returnSpeed = 0
+  let resumeAt = 0
 
   const update = (time: number) => {
-    const elapsed = Math.min(time - (previousTime ?? time), MAX_FRAME_MS)
+    frame = window.requestAnimationFrame(update)
+    const elapsed = Math.min(time - Math.max(previousTime ?? time, resumeAt), MAX_FRAME_MS)
     previousTime = time
+    if (time < resumeAt) return
+
     const page = document.scrollingElement ?? document.documentElement
     const bottom = Math.max(0, page.scrollHeight - page.clientHeight)
 
     if (returnSpeed > 0) {
       position = Math.max(0, Math.min(position, bottom) - returnSpeed * elapsed)
-      if (position === 0) returnSpeed = 0
+      if (position === 0) {
+        returnSpeed = 0
+        resumeAt = time + TOP_PAUSE_MS
+      }
     } else {
       position = Math.min(bottom, position + (DESCENT_PIXELS_PER_SECOND * elapsed) / 1000)
       if (position === bottom) returnSpeed = bottom / RETURN_DURATION_MS
     }
 
     scrollSiteTo(position)
-    frame = window.requestAnimationFrame(update)
   }
 
   const start = () => {
     if (frame !== undefined) return
     position = window.scrollY
     returnSpeed = 0
+    resumeAt = 0
     previousTime = undefined
     frame = window.requestAnimationFrame(update)
   }
