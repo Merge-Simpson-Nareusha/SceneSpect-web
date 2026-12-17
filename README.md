@@ -40,7 +40,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-[localhost:5173](http://localhost:5173/)에서 앱을 엽니다. `.env.local`의 `VITE_API_BASE_URL`을 사용할 백엔드 주소로 설정하세요. Vite는 개발 중 `/api` 요청을 이 주소로 전달합니다. 실제 계정과 프로젝트 기능에는 연결 가능한 백엔드가 필요합니다.
+[localhost:5174](http://localhost:5174/)에서 앱을 엽니다. `.env.local`의 `VITE_API_BASE_URL`을 사용할 백엔드 주소로 설정하세요. Vite는 개발 중 `/api` 요청을 이 주소로 전달합니다. 실제 계정과 프로젝트 기능에는 연결 가능한 백엔드가 필요합니다.
 
 | 환경 변수 | 용도 |
 | --- | --- |
@@ -52,11 +52,11 @@ npm run dev
 
 ## 개발용 미리보기
 
-개발 서버에서 [미리보기 목록](http://localhost:5173/components-preview.html?preview)을 열면 예제 데이터로 화면을 살펴볼 수 있습니다.
+개발 서버에서 [미리보기 목록](http://localhost:5174/components-preview.html?preview)을 열면 예제 데이터로 화면을 살펴볼 수 있습니다.
 
-- [업로드](http://localhost:5173/components-preview.html?preview=upload)에서 진행률과 재시도 상태를 확인합니다.
-- [프로젝트 검토](http://localhost:5173/components-preview.html?preview=work)에서 이슈와 버전 UI를 확인합니다.
-- [전체 화면](http://localhost:5173/components-preview.html?preview=pages)과 [오류 화면](http://localhost:5173/components-preview.html?preview=errors)을 살펴봅니다.
+- [업로드](http://localhost:5174/components-preview.html?preview=upload)에서 진행률과 재시도 상태를 확인합니다.
+- [프로젝트 검토](http://localhost:5174/components-preview.html?preview=work)에서 이슈와 버전 UI를 확인합니다.
+- [전체 화면](http://localhost:5174/components-preview.html?preview=pages)과 [오류 화면](http://localhost:5174/components-preview.html?preview=errors)을 살펴봅니다.
 
 ## 개발 명령어
 

@@ -82,7 +82,7 @@ import { TeamListHeader, TeamCard, TeamSettingsDialog } from './components/team'
 
 ## 개발용 미리보기
 
-`npm run dev` 후 `http://localhost:5173/components-preview.html?preview=team`에서 확인합니다.
+`npm run dev` 후 `http://localhost:5174/components-preview.html?preview=team`에서 확인합니다.
 00과 01 미리보기에서도 03으로 이동할 수 있습니다. 미리보기는 기본 배포 빌드에 포함되지 않습니다.
 
 예시 팀과 멤버, 정렬, 저장과 취소 확인은 `src/dev/TeamPreviewPage.tsx` 안에서만 처리합니다.

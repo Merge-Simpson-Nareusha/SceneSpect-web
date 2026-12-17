@@ -6,8 +6,8 @@ React + TypeScript + Tailwind CSS로 구현한 데스크톱 UI입니다. 인증 
 
 `npm run dev` 후 다음 주소를 엽니다.
 
-- `http://localhost:5173/components-preview.html`: 00 전체, 버튼 기본·Hover 예시, 계정 드롭다운
-- `http://localhost:5173/components-preview.html?preview=header`: 실제 페이지 상단에 배치한 헤더
+- `http://localhost:5174/components-preview.html`: 00 전체, 버튼 기본·Hover 예시, 계정 드롭다운
+- `http://localhost:5174/components-preview.html?preview=header`: 실제 페이지 상단에 배치한 헤더
 - `/`: 기존 회원가입 화면
 
 미리보기는 `components-preview.html`과 `src/dev/`의 별도 개발용 진입점을 사용합니다.

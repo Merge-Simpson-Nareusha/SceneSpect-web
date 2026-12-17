@@ -58,6 +58,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), tailwindcss(), pageMetadataHtml()],
     server: {
+      port: 5174,
       proxy: env.VITE_API_BASE_URL
         ? {
             '/api': {

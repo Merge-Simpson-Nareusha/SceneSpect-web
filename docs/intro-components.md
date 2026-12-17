@@ -31,7 +31,7 @@ import { VideoControl } from './components/media'
 
 ## 미리보기
 
-`npm run dev` 후 `http://localhost:5173/components-preview.html?preview=intro`를 엽니다.
+`npm run dev` 후 `http://localhost:5174/components-preview.html?preview=intro`를 엽니다.
 
 - 네 상태의 원본 이미지 비교
 - 로컬 영상 파일 선택 후 실제 재생/일시정지
