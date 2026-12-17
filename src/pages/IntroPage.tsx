@@ -26,6 +26,7 @@ import {
   getGalleryReviewPan,
 } from '../components/intro/galleryReviewMotion'
 import { createFullscreenGenieFrame, createGenieFrame } from '../components/intro/genieFrame'
+import { installIntroPresentationCommands } from '../components/intro/introPresentation'
 import { useNavigationAuth } from '../hooks/useNavigationAuth'
 import { getPendingTeamInvitation, teamInvitationPath } from '../services/pendingTeamInvitation'
 import overwatchFrames from '../assets/intro/overwatch-frames.webp'
@@ -159,6 +160,8 @@ function IntroExperience({
   const [modelPaused, setModelPaused] = useState(false)
   const [navHidden, setNavHidden] = useState(false)
   const [reviewTutorialStage, setReviewTutorialStage] = useState<ReviewTutorialStage>('inactive')
+
+  useEffect(installIntroPresentationCommands, [])
 
   useEffect(() => {
     let previousScrollY = window.scrollY
